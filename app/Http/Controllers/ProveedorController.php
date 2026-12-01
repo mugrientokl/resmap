@@ -44,6 +44,15 @@ class ProveedorController extends Controller
         return redirect()->route('proveedores.index')->with('success', 'Proveedor actualizado con éxito.');
     }
 
+    public function destroy(Proveedor $proveedor): RedirectResponse
+    {
+        $proveedor->delete();
+
+        return redirect()
+            ->route('proveedores.index')
+            ->with('success', 'Proveedor eliminado con éxito.');
+    }
+
     private function validateProveedor(Request $request, ?Proveedor $proveedor = null): array
     {
         $telefono = $request->input('telefono');

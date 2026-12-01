@@ -8,12 +8,21 @@ use App\Models\User;
 use App\Models\Venta;
 use App\Services\RegistroActividad;
 use App\Services\ResumenInternoVentaPdf;
+use App\Support\ConfiguracionSistema;
 use App\Support\PeriodoVentas;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReporteController extends Controller
 {
@@ -131,7 +140,7 @@ class ReporteController extends Controller
 
     public function exportar(Request $request, string $formato)
     {
-        abort_unless(in_array($formato, ['csv', 'pdf'], true), 404);
+        abort_unless(in_array($formato, ['excel', 'xlsx', 'csv', 'pdf'], true), 404);
 
         $periodo = PeriodoVentas::resolver($request);
         [$desde, $hasta] = $this->limitesAplicados($request, $periodo);
@@ -167,6 +176,120 @@ class ReporteController extends Controller
         ];
 
         $fechaGeneracion = now();
+
+        if (in_array($formato, ['excel', 'xlsx'], true)) {
+            return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion): void {
+                $spreadsheet = new Spreadsheet;
+                $hoja = $spreadsheet->getActiveSheet();
+                $hoja->setTitle('Ventas');
+
+                $spreadsheet->getProperties()
+                    ->setCreator('RESMAP')
+                    ->setTitle('Reporte de ventas RESMAP')
+                    ->setSubject('Reporte de ventas')
+                    ->setDescription('Ventas generadas desde RESMAP.');
+
+                $hoja->mergeCells('D1:G1');
+                $hoja->setCellValue('D1', 'Reporte de ventas RESMAP');
+                $hoja->getStyle('D1')->getFont()->setBold(true)->setSize(20)->getColor()->setARGB('FF8F241D');
+                $hoja->getStyle('D1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+                $hoja->mergeCells('D2:G2');
+                $hoja->setCellValue('D2', 'Fecha de generación: '.$fechaGeneracion->format('d/m/Y H:i'));
+                $hoja->getStyle('D2')->getFont()->getColor()->setARGB('FF65504C');
+                $hoja->getStyle('D2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+                $rutaLogo = ConfiguracionSistema::logoRutaFisica();
+                if ($rutaLogo !== null && is_file($rutaLogo)) {
+                    $tipoLogo = mime_content_type($rutaLogo) ?: '';
+                    if (in_array($tipoLogo, ['image/png', 'image/jpeg'], true)) {
+                        $imagen = new Drawing;
+                        $imagen->setName('Logo RESMAP');
+                        $imagen->setDescription('Logo RESMAP');
+                        $imagen->setPath($rutaLogo);
+                        $imagen->setHeight(48);
+                        $imagen->setCoordinates('A1');
+                        $imagen->setWorksheet($hoja);
+                    }
+                }
+
+                $fila = 4;
+                foreach ($filtros as $nombre => $valor) {
+                    $hoja->setCellValue('A'.$fila, $nombre);
+                    $hoja->setCellValue('B'.$fila, $valor);
+                    $hoja->getStyle('A'.$fila)->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
+                    $hoja->getStyle('A'.$fila)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
+                    $hoja->getStyle('A'.$fila.':B'.$fila)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+                    $fila++;
+                }
+
+                $hoja->setCellValue('A'.$fila, 'Cantidad de ventas');
+                $hoja->setCellValue('B'.$fila, $ventas->count());
+                $hoja->setCellValue('A'.($fila + 1), 'Total vendido');
+                $hoja->setCellValue('B'.($fila + 1), (float) $ventas->sum('total'));
+                $hoja->setCellValue('A'.($fila + 2), 'IVA total');
+                $hoja->setCellValue('B'.($fila + 2), (float) $ventas->sum('iva'));
+                $hoja->getStyle('A'.$fila.':B'.($fila + 2))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+                $hoja->getStyle('A'.$fila.':A'.($fila + 2))->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
+                $hoja->getStyle('A'.$fila.':A'.($fila + 2))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
+                $hoja->getStyle('B'.($fila + 1).':B'.($fila + 2))->getNumberFormat()->setFormatCode('$ #,##0');
+
+                $filaTituloTabla = $fila + 5;
+                $filaEncabezados = $filaTituloTabla + 1;
+                $hoja->mergeCells('A'.$filaTituloTabla.':G'.$filaTituloTabla);
+                $hoja->setCellValue('A'.$filaTituloTabla, 'Detalle de ventas');
+                $hoja->getStyle('A'.$filaTituloTabla)->getFont()->setBold(true)->setSize(13)->getColor()->setARGB('FF8F241D');
+
+                $columnas = ['N.º de venta', 'Fecha', 'Cliente', 'Usuario', 'Medio de pago', 'Total', 'IVA'];
+                foreach ($columnas as $indice => $columna) {
+                    $hoja->setCellValue([$indice + 1, $filaEncabezados], $columna);
+                }
+
+                $hoja->getStyle('A'.$filaEncabezados.':G'.$filaEncabezados)
+                    ->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+                $hoja->getStyle('A'.$filaEncabezados.':G'.$filaEncabezados)
+                    ->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFB52F25');
+                $hoja->getStyle('A'.$filaEncabezados.':G'.$filaEncabezados)
+                    ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+
+                $filaDatos = $filaEncabezados + 1;
+                foreach ($ventas as $venta) {
+                    $hoja->setCellValue('A'.$filaDatos, $venta->id_venta);
+                    $hoja->setCellValue('B'.$filaDatos, $venta->fecha?->format('d/m/Y H:i'));
+                    $hoja->setCellValue('C'.$filaDatos, $this->neutralizarFormula(Cliente::desdeSnapshot($venta->snapshotDatosCliente())->nombre ?: 'Sin cliente'));
+                    $hoja->setCellValue('D'.$filaDatos, $this->neutralizarFormula($venta->user?->name ?? 'Sin usuario'));
+                    $hoja->setCellValue('E'.$filaDatos, $venta->medio_pago);
+                    $hoja->setCellValue('F'.$filaDatos, (float) $venta->total);
+                    $hoja->setCellValue('G'.$filaDatos, (float) $venta->iva);
+                    $hoja->getStyle('F'.$filaDatos.':G'.$filaDatos)->getNumberFormat()->setFormatCode('$ #,##0');
+                    $filaDatos++;
+                }
+
+                $ultimaFila = max($filaEncabezados, $filaDatos - 1);
+                $hoja->getStyle('A'.$filaEncabezados.':G'.$ultimaFila)
+                    ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+                $hoja->setAutoFilter('A'.$filaEncabezados.':G'.$ultimaFila);
+                $hoja->freezePane('A'.$filaEncabezados);
+
+                $tabla = new Table('A'.$filaEncabezados.':G'.$ultimaFila, 'VentasRESMAP');
+                $tabla->setShowHeaderRow(true);
+                $tabla->setAllowFilter(true);
+                $tabla->getStyle()->setTheme(TableStyle::TABLE_STYLE_LIGHT1);
+                $hoja->addTable($tabla);
+
+                foreach (['A' => 14, 'B' => 20, 'C' => 32, 'D' => 24, 'E' => 18, 'F' => 16, 'G' => 16] as $columna => $ancho) {
+                    $hoja->getColumnDimension($columna)->setWidth($ancho);
+                }
+                $hoja->getRowDimension($filaEncabezados)->setRowHeight(26);
+                $hoja->getSheetView()->setZoomScale(90);
+
+                $writer = new Xlsx($spreadsheet);
+                $writer->save('php://output');
+                $spreadsheet->disconnectWorksheets();
+            }, 'reporte-ventas-'.$desde->format('Y-m-d').'.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
 
         if ($formato === 'csv') {
             return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion): void {
@@ -214,13 +337,40 @@ class ReporteController extends Controller
             ]);
         }
 
+        $logoDataUri = $this->logoDataUri();
+
         return Pdf::loadView('reportes.export-pdf', compact(
             'ventas',
             'desde',
             'hasta',
             'filtros',
-            'fechaGeneracion'
-        ))->download('reporte-ventas-'.$desde->format('Y-m-d').'.pdf');
+            'fechaGeneracion',
+            'logoDataUri'
+        ))
+            ->setPaper('a4', 'landscape')
+            ->download('reporte-ventas-'.$desde->format('Y-m-d').'.pdf');
+    }
+
+    private function logoDataUri(): ?string
+    {
+        $rutaLogo = ConfiguracionSistema::logoRutaFisica();
+        if ($rutaLogo === null || ! is_file($rutaLogo)) {
+            return null;
+        }
+
+        $contenido = file_get_contents($rutaLogo);
+        if ($contenido === false) {
+            return null;
+        }
+
+        $tipo = mime_content_type($rutaLogo) ?: 'image/png';
+
+        return 'data:'.$tipo.';base64,'.base64_encode($contenido);
+    }
+
+    private function neutralizarFormula(mixed $valor): mixed
+    {
+        return is_string($valor) && preg_match('/^[=+\-@\t\r]/', $valor) ? "'".$valor : $valor;
     }
 
     /** @param  array{desde: Carbon, hasta: Carbon}  $periodo

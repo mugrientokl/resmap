@@ -31,6 +31,33 @@ class ClienteController extends Controller
         return view('clientes.index', compact('clientes'));
     }
 
+    public function store(Request $request)
+    {
+        $this->normalizarRutDeSolicitud($request);
+        $request->merge([
+            'nombre' => TextoPersona::normalizar($request->input('nombre')),
+            'contacto' => TextoPersona::normalizar($request->input('contacto')),
+        ]);
+        if (is_string($request->input('telefono'))) {
+            $request->merge(['telefono' => TelefonoChileno::normalizar($request->input('telefono'))]);
+        }
+
+        $datos = $request->validate([
+            'rut' => ['required', 'string', 'max:20', new RutChileno, Rule::unique('clientes', 'rut')],
+            'nombre' => ['required', 'string', 'max:255'],
+            'contacto' => ['nullable', 'string', 'max:255'],
+            'correo' => ['nullable', 'email', new CorreoConDominio, 'max:255'],
+            'telefono' => ['nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
+            'direccion' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        DB::transaction(fn (): Cliente => Cliente::create($datos));
+
+        return redirect()
+            ->route('clientes.index')
+            ->with('success', 'Cliente creado con éxito.');
+    }
+
     public function sugerencias(Request $request): JsonResponse
     {
         $datos = $request->validate([
@@ -68,6 +95,8 @@ class ClienteController extends Controller
             $query->where(function (Builder $coincidencias) use ($palabra, $rutNormalizado, $buscarRutNormalizado): void {
                 $coincidencias->where('nombre', 'like', '%'.$palabra.'%')
                     ->orWhere('correo', 'like', '%'.$palabra.'%')
+                    ->orWhere('telefono', 'like', '%'.$palabra.'%')
+                    ->orWhere('telefono_whatsapp', 'like', '%'.$palabra.'%')
                     ->orWhere('rut', 'like', '%'.$palabra.'%');
 
                 if ($buscarRutNormalizado) {

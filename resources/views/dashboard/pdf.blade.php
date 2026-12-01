@@ -88,7 +88,14 @@
     </table>
 
     @if($cantidadStockCritico > 0)
-        <p style="color: #9a3412; margin-top: 12px;"><strong>Stock crítico actual:</strong> {{ number_format($cantidadStockCritico, 0, ',', '.') }} {{ $cantidadStockCritico === 1 ? 'producto con stock bajo' : 'productos con stock bajo' }}.</p>
+        <div style="color: #9a3412; margin-top: 12px;">
+            <strong>Stock crítico actual:</strong> {{ number_format($cantidadStockCritico, 0, ',', '.') }} {{ $cantidadStockCritico === 1 ? 'producto con stock bajo' : 'productos con stock bajo' }}.
+            <ul style="margin: 5px 0 0; padding-left: 16px; color: #292524;">
+                @foreach($productosStockCritico as $producto)
+                    <li>{{ $producto->nombre }} — stock {{ number_format($producto->stock, 0, ',', '.') }} / crítico {{ number_format($producto->stock_critico, 0, ',', '.') }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     @if($resumen['total']['cantidad'] === 0)

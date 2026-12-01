@@ -5,61 +5,67 @@
     <meta charset="utf-8">
     <title>Inventario RESMAP</title>
     <style>
-        @page { margin: 25px 30px; }
+        @page { margin: 24px 28px; }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 8px;
+            font-size: 8.5px;
             color: #241817;
         }
+        table { width: 100%; border-collapse: collapse; }
+        .header {
+            border-bottom: 3px solid #b52f25;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+        }
+        .header td { border: 0; }
+        .logo { height: 58px; width: auto; }
+        .header-right { text-align: right; }
         h1 {
             color: #8f241d;
-            margin-bottom: 5px;
+            margin: 0 0 4px;
+            font-size: 20px;
         }
         h2 {
             color: #8f241d;
             font-size: 13px;
-            margin-bottom: 7px;
+            margin: 12px 0 7px;
         }
         p { margin: 5px 0; }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background: #f7e8e6;
-            color: #8f241d;
-        }
-        th, td {
-            border: 1px solid #d9aaa3;
-            padding: 3px;
-            text-align: left;
-        }
+        .muted { color: #65504c; }
         .filtros {
-            margin: 12px 0 18px;
+            margin: 8px 0 14px;
         }
+        .filtros td,
+        .datos th,
+        .datos td { border: 1px solid #d9aaa3; padding: 5px; }
         .filtros td:first-child {
-            width: 35%;
+            width: 28%;
             font-weight: bold;
-            background: #fcf4f3;
+            color: #8f241d;
+            background: #f7e8e6;
         }
         .datos th {
-            background: #8f241d;
-            color: white;
+            background: #b52f25;
+            color: #fff;
+            text-align: center;
+            font-size: 8px;
         }
         .datos {
             table-layout: fixed;
         }
+        .datos tr:nth-child(even) td { background: #fff8f7; }
         .datos th:nth-child(1) { width: 12%; }
         .datos th:nth-child(2) { width: 28%; }
         .datos th:nth-child(3) { width: 18%; }
         .datos th:nth-child(4) { width: 8%; }
-        .datos th:nth-child(5) { width: 10%; }
-        .datos th:nth-child(6) { width: 10%; }
+        .datos th:nth-child(5) { width: 11%; }
+        .datos th:nth-child(6) { width: 9%; }
         .datos th:nth-child(7) { width: 7%; }
         .datos th:nth-child(8) { width: 7%; }
         .datos td {
             overflow-wrap: break-word;
         }
+        .datos td.right { text-align: right; }
         .vacio {
             text-align: center;
             padding: 12px;
@@ -67,12 +73,19 @@
     </style>
 </head>
 <body>
-    <h1>Inventario RESMAP</h1>
-
-    <p>
-        <strong>Fecha de generación:</strong>
-        {{ $fechaGeneracion->format('d/m/Y H:i') }}
-    </p>
+    <table class="header">
+        <tr>
+            <td>
+                @if($logoDataUri)
+                    <img class="logo" src="{{ $logoDataUri }}" alt="RESMAP">
+                @endif
+            </td>
+            <td class="header-right">
+                <h1>Inventario RESMAP</h1>
+                <p class="muted"><strong>Fecha de generación:</strong> {{ $fechaGeneracion->format('d/m/Y H:i') }}</p>
+            </td>
+        </tr>
+    </table>
 
     <h2>Filtros aplicados</h2>
 
@@ -107,14 +120,14 @@
         <tbody>
             @forelse ($productos as $producto)
                 <tr>
-                    <td>{{ $producto->codigo_barra }}</td>
+                    <td>{{ $producto->codigo_origen ?: $producto->codigo_barra }}</td>
                     <td>{{ $producto->nombre }}</td>
                     <td>{{ $producto->categoria?->nombre_categoria ?? 'Sin categoría' }}</td>
                     <td>{{ ucfirst($producto->unidad) }}</td>
                     <td>{{ $producto->activo ? 'Activo' : 'Inactivo' }}</td>
-                    <td>$ {{ number_format($producto->precio, 0, ',', '.') }}</td>
-                    <td>{{ $producto->stock }}</td>
-                    <td>{{ $producto->stock_critico }}</td>
+                    <td class="right">$ {{ number_format($producto->precio, 0, ',', '.') }}</td>
+                    <td class="right">{{ number_format($producto->stock, 0, ',', '.') }}</td>
+                    <td class="right">{{ number_format($producto->stock_critico, 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>

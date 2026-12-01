@@ -120,8 +120,8 @@ class ServicioFlowTest extends TestCase
     public function test_service_defaults_to_person_for_the_identification_type(): void
     {
         $this->get(route('servicios.index'))->assertOk()
-            ->assertSee('value="Persona" selected', false)
-            ->assertDontSee('value="Empresa" selected', false)
+            ->assertSee('value="Persona" required checked', false)
+            ->assertDontSee('value="Empresa" checked', false)
             ->assertSee('id="tipo-identificacion-servicio">RUN', false);
     }
 
@@ -155,6 +155,45 @@ class ServicioFlowTest extends TestCase
             session('warning')
         );
         Notification::assertNothingSent();
+    }
+
+    public function test_manual_pos_service_creates_a_completed_service_sale_and_discounts_parts(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $producto = $this->crearProducto();
+
+        $this->actingAs($admin)->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee('Registrar venta simple')
+            ->assertSee('Datos del cliente')
+            ->assertSee('Registrar servicio')
+            ->assertSee('Registrar servicio completado');
+
+        $this->postJson(route('pos.servicios.store'), [
+            'con_datos_cliente' => false,
+            'tipo_servicio' => 'Mantención',
+            'descripcion_servicio' => 'Revisión completa solicitada por llamada.',
+            'precio_servicio' => '5000',
+            'medio_pago' => 'Transferencia',
+            'observaciones' => 'Trabajo finalizado.',
+            'repuestos' => [['id_producto' => $producto, 'cantidad' => 2]],
+        ], ['Idempotency-Key' => '10000000-1000-4000-8000-100000000001'])
+            ->assertCreated()
+            ->assertJsonPath('resultado.venta.total', 7380);
+
+        $solicitud = SolicitudWeb::where('tipo_solicitud', 'servicio')->firstOrFail();
+        $venta = $solicitud->venta;
+        $this->assertSame('Entregado y completado', $solicitud->estado);
+        $this->assertSame('Mantención', $solicitud->tipo_servicio);
+        $this->assertSame('pagado', $venta->estado_pago);
+        $this->assertDatabaseHas('detalle_ventas', [
+            'id_venta' => $venta->id_venta,
+            'id_producto' => null,
+            'descripcion' => 'Revisión completa solicitada por llamada.',
+            'subtotal' => 5000,
+        ]);
+        $this->assertDatabaseHas('productos', ['id_producto' => $producto, 'stock' => 3]);
     }
 
     public function test_paid_service_with_parts_is_registered_once_and_uses_shared_summary(): void

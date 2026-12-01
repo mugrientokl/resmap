@@ -1,8 +1,160 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    .cliente-historial-panel,
+    .cliente-historial-table-shell {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .cliente-historial-table-shell table,
+    .cliente-historial-table-shell tbody,
+    .cliente-historial-table-shell tbody tr,
+    .cliente-historial-table-shell tbody td {
+        background: transparent !important;
+    }
+    .cliente-historial-table-shell thead,
+    .cliente-historial-table-shell thead tr,
+    .cliente-historial-table-shell thead th {
+        background: #b52f25 !important;
+        color: #fff !important;
+    }
+    .cliente-historial-table-shell thead th {
+        border-bottom: 1px solid #8f241d;
+        font-size: .75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+    .cliente-historial-table-shell tbody tr:hover {
+        background: rgba(181,47,37,.18) !important;
+    }
+    .cliente-historial-table-shell {
+        overflow: hidden;
+    }
+    .cliente-historial-pagination {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        align-items: center;
+        gap: 1rem;
+    }
+    .cliente-historial-pagination nav {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+    }
+    .cliente-historial-pagination nav p { display: none; }
+    .cliente-historial-pagination nav > div.hidden {
+        justify-content: flex-end;
+    }
+    .cliente-historial-pagination nav [aria-current="page"] > span,
+    .cliente-historial-pagination nav a,
+    .cliente-historial-pagination nav [aria-disabled="true"] > span {
+        border-color: #d9aaa3;
+        background: transparent !important;
+        color: #8f241d;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .cliente-historial-pagination nav [aria-current="page"] > span {
+        border-color: #b52f25;
+        background: #b52f25 !important;
+        color: #fff;
+    }
+    .cliente-historial-pagination .report-sales-paginator-pages {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+    }
+    .cliente-historial-pagination .report-sales-page {
+        display: inline-grid;
+        min-width: 2.5rem;
+        height: 2.5rem;
+        place-items: center;
+        border: 1px solid #d9aaa3;
+        border-radius: .5rem;
+        background: transparent !important;
+        color: #8f241d;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .cliente-historial-pagination .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
+        background: rgba(181,47,37,.18) !important;
+    }
+    .cliente-historial-pagination .report-sales-page-current {
+        border-color: #b52f25;
+        background: #b52f25 !important;
+        color: #fff;
+    }
+    .cliente-historial-pagination .cliente-historial-resultados {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        margin: 0;
+        color: #493733;
+        font-size: .875rem;
+        font-weight: 600;
+    }
+    .cliente-historial-pagination .cliente-historial-resultados span {
+        color: #8f241d;
+        font-weight: 800;
+    }
+    @media (max-width: 639px) {
+        .cliente-historial-pagination {
+            grid-template-columns: minmax(0,1fr);
+        }
+        .cliente-historial-pagination nav,
+        .cliente-historial-pagination .cliente-historial-resultados {
+            grid-column: 1;
+            justify-self: center;
+        }
+        .cliente-historial-pagination nav { grid-row: 1; }
+        .cliente-historial-pagination .cliente-historial-resultados {
+            grid-row: 2;
+            text-align: center;
+        }
+    }
+    .cliente-venta-dialog {
+        border: 1px solid rgba(192,106,96,.28);
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 24px 70px rgba(36,24,23,.28), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .cliente-venta-dialog-header,
+    .cliente-venta-dialog-footer {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .cliente-venta-detail-table {
+        overflow: hidden;
+        border: 1px solid rgba(192,106,96,.18);
+        border-radius: 12px;
+        background: transparent;
+    }
+    .cliente-venta-detail-table table,
+    .cliente-venta-detail-table tbody,
+    .cliente-venta-detail-table tbody tr,
+    .cliente-venta-detail-table tbody td {
+        background: transparent !important;
+    }
+    .cliente-venta-detail-table thead,
+    .cliente-venta-detail-table thead tr,
+    .cliente-venta-detail-table thead th {
+        background: #b52f25 !important;
+        color: #fff !important;
+    }
+    dialog::backdrop { background: rgba(36,24,23,.58); backdrop-filter: blur(6px); }
+</style>
 <div class="space-y-6">
-    <div class="rounded-lg bg-white p-6 shadow-md">
+    <div class="cliente-historial-panel rounded-lg p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-2xl font-bold text-gray-800">
@@ -57,58 +209,8 @@
         </div>
     </div>
 
-    <div class="rounded-lg bg-white p-6 shadow-md">
-        <h3 class="mb-4 text-lg font-bold text-gray-800">Historial de contactos</h3>
-        <ul class="space-y-2 text-sm text-gray-700">
-            @forelse($contactosAnteriores as $contactoAnterior)
-                <li>{{ $contactoAnterior->contacto }} <span class="text-gray-500">· hasta {{ \Illuminate\Support\Carbon::parse($contactoAnterior->cambiado_at)->format('d/m/Y H:i') }}</span></li>
-            @empty
-                <li class="text-gray-500">No hay contactos anteriores registrados.</li>
-            @endforelse
-        </ul>
-    </div>
-
-    <div class="rounded-lg bg-white p-6 shadow-md">
-        <h3 class="mb-4 text-lg font-bold text-gray-800">Cambios anteriores en los datos</h3>
-        <div class="space-y-3">
-            @forelse($historialDatos as $registro)
-                @php
-                    $etiquetasDatosCliente = [
-                        'nombre' => 'Nombre o razón social',
-                        'contacto' => 'Contacto',
-                        'correo' => 'Correo',
-                        'telefono' => 'Teléfono',
-                        'telefono_whatsapp' => 'Teléfono WhatsApp',
-                        'direccion' => 'Dirección',
-                        'region' => 'Región',
-                        'comuna' => 'Comuna',
-                        'ciudad' => 'Ciudad',
-                        'giro' => 'Giro',
-                    ];
-                    $datosAnteriores = collect($registro->datos_anteriores)
-                        ->only(array_keys($etiquetasDatosCliente));
-                @endphp
-                <details class="rounded-md border border-gray-200 p-4">
-                    <summary class="cursor-pointer font-semibold text-gray-800">
-                        {{ $registro->created_at?->format('d/m/Y H:i') }} · Datos anteriores
-                    </summary>
-                    <dl class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-                        @foreach($datosAnteriores as $campo => $valor)
-                            <div>
-                                <dt class="font-medium text-gray-500">{{ $etiquetasDatosCliente[$campo] }}</dt>
-                                <dd>{{ $valor ?: 'Sin registro' }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </details>
-            @empty
-                <p class="text-sm text-gray-500">No hay cambios anteriores registrados.</p>
-            @endforelse
-        </div>
-    </div>
-
-    <div class="rounded-lg bg-white p-6 shadow-md">
-        <h3 class="mb-4 text-lg font-bold text-gray-800">
+    <div class="cliente-historial-table-shell overflow-hidden rounded-2xl">
+        <h3 class="px-5 pt-5 pb-4 text-lg font-bold text-gray-800">
             Ventas asociadas: {{ $ventas->total() }}
         </h3>
 
@@ -180,8 +282,16 @@
             </table>
         </div>
 
-        <div class="mt-5">
-            {{ $ventas->links() }}
+        <div class="cliente-historial-pagination border-t border-[#ead8d5] p-5">
+            @if($ventas->total() > 0)
+                <p class="cliente-historial-resultados" role="status" aria-live="polite">
+                    Mostrando <span>{{ $ventas->firstItem() }}</span> a <span>{{ $ventas->lastItem() }}</span>
+                    de <span>{{ $ventas->total() }}</span> ventas
+                </p>
+            @else
+                <p class="cliente-historial-resultados">No se encontraron ventas.</p>
+            @endif
+            {{ $ventas->onEachSide(1)->links('vendor.pagination.report-sales') }}
         </div>
     </div>
 </div>
@@ -190,10 +300,10 @@
     <dialog
         id="venta-modal-{{ $venta->id_venta }}"
         aria-labelledby="venta-titulo-{{ $venta->id_venta }}"
-        class="m-auto w-full max-w-3xl rounded-xl bg-white p-0 shadow-xl"
+        class="cliente-venta-dialog m-auto w-full max-w-3xl rounded-xl p-0 shadow-xl"
         style="max-height: 90vh; width: min(95vw, 48rem);"
     >
-        <div class="flex items-center justify-between gap-3 bg-[#8f241d] px-6 py-4 text-white">
+        <div class="cliente-venta-dialog-header flex items-center justify-between gap-3 px-6 py-4">
             <h3
                 id="venta-titulo-{{ $venta->id_venta }}"
                 class="text-lg font-bold"
@@ -205,7 +315,7 @@
                 type="button"
                 onclick="this.closest('dialog').close()"
                 aria-label="Cerrar detalle"
-                class="rounded px-3 py-1 text-2xl hover:bg-white/20"
+                class="categorias-modal-close"
             >
                 &times;
             </button>
@@ -264,7 +374,7 @@
                 </p>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="cliente-venta-detail-table overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50">
                         <tr>
@@ -322,11 +432,11 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap justify-end gap-2 border-t pt-4">
+            <div class="cliente-venta-dialog-footer flex flex-wrap justify-end gap-2 border-t pt-4">
                 <button
                     type="button"
                     onclick="this.closest('dialog').close()"
-                    class="rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-50"
+                    class="rounded-md border border-[#b52f25] bg-[#b52f25] px-4 py-2 font-bold text-white hover:bg-[#8f241d]"
                 >
                     Cerrar
                 </button>
@@ -344,12 +454,6 @@
         </div>
     </dialog>
 @endforeach
-
-<style>
-    dialog::backdrop {
-        background: rgba(0, 0, 0, 0.55);
-    }
-</style>
 
 <script>
     function abrirDetalleVenta(boton) {

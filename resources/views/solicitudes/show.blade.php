@@ -16,6 +16,98 @@
 @endif
 
 @section('content')
+<style>
+    .cotizacion-resumen-panel,
+    .cotizacion-version-panel,
+    .solicitud-detalle-panel {
+        border: 1px solid rgba(192, 106, 96, .28) !important;
+        background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 239, 236, .58)) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
+        backdrop-filter: blur(18px) saturate(125%) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82);
+    }
+    .cotizacion-resumen-panel,
+    .cotizacion-version-panel {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+    .cotizacion-resumen-panel input,
+    .cotizacion-resumen-panel select,
+    .cotizacion-resumen-panel textarea {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none;
+    }
+    #form-resumen .resumen-custom-control {
+        position: relative;
+    }
+    #form-resumen .resumen-native-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+    #form-resumen .resumen-select-trigger {
+        display: flex;
+        width: 100%;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: .25rem;
+        padding: .5rem;
+        border: 1px solid #d9aaa3;
+        border-radius: .375rem;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+    }
+    #form-resumen .resumen-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+    }
+    #form-resumen .resumen-select-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 6px);
+        right: 0;
+        width: 100%;
+        min-width: 11rem;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192,106,96,.32);
+        border-radius: 10px;
+        background: rgba(255,250,248,.94);
+        box-shadow: 0 14px 34px rgba(72,28,24,.22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+    #form-resumen .resumen-select-menu[hidden] { display: none; }
+    #form-resumen .resumen-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        text-align: left;
+    }
+    #form-resumen .resumen-select-menu button:hover,
+    #form-resumen .resumen-select-menu button[aria-selected="true"] {
+        background: rgba(181,47,37,.16);
+        color: #721d18;
+        font-weight: 800;
+    }
+</style>
 @php
     $esServicio = $solicitud->tipo_solicitud === 'servicio';
     $ultimaVersion = $solicitud->cotizacion?->versiones->sortByDesc('numero_version')->first();
@@ -49,7 +141,7 @@
 @endphp
 <div class="mx-auto max-w-6xl">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <a href="{{ route('solicitudes.index') }}" class="rounded-md border border-[#d9aaa3] px-4 py-2 text-sm font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">Volver a cotizaciones / servicios</a>
+        <a href="{{ route('solicitudes.index') }}" class="rounded-md bg-[#b52f25] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#8f241d]">Volver a cotizaciones / servicios</a>
         @unless($esServicio)
             <a href="{{ route('solicitudes.seguimiento', $solicitud->id_solicitud) }}" class="rounded-md border border-[#b52f25] px-5 py-3 text-sm font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">Ver seguimiento completo</a>
         @endunless
@@ -61,8 +153,8 @@
         </div>
     @endif
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(260px,0.72fr)_minmax(0,1.6fr)]">
-        <section class="rounded-xl bg-white shadow-sm">
-            <header class="border-b border-[#ead8d5] bg-[#fffaf9] p-6">
+        <section class="solicitud-detalle-panel resmap-glass rounded-xl border shadow-sm">
+            <header class="rounded-t-xl border-b border-[#ead8d5]/70 p-6">
                 <p class="text-xs font-black uppercase tracking-wider text-[#b52f25]">{{ $esServicio ? 'Servicio' : 'Cotización' }} #{{ $solicitud->id_solicitud }}</p>
                 <h1 class="mt-2 text-3xl font-black">Detalle {{ $esServicio ? 'del servicio' : 'de la cotización' }}</h1>
                 <p class="mt-2 text-sm text-gray-500">Recibida el {{ $solicitud->fecha?->format('d/m/Y H:i') }}</p>
@@ -115,7 +207,7 @@
                 @endif
             </dl>
         </section>
-        <section class="min-w-0 rounded-xl bg-white p-6 shadow-sm">
+        <section class="solicitud-detalle-panel resmap-glass min-w-0 rounded-xl border p-6 shadow-sm">
             @if($esServicio)
                 <h2 class="text-xl font-black">{{ $solicitud->tipo_servicio }}</h2>
                 <p class="mt-5 whitespace-pre-line border-l-4 border-[#b52f25] bg-[#f7e8e6] p-4">{{ $solicitud->descripcion_servicio }}</p>
@@ -193,7 +285,7 @@
                     </form>
                 @endif
                 @if($solicitud->estado === 'Entregado y completado' && ! $ventaCompleta)
-                    <a href="{{ route('solicitudes.pdf', $solicitud->id_solicitud) }}" class="mt-4 inline-block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">Descargar resumen interno</a>
+                    <a href="{{ route('solicitudes.pdf', $solicitud->id_solicitud) }}" class="mt-4 inline-block rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Descargar resumen interno</a>
                 @endif
             @else
                 <h2 class="text-xl font-black">Cotización y venta</h2>
@@ -203,7 +295,7 @@
                 @endif
                 @foreach($solicitud->cotizacion?->versiones->sortByDesc('numero_version') ?? [] as $version)
                     @php($versionReemplazada = $version->estado === 'reemplazada' || $version->numero_version < $solicitud->cotizacion->ultima_version)
-                    <div class="mt-3 border p-3 text-sm">
+                    <div class="cotizacion-version-panel mt-3 rounded-lg border p-3 text-sm">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <span>Versión {{ $version->numero_version }} · {{ $versionReemplazada ? 'Reemplazada' : ucfirst(str_replace('_', ' ', $version->estado)) }} · ${{ number_format($version->total, 0, ',', '.') }} ·
                                 @if($versionReemplazada)
@@ -213,9 +305,13 @@
                                 @endif
                             </span>
                             <div class="flex flex-col gap-3">
-                                <a class="inline-block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]" href="{{ route('cotizaciones.pdf', $version->id_version) }}">{{ $versionReemplazada ? 'Descargar PDF histórico' : 'Descargar cotización PDF' }}</a>
+                                @if($versionReemplazada)
+                                    <a class="inline-block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]" href="{{ route('cotizaciones.pdf', $version->id_version) }}">Descargar PDF histórico</a>
+                                @else
+                                    <a class="inline-block rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]" href="{{ route('cotizaciones.pdf', $version->id_version) }}">Descargar cotización PDF</a>
+                                @endif
                                 @if($version->venta && $version->venta->estado_venta === 'confirmada' && $version->venta->stock_descontado_at && ($version->venta->resumen_interno_pdf !== null || ! empty($version->venta->datos_resumen)))
-                                    <a class="inline-block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]" href="{{ route('ventas.resumen-interno', $version->venta->id_venta) }}">Descargar resumen interno PDF</a>
+                                    <a class="inline-block rounded-md {{ $versionReemplazada ? 'border border-[#b52f25] text-[#9f2f25] hover:bg-[#f7e8e6]' : 'bg-[#b52f25] text-white hover:bg-[#8f241d]' }} px-4 py-2 font-bold shadow-sm" href="{{ route('ventas.resumen-interno', $version->venta->id_venta) }}">Descargar resumen interno PDF</a>
                                 @endif
                                 @if(! $versionReemplazada && $version->estado === 'borrador' && auth()->user()->tienePermiso('cotizaciones.editar'))
                                     <form method="POST" action="{{ route('cotizaciones.enviar', $version->id_version) }}" data-confirm-message="¿Enviar esta cotización al cliente?">@csrf<button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Enviar al cliente</button></form>
@@ -365,7 +461,7 @@
                         @csrf
                         <h3 class="text-lg font-black">Generar resumen interno · Venta #{{ $venta->id_venta }}</h3>
                         <p class="text-sm text-amber-800">Este documento no es una factura ni un DTE tributario.</p>
-                        <fieldset class="space-y-3 rounded-md border border-[#ead8d5] bg-[#fffaf9] p-4">
+                        <fieldset class="cotizacion-resumen-panel space-y-3 rounded-md border p-4">
                             <legend class="px-1 font-black">Tipo de documento</legend>
                             <label class="block text-sm font-bold">Documento *
                                 <select id="tipo_documento_resumen" name="tipo_documento" required class="mt-1 block w-full rounded-md border p-2">
@@ -375,7 +471,7 @@
                             </label>
                             <p class="text-xs leading-5 text-gray-600">Selecciona primero el documento. Los campos del receptor cambiarán según corresponda.</p>
                         </fieldset>
-                        <fieldset class="space-y-3 rounded-md border border-[#ead8d5] bg-[#fffaf9] p-4">
+                        <fieldset class="cotizacion-resumen-panel space-y-3 rounded-md border p-4">
                             <legend class="px-1 font-black">Datos del emisor</legend>
                             <p class="text-sm leading-6">RESMAP SPA · RUT 76.991.966-K<br>
                                 Giro: venta de repuestos y servicios eléctricos en terreno de maquinaria pesada, ferretería<br>
@@ -396,7 +492,7 @@
                                 </select>
                             </label>
                         </fieldset>
-                        <fieldset class="rounded-md border border-[#ead8d5] p-4">
+                        <fieldset class="cotizacion-resumen-panel rounded-md border p-4">
                             <legend class="px-1 font-black">Datos del receptor</legend>
                             <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach([
@@ -434,7 +530,6 @@
                                     </select>
                                 </label>
                             </div>
-                            <p id="receptor-mensaje" role="status" class="mt-2 text-xs text-gray-600">Los datos se pueden editar para este resumen.</p>
                         </fieldset>
                         <label class="block text-sm font-bold">Número de orden de compra
                             <input name="numero_oc" type="text" value="{{ old('numero_oc', $datosResumen['numero_oc'] ?? '') }}" @unless($esServicio) required @endunless maxlength="100" class="mt-1 block w-full rounded-md border p-2">
@@ -618,6 +713,75 @@
 
     const formResumen = document.getElementById('form-resumen');
     if (formResumen) {
+        formResumen.querySelectorAll('select').forEach(select => {
+            if (select.dataset.resumenCustom === 'true') return;
+            select.dataset.resumenCustom = 'true';
+            select.classList.add('resumen-native-select');
+            const control = document.createElement('div');
+            control.className = 'resumen-custom-control';
+            select.before(control);
+            control.appendChild(select);
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'resumen-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+            control.appendChild(trigger);
+            const menu = document.createElement('div');
+            menu.className = 'resumen-select-menu';
+            menu.setAttribute('role', 'listbox');
+            menu.hidden = true;
+            control.appendChild(menu);
+            const render = () => {
+                trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
+                menu.replaceChildren();
+                Array.from(select.options).forEach(option => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', String(option.value === select.value));
+                    item.textContent = option.textContent;
+                    item.addEventListener('click', () => {
+                        select.value = option.value;
+                        trigger.querySelector('span').textContent = option.textContent;
+                        trigger.setAttribute('aria-expanded', 'false');
+                        menu.hidden = true;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    menu.appendChild(item);
+                });
+            };
+            trigger.addEventListener('click', () => {
+                const abierto = trigger.getAttribute('aria-expanded') === 'true';
+                document.querySelectorAll('#form-resumen .resumen-select-trigger[aria-expanded="true"]').forEach(other => {
+                    if (other !== trigger) {
+                        other.setAttribute('aria-expanded', 'false');
+                        other.closest('.resumen-custom-control')?.querySelector('.resumen-select-menu')?.setAttribute('hidden', '');
+                    }
+                });
+                trigger.setAttribute('aria-expanded', String(!abierto));
+                menu.hidden = abierto;
+            });
+            select.addEventListener('change', render);
+            render();
+        });
+        document.addEventListener('click', event => {
+            if (!event.target.closest('.resumen-custom-control')) {
+                document.querySelectorAll('#form-resumen .resumen-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.closest('.resumen-custom-control')?.querySelector('.resumen-select-menu')?.setAttribute('hidden', '');
+                });
+            }
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('#form-resumen .resumen-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.closest('.resumen-custom-control')?.querySelector('.resumen-select-menu')?.setAttribute('hidden', '');
+                });
+            }
+        });
         const rutReceptor = formResumen.elements.rut;
         const mensajeReceptor = document.getElementById('receptor-mensaje');
         const camposReceptor = ['nombre', 'giro', 'direccion', 'region', 'comuna', 'ciudad', 'contacto', 'correo', 'telefono'];

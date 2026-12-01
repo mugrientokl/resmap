@@ -22,9 +22,105 @@
         white-space: nowrap;
         border: 0;
     }
-    #carrito-modal .carrito-cantidad { border-radius: .4rem; appearance: textfield; -moz-appearance: textfield; }
+    #carrito-modal .carrito-cantidad {
+        border: 0 !important;
+        border-radius: .4rem;
+        appearance: textfield;
+        -moz-appearance: textfield;
+        background: #fff !important;
+        color: #8f241d !important;
+    }
     #carrito-modal .carrito-cantidad::-webkit-inner-spin-button,
     #carrito-modal .carrito-cantidad::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    #contador-carrito {
+        background: #fff !important;
+        color: #8f241d !important;
+    }
+    #solicitud-modal form input:not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+    #solicitud-modal form select,
+    #solicitud-modal form textarea {
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    #solicitud-modal .solicitud-select-control {
+        position: relative;
+        min-width: 0;
+    }
+    #solicitud-modal .solicitud-panel {
+        overflow: visible;
+    }
+    #solicitud-modal .solicitud-native-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+    #solicitud-modal .solicitud-select-trigger {
+        display: flex;
+        width: 100%;
+        min-width: 12rem;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid #d9aaa3;
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        text-align: left;
+    }
+    #solicitud-modal .solicitud-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+    }
+    #solicitud-modal .solicitud-select-menu {
+        position: absolute;
+        z-index: 9999;
+        bottom: 100%;
+        top: auto;
+        left: 0;
+        width: max(100%, 280px);
+        max-width: calc(100vw - 48px);
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192,106,96,.32);
+        border-radius: 10px;
+        background: rgba(255,250,248,.94);
+        box-shadow: 0 14px 34px rgba(72,28,24,.22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+    #solicitud-modal .solicitud-select-menu[hidden] { display: none; }
+    #solicitud-modal .solicitud-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        text-align: left;
+    }
+    #solicitud-modal .solicitud-select-menu button:hover,
+    #solicitud-modal .solicitud-select-menu button[aria-selected="true"] {
+        background: rgba(181,47,37,.16);
+        color: #721d18;
+        font-weight: 800;
+    }
+    @keyframes carrito-confirmacion {
+        50% { transform: scale(1.08); box-shadow: 0 0 0 .45rem rgba(181, 47, 37, .25); }
+    }
+    #abrir-carrito-completo.carrito-confirmacion { animation: carrito-confirmacion .6s ease; }
+    @media (prefers-reduced-motion: reduce) {
+        #abrir-carrito-completo.carrito-confirmacion { animation: none; }
+    }
 </style>
 
 @php($datosCarrito = $productosStock->map(fn ($producto) => [$producto->id_producto, $producto->stock_disponible, $producto->precioVigente(), $producto->unidad])->values())
@@ -32,24 +128,24 @@
 
 <div id="barra-carrito" class="z-40 hidden">
     <button id="abrir-carrito-completo" type="button" onclick="abrirCarrito()"
-        class="inline-flex min-h-12 items-center gap-2 border border-[#d56a5d] bg-[#8f241d] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_25px_rgba(0,0,0,.4)] transition hover:bg-[#b52f25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+        class="inline-flex min-h-14 items-center gap-2 border border-[#d56a5d] bg-[#8f241d] px-6 py-4 text-base font-bold text-white shadow-[0_8px_25px_rgba(0,0,0,.4)] transition hover:bg-[#b52f25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l4 4v5M14 3v4h4M6 3v18h7M9 11h5M9 15h3"/><circle cx="18" cy="18" r="4"/><path stroke-linecap="round" d="M18 16v4m-2-2h4"/></svg>
         <span class="carrito-boton-texto">Solicitar cotización</span>
-        <span id="contador-carrito" class="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#f7d8d2] px-1 text-xs text-[#8f241d]" aria-live="polite">0</span>
+        <span id="contador-carrito" class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs text-white" aria-live="polite">0</span>
     </button>
 </div>
 
 <div id="carrito-modal"
     class="fixed inset-0 z-50 hidden bg-black/60"
     role="dialog" aria-modal="true" aria-labelledby="carrito-titulo">
-    <div id="carrito-panel" class="resmap-glass ml-auto flex h-full w-full max-w-[26rem] flex-col text-[#241817] shadow-2xl">
+    <div id="carrito-panel" class="resmap-glass ml-auto flex h-full w-full max-w-[38rem] flex-col text-[#241817] shadow-2xl">
         <div class="flex items-center justify-between gap-3 border-b border-[#e8c8c3] p-5">
             <h2 id="carrito-titulo" class="text-2xl font-black text-[#8f241d]">
                 Productos seleccionados
             </h2>
 
             <button type="button" onclick="cerrarCarrito()"
-                class="carrito-redondeado flex h-10 w-10 shrink-0 items-center justify-center bg-[#f7e8e6] text-2xl text-[#8f241d] hover:bg-[#f0d1cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]" aria-label="Cerrar selección">
+                class="categorias-modal-close" aria-label="Cerrar selección">
                 &times;
             </button>
         </div>
@@ -80,7 +176,7 @@
         </div>
 
         <div class="border-t border-[#e8c8c3] p-5">
-            <div class="mb-4 flex items-end justify-between gap-4 text-sm">
+            <div class="mb-4 flex items-end justify-between gap-4 text-base">
                 <div><p class="text-[#65504c]">Total de repuestos:</p><p id="carrito-total-cantidad" class="mt-1 font-black" aria-live="polite"></p></div>
                 <div class="text-right"><p class="text-[#65504c]">Total estimado:</p><p id="carrito-total-precio" class="mt-1 font-black" aria-live="polite"></p></div>
             </div>
@@ -104,7 +200,7 @@
             </h2>
 
             <button type="button" onclick="cerrarSolicitud()"
-                class="solicitud-close text-2xl" aria-label="Cerrar formulario">
+                class="categorias-modal-close" aria-label="Cerrar formulario">
                 &times;
             </button>
         </div>
@@ -195,7 +291,7 @@
                 class="w-full border border-[#d9aaa3] p-3 text-[#241817] sm:col-span-2">
 
             <p id="aviso-whatsapp-solicitud" class="text-sm text-gray-600 sm:col-span-2">Enviaremos la cotización por WhatsApp al número de teléfono indicado.</p>
-            <button type="submit"
+            <button type="submit" data-loading-text="Enviando solicitud de cotización…"
                 class="bg-[#b52f25] p-3 font-bold text-white hover:bg-[#8f241d] sm:col-span-2">
                 Solicitar cotización
             </button>
@@ -298,6 +394,10 @@ function agregar(id, nombre, stock) {
     limpiarErrorStock();
     guardarCarrito();
     renderCarrito();
+    const botonCarrito = document.getElementById('abrir-carrito-completo');
+    botonCarrito.classList.remove('carrito-confirmacion');
+    void botonCarrito.offsetWidth;
+    botonCarrito.classList.add('carrito-confirmacion');
 }
 
 function cambiarCantidad(id, cambio) {
@@ -403,13 +503,13 @@ function renderCarrito() {
                 : 'Precio no disponible';
 
             return `
-                <div class="flex items-center gap-3 rounded-xl border border-[#d9aaa3] bg-white/80 p-3 shadow-sm">
+                <div class="flex items-center gap-3 rounded-xl border border-[#d9aaa3] bg-transparent p-3 shadow-sm">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#8f241d] text-white" aria-hidden="true">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M7 7v10m10-10v10M5 17h14M9 11h6"/></svg>
                     </span>
                     <div class="min-w-0 flex-1">
-                        <p class="break-words text-sm font-bold leading-tight text-[#241817]">${escaparHTML(item.nombre)}</p>
-                        <p class="mt-1 text-sm text-[#65504c]">${precio}</p>
+                        <p class="break-words text-base font-bold leading-tight text-[#241817]">${escaparHTML(item.nombre)}</p>
+                        <p class="mt-1 text-base text-[#65504c]">${precio}</p>
                     </div>
                     <div class="flex shrink-0 items-center gap-1">
                         <div class="flex items-center overflow-hidden rounded-full bg-[#d92c24]">
@@ -419,7 +519,7 @@ function renderCarrito() {
                         <input type="number" min="1" max="${Math.max(1, Math.min(stock, 99))}"
                             value="${cantidad}" aria-label="Cantidad de ${escaparHTML(item.nombre)}"
                             onchange="establecerCantidad(${id}, this.value)"
-                            class="carrito-cantidad h-8 w-10 border-0 bg-white text-center font-bold text-[#8f241d]">
+                            class="carrito-cantidad h-8 w-10 text-center font-bold">
                         <button type="button"
                             onclick="cambiarCantidad(${id}, 1)" aria-label="Aumentar cantidad de ${escaparHTML(item.nombre)}"
                             class="h-8 w-8 font-bold text-white hover:bg-[#a72821]">+</button>
@@ -510,6 +610,10 @@ document.getElementById('carrito-modal').addEventListener('click', (event) => {
     }
 });
 
+document.getElementById('solicitud-modal').addEventListener('click', event => {
+    if (event.target === event.currentTarget) cerrarSolicitud();
+});
+
 document.getElementById('carrito-ir-catalogo').addEventListener('click', event => {
     if (! @json(request()->routeIs('catalogo.index')) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -574,6 +678,66 @@ renderCarrito();
 inicializarFormularioCatalogo();
 
 const solicitudForm = document.querySelector('#solicitud-modal form');
+
+function inicializarSelectSolicitud(select) {
+    if (!select || select.dataset.solicitudCustom === 'true') return;
+    select.dataset.solicitudCustom = 'true';
+    select.classList.add('solicitud-native-select');
+    const control = document.createElement('div');
+    control.className = 'solicitud-select-control';
+    select.before(control);
+    control.appendChild(select);
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'solicitud-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+    control.appendChild(trigger);
+    const menu = document.createElement('div');
+    menu.className = 'solicitud-select-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.hidden = true;
+    control.appendChild(menu);
+    const render = () => {
+        trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
+        menu.replaceChildren();
+        Array.from(select.options).forEach(option => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(option.value === select.value));
+            item.textContent = option.textContent;
+            item.addEventListener('click', () => {
+                select.value = option.value;
+                trigger.setAttribute('aria-expanded', 'false');
+                menu.hidden = true;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                render();
+            });
+            menu.appendChild(item);
+        });
+    };
+    trigger.addEventListener('click', () => {
+        const abierto = trigger.getAttribute('aria-expanded') === 'true';
+        trigger.setAttribute('aria-expanded', String(!abierto));
+        menu.hidden = abierto;
+    });
+    select.addEventListener('change', render);
+    document.addEventListener('click', event => {
+        if (!control.contains(event.target)) {
+            trigger.setAttribute('aria-expanded', 'false');
+            menu.hidden = true;
+        }
+    });
+    render();
+}
+
+if (solicitudForm) {
+    ['region_solicitud', 'comuna_solicitud'].forEach(id => {
+        inicializarSelectSolicitud(solicitudForm.querySelector(`#${id}`));
+    });
+}
 
 if (solicitudForm) {
     const obligatorioLabel = (id, texto) => {

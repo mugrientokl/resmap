@@ -3,6 +3,322 @@
 @section('content')
 
 <style>
+    .inventario-search-shell::after {
+        content: none;
+        display: none;
+    }
+    .inventario-search-shell {
+        position: relative;
+        height: 42px;
+        width: 100%;
+    }
+    .inventario-search-shell input {
+        height: 42px;
+        width: 100%;
+        padding-right: 2.5rem;
+        padding-left: .75rem;
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .inventario-search-shell svg {
+        position: absolute;
+        right: .75rem;
+        left: auto;
+        top: 21px;
+        transform: none;
+    }
+    .inventario-shell {
+        border: 1px solid rgba(192, 106, 96, .28);
+        border-radius: 1.25rem;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100, 40, 35, .12), inset 0 1px 0 rgba(255, 255, 255, .92);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+
+    .inventario-filtros input,
+    .inventario-filtros select {
+        min-height: 42px;
+        border: 1px solid #d9aaa3;
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        box-shadow: none;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+
+    .inventario-filtros input:hover,
+    .inventario-filtros input:focus,
+    .inventario-filtros select:hover,
+    .inventario-filtros select:focus {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181, 47, 47, .12);
+    }
+
+    .inventario-filtros select {
+        cursor: pointer;
+    }
+
+    .inventario-filtros select option {
+        background: rgba(255, 250, 248, .96);
+        color: #241817;
+    }
+
+    .inventario-filtros select option:checked,
+    .inventario-filtros select option:hover {
+        background: rgba(181, 47, 37, .16);
+        color: #721d18;
+    }
+
+    .inventario-custom-select {
+        position: relative;
+        z-index: 20;
+    }
+
+    .inventario-native-select {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .inventario-select-trigger {
+        display: inline-flex;
+        width: 100%;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid #d9aaa3;
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .inventario-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .inventario-select-trigger:hover,
+    .inventario-select-trigger:focus-visible,
+    .inventario-custom-select:has(.inventario-select-trigger[aria-expanded="true"]) .inventario-select-trigger {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+    }
+
+    .inventario-select-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 100%;
+        min-width: 11rem;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192, 106, 96, .32);
+        border-radius: 10px;
+        background: rgba(255, 250, 248, .94);
+        box-shadow: 0 14px 34px rgba(72, 28, 24, .22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+
+    .inventario-select-menu[hidden] { display: none; }
+
+    .inventario-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .inventario-select-menu button:hover,
+    .inventario-select-menu button[aria-selected="true"] {
+        background: rgba(181, 47, 37, .16);
+        color: #721d18;
+        font-weight: 800;
+    }
+
+    .inventario-table-shell {
+        overflow: hidden;
+        border: 1px solid rgba(192, 106, 96, .18);
+        border-radius: 1rem;
+        background: transparent !important;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .inventario-table-shell table,
+    .inventario-table-shell tbody,
+    .inventario-table-shell tbody tr,
+    .inventario-table-shell tbody td {
+        background: transparent !important;
+    }
+
+    .inventario-table-shell thead,
+    .inventario-table-shell thead tr,
+    .inventario-table-shell thead th {
+        background: #b52f25 !important;
+    }
+
+    .inventario-table-shell thead th {
+        color: #fff !important;
+        font-weight: 800;
+        border-bottom: 1px solid #8f241d;
+        text-transform: uppercase;
+        font-size: .75rem;
+    }
+
+    .inventario-table-shell tbody {
+        background: transparent !important;
+    }
+
+    .inventario-table-shell tbody tr {
+        background: transparent !important;
+    }
+
+    .inventario-table-shell tbody tr:hover {
+        background: rgba(181, 47, 37, .18) !important;
+    }
+
+    .inventario-resultados {
+        color: #493733;
+        font-size: .875rem;
+        font-weight: 600;
+    }
+
+    .inventario-resultados span {
+        color: #8f241d;
+        font-weight: 800;
+        background: transparent;
+    }
+
+    .inventario-pagination nav > div.hidden > div:first-child {
+        display: none;
+    }
+
+    .inventario-pagination nav [aria-current="page"] > span,
+    .inventario-pagination nav a,
+    .inventario-pagination nav [aria-disabled="true"] > span {
+        border-color: #d9aaa3;
+        background: transparent !important;
+        color: #8f241d;
+    }
+
+    .inventario-pagination nav [aria-current="page"] > span {
+        border-color: #b52f25;
+        background: #b52f25;
+        color: #fff;
+    }
+
+    .inventario-pagination .report-sales-paginator-pages {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+    }
+
+    .inventario-pagination .report-sales-page {
+        display: inline-grid;
+        min-width: 2.5rem;
+        height: 2.5rem;
+        place-items: center;
+        border: 1px solid #d9aaa3;
+        border-radius: .5rem;
+        background: transparent !important;
+        color: #8f241d;
+        font-weight: 700;
+        line-height: 1;
+        text-decoration: none;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none;
+    }
+
+    .inventario-pagination .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
+        background: rgba(181, 47, 37, .18) !important;
+    }
+
+    .inventario-pagination .report-sales-page-current {
+        border-color: #b52f25;
+        background: #b52f25;
+        color: #fff;
+    }
+
+    .inventario-pagination .report-sales-page-disabled {
+        cursor: default;
+        opacity: .72;
+    }
+
+    .inventario-pagination {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .inventario-pagination nav {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+    }
+
+    .inventario-pagination nav > div.hidden {
+        justify-content: flex-end;
+    }
+
+    .inventario-pagination nav > div.hidden > div:last-child {
+        justify-content: flex-end;
+    }
+
+    .inventario-pagination .inventario-resultados {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        margin-top: 0;
+        text-align: left;
+    }
+
+    @media (max-width: 639px) {
+        .inventario-pagination {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .inventario-pagination nav,
+        .inventario-pagination .inventario-resultados {
+            grid-column: 1;
+            justify-self: center;
+        }
+
+        .inventario-pagination nav { grid-row: 1; }
+        .inventario-pagination .inventario-resultados {
+            grid-row: 2;
+            text-align: center;
+        }
+    }
+
     dialog.estado-oferta-dialog {
         position: fixed;
         inset: 0;
@@ -18,7 +334,7 @@
     }
 </style>
 
-<div class="bg-white shadow-md rounded-lg overflow-hidden p-6">
+<div class="inventario-shell overflow-hidden p-6">
 
     <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold text-gray-800">
@@ -57,75 +373,77 @@
 
     <form method="GET"
           action="{{ route('productos.index') }}"
-          class="mb-6 grid grid-cols-1 gap-3 md:grid-cols-4 lg:grid-cols-5">
+          id="inventario-filtros"
+          class="inventario-filtros mb-6 grid grid-cols-1 gap-3 md:grid-cols-4 lg:grid-cols-5">
 
-        <input
-            type="search"
-            name="nombre"
-            value="{{ request('nombre') }}"
-            placeholder="Buscar por nombre, código de barras u origen"
-            class="border-gray-300 rounded-md shadow-sm border p-2"
-        >
-
-        <select
-            name="categoria"
-            class="border-gray-300 rounded-md shadow-sm border p-2"
-        >
-
-            <option value="">Todas las categorías</option>
-
-            @foreach($categorias as $categoria)
-
-                <option
-                    value="{{ $categoria->id_categoria }}"
-                    @selected(request('categoria') == $categoria->id_categoria)
-                >
-                    {{ $categoria->nombre_categoria }}
-                </option>
-
-            @endforeach
-
-        </select>
-
-        <select
-            name="activo"
-            aria-label="Estado del catálogo"
-            class="border-gray-300 rounded-md shadow-sm border p-2"
-        >
-            <option value="">Todos los estados</option>
-            <option value="1" @selected(request('activo') === '1')>Activo</option>
-            <option value="0" @selected(request('activo') === '0')>Inactivo</option>
-        </select>
-
-        <select
-            name="stock"
-            class="border-gray-300 rounded-md shadow-sm border p-2"
-        >
-
-            <option value="">Todo el stock</option>
-
-            <option
-                value="disponible"
-                @selected(request('stock') === 'disponible')
+        <div class="inventario-search-shell relative">
+            <input
+                type="text"
+                name="nombre"
+                value="{{ request('nombre') }}"
+                placeholder="Buscar por nombre, código de barras u origen"
+                class="inventario-search-input border-gray-300 rounded-md shadow-sm border p-2 pr-10"
             >
-                Con stock
-            </option>
+            <svg class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#b52f25]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="6"/>
+                <path stroke-linecap="round" d="m16 16 4 4"/>
+            </svg>
+        </div>
 
-            <option
-                value="critico"
-                @selected(request('stock') === 'critico')
-            >
-                Stock crítico
-            </option>
+        <div class="inventario-custom-select">
+            <select name="categoria" id="inventario-categoria" class="inventario-native-select" aria-label="Categoría">
+                <option value="">Todas las categorías</option>
+                @foreach($categorias as $categoria)
+                    <option value="{{ $categoria->id_categoria }}" @selected(request('categoria') == $categoria->id_categoria)>{{ $categoria->nombre_categoria }}</option>
+                @endforeach
+            </select>
+            <button type="button" class="inventario-select-trigger" data-inventario-select="inventario-categoria" aria-haspopup="listbox" aria-expanded="false">
+                <span>{{ request('categoria') ? ($categorias->firstWhere('id_categoria', (int) request('categoria'))?->nombre_categoria ?? 'Todas las categorías') : 'Todas las categorías' }}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
+            <div class="inventario-select-menu" role="listbox" aria-label="Categoría" hidden>
+                <button type="button" role="option" data-value="" aria-selected="{{ ! request('categoria') ? 'true' : 'false' }}">Todas las categorías</button>
+                @foreach($categorias as $categoria)
+                    <button type="button" role="option" data-value="{{ $categoria->id_categoria }}" aria-selected="{{ (string) request('categoria') === (string) $categoria->id_categoria ? 'true' : 'false' }}">{{ $categoria->nombre_categoria }}</button>
+                @endforeach
+            </div>
+        </div>
 
-            <option
-                value="agotado"
-                @selected(request('stock') === 'agotado')
-            >
-                Sin stock
-            </option>
+        <div class="inventario-custom-select">
+            <select name="activo" id="inventario-activo" class="inventario-native-select" aria-label="Estado del catálogo">
+                <option value="">Todos los estados</option>
+                <option value="1" @selected(request('activo') === '1')>Activo</option>
+                <option value="0" @selected(request('activo') === '0')>Inactivo</option>
+            </select>
+            <button type="button" class="inventario-select-trigger" data-inventario-select="inventario-activo" aria-haspopup="listbox" aria-expanded="false">
+                <span>{{ request('activo') === '1' ? 'Activo' : (request('activo') === '0' ? 'Inactivo' : 'Todos los estados') }}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
+            <div class="inventario-select-menu" role="listbox" aria-label="Estado del catálogo" hidden>
+                <button type="button" role="option" data-value="" aria-selected="{{ ! request('activo') ? 'true' : 'false' }}">Todos los estados</button>
+                <button type="button" role="option" data-value="1" aria-selected="{{ request('activo') === '1' ? 'true' : 'false' }}">Activo</button>
+                <button type="button" role="option" data-value="0" aria-selected="{{ request('activo') === '0' ? 'true' : 'false' }}">Inactivo</button>
+            </div>
+        </div>
 
-        </select>
+        <div class="inventario-custom-select">
+            <select name="stock" id="inventario-stock" class="inventario-native-select" aria-label="Stock">
+                <option value="">Todo el stock</option>
+                <option value="disponible" @selected(request('stock') === 'disponible')>Con stock</option>
+                <option value="critico" @selected(request('stock') === 'critico')>Stock crítico</option>
+                <option value="agotado" @selected(request('stock') === 'agotado')>Sin stock</option>
+            </select>
+            <button type="button" class="inventario-select-trigger" data-inventario-select="inventario-stock" aria-haspopup="listbox" aria-expanded="false">
+                <span>{{ match(request('stock')) { 'disponible' => 'Con stock', 'critico' => 'Stock crítico', 'agotado' => 'Sin stock', default => 'Todo el stock' } }}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
+            <div class="inventario-select-menu" role="listbox" aria-label="Stock" hidden>
+                <button type="button" role="option" data-value="" aria-selected="{{ ! request('stock') ? 'true' : 'false' }}">Todo el stock</button>
+                <button type="button" role="option" data-value="disponible" aria-selected="{{ request('stock') === 'disponible' ? 'true' : 'false' }}">Con stock</button>
+                <button type="button" role="option" data-value="critico" aria-selected="{{ request('stock') === 'critico' ? 'true' : 'false' }}">Stock crítico</button>
+                <button type="button" role="option" data-value="agotado" aria-selected="{{ request('stock') === 'agotado' ? 'true' : 'false' }}">Sin stock</button>
+            </div>
+        </div>
 
         <div class="flex gap-2">
 
@@ -147,8 +465,8 @@
 
     </form>
 
-    <div class="mx-auto max-w-6xl overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-center">
+    <div class="inventario-table-shell mx-auto max-w-6xl overflow-x-auto">
+        <table class="inventario-table min-w-full divide-y divide-gray-200 text-center">
             <thead class="bg-gray-50">
 
                 <tr>
@@ -164,11 +482,11 @@
 
             </thead>
 
-            <tbody class="bg-white divide-y divide-gray-200">
+            <tbody class="divide-y divide-gray-200">
 
                 @foreach($productos as $producto)
 
-                    <tr class="transition-colors hover:bg-gray-50">
+                    <tr class="transition-colors">
 
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">
                             {{ $producto->codigo_origen ?: $producto->codigo_barra }}
@@ -418,13 +736,96 @@
         </dialog>
     @endforeach
 
-    <div class="mt-6">
-        {{ $productos->links() }}
+    <div class="inventario-pagination mt-6">
+        @if($productos->total() > 0)
+            <p class="inventario-resultados" role="status" aria-live="polite">
+                Mostrando <span>{{ $productos->firstItem() }}</span> a <span>{{ $productos->lastItem() }}</span>
+                de <span>{{ $productos->total() }}</span> productos
+            </p>
+        @else
+            <p class="inventario-resultados">No se encontraron productos.</p>
+        @endif
+        {{ $productos->onEachSide(1)->links('vendor.pagination.report-sales') }}
     </div>
 
 </div>
 
 <script>
+    (function () {
+        const formulario = document.getElementById('inventario-filtros');
+        if (!formulario) return;
+
+        let temporizador = null;
+        let controlador = null;
+
+        document.querySelectorAll('.inventario-custom-select').forEach(control => {
+            const trigger = control.querySelector('.inventario-select-trigger');
+            const menu = control.querySelector('.inventario-select-menu');
+            if (!trigger || !menu) return;
+
+            trigger.addEventListener('click', () => {
+                const abierto = trigger.getAttribute('aria-expanded') === 'true';
+                document.querySelectorAll('.inventario-select-trigger[aria-expanded="true"]').forEach(other => {
+                    if (other !== trigger) {
+                        other.setAttribute('aria-expanded', 'false');
+                        other.closest('.inventario-custom-select')?.querySelector('.inventario-select-menu')?.setAttribute('hidden', '');
+                    }
+                });
+                trigger.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+                menu.toggleAttribute('hidden', abierto);
+            });
+
+            menu.querySelectorAll('[role="option"]').forEach(option => {
+                option.addEventListener('click', () => {
+                    const select = document.getElementById(trigger.dataset.inventarioSelect);
+                    if (!select) return;
+                    select.value = option.dataset.value;
+                    trigger.querySelector('span').textContent = option.textContent;
+                    menu.querySelectorAll('[role="option"]').forEach(item => item.setAttribute('aria-selected', 'false'));
+                    option.setAttribute('aria-selected', 'true');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    menu.setAttribute('hidden', '');
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            });
+        });
+
+        document.addEventListener('click', event => {
+            if (!event.target.closest('.inventario-custom-select')) {
+                document.querySelectorAll('.inventario-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.closest('.inventario-custom-select')?.querySelector('.inventario-select-menu')?.setAttribute('hidden', '');
+                });
+            }
+        });
+
+        const aplicarFiltros = () => {
+            if (temporizador) window.clearTimeout(temporizador);
+            if (controlador) controlador.abort();
+
+            controlador = new AbortController();
+            const parametros = new URLSearchParams(new FormData(formulario));
+            const url = `${formulario.action}?${parametros.toString()}`;
+
+            window.location.href = url;
+        };
+
+        formulario.querySelectorAll('select').forEach(select => {
+            select.addEventListener('change', aplicarFiltros);
+        });
+
+        const buscador = formulario.querySelector('input[type="search"]');
+        buscador?.addEventListener('input', () => {
+            if (temporizador) window.clearTimeout(temporizador);
+            temporizador = window.setTimeout(aplicarFiltros, 350);
+        });
+
+        formulario.addEventListener('submit', event => {
+            event.preventDefault();
+            aplicarFiltros();
+        });
+    })();
+
     document.querySelectorAll('dialog[id^="estado-oferta-"]').forEach((dialog) => {
         const form = dialog.querySelector('form');
         const oferta = dialog.querySelector('.oferta-activa');

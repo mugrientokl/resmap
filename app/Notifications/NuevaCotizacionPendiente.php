@@ -56,7 +56,7 @@ class NuevaCotizacionPendiente extends Notification implements ShouldQueue
             'cotizacion_id' => $this->cotizacion->id_cotizacion,
             'titulo' => 'Nueva cotización B2B',
             'mensaje' => 'Cotización #'.$this->cotizacion->solicitud_id.' pendiente de revisión comercial.',
-            'url' => route('solicitudes.show', $this->cotizacion->solicitud_id),
+            'url' => route('solicitudes.show', $this->cotizacion->solicitud_id, false),
         ];
     }
 }

@@ -18,7 +18,7 @@ class SeguimientoCotizacion
      * @return array{
      *     etapas: list<array{titulo: string, estado: string}>,
      *     eventos: list<array{fecha: ?Carbon, titulo: string, detalle: ?string, tipo: string}>,
-     *     espera: array{responsable: string, titulo: string, detalle: string},
+     *     espera: array{responsable: string, titulo: string, detalle: string, estado: string},
      *     cerrada: bool
      * }
      */
@@ -209,7 +209,7 @@ class SeguimientoCotizacion
 
     /**
      * @param  array{titulo: string, detalle: string, estado: string}  $estadoComercial
-     * @return array{responsable: string, titulo: string, detalle: string}
+     * @return array{responsable: string, titulo: string, detalle: string, estado: string}
      */
     private function espera(array $estadoComercial): array
     {
@@ -224,6 +224,7 @@ class SeguimientoCotizacion
             'responsable' => $responsable,
             'titulo' => $estadoComercial['titulo'],
             'detalle' => $estadoComercial['detalle'],
+            'estado' => $estadoComercial['estado'],
         ];
     }
 

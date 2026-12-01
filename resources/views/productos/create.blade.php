@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-2xl mx-auto bg-white shadow-md rounded-lg p-6">
+<div class="producto-form-panel resmap-glass max-w-2xl mx-auto rounded-lg p-6 shadow-md">
     <h2 class="text-2xl font-bold text-gray-800 mb-6">Crear Nuevo Producto / Repuesto</h2>
 
     @if (session('validation_error') || $errors->any())
@@ -14,12 +14,12 @@
         </div>
     @endif
 
-    <form action="{{ route('productos.store', absolute: false) }}" method="POST" enctype="multipart/form-data" class="space-y-4" data-producto-nuevo="true" onsubmit="return validateProductForm(this)">
+    <form action="{{ route('productos.store', absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-producto-nuevo="true" onsubmit="return validateProductForm(this)">
         @csrf
 
         <div>
             <p class="block text-sm font-medium text-gray-700">Código del repuesto</p>
-            <p id="codigo_barra" class="mt-1 rounded-md border border-gray-300 bg-gray-50 p-2 text-sm text-gray-600">
+            <p id="codigo_barra" class="producto-code-readonly mt-1 rounded-md border border-gray-300 bg-gray-50 p-2 text-sm text-gray-600">
                 Se asignará automáticamente con las tres primeras letras del nombre y tres números; no se puede editar.
             </p>
         </div>
@@ -38,8 +38,8 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700">Categoría</label>
-            <select name="id_categoria" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+            <label for="id_categoria" class="block text-sm font-medium text-gray-700">Categoría</label>
+            <select id="id_categoria" name="id_categoria" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
                 <option value="">Seleccione una categoría</option>
                 @foreach($categorias as $cat)
                     <option value="{{ $cat->id_categoria }}" {{ old('id_categoria') == $cat->id_categoria ? 'selected' : '' }}>
@@ -135,4 +135,5 @@
     actualizarPrecioProducto();
 </script>
 <script src="{{ asset('js/producto-form.js') }}"></script>
+<script src="{{ asset('js/producto-selects.js') }}?v=20261130-1745"></script>
 @endsection

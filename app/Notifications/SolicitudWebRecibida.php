@@ -104,7 +104,7 @@ class SolicitudWebRecibida extends Notification implements ShouldQueue
             'titulo' => $esServicio ? 'Nuevo servicio solicitado' : 'Nueva cotización web',
             'mensaje' => ($esServicio ? 'Servicio' : 'Cotización').' #'.$this->solicitud->id_solicitud.' de '.Cliente::desdeSnapshot($this->solicitud->snapshotDatosCliente())->nombre.($this->faltantes ? ' requiere revisar disponibilidad de stock.' : ''),
             'faltantes_stock' => $this->faltantes,
-            'url' => route('solicitudes.show', $this->solicitud->id_solicitud),
+            'url' => route('solicitudes.show', $this->solicitud->id_solicitud, false),
         ];
     }
 }

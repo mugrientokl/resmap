@@ -1,7 +1,174 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="bg-white shadow-md rounded-lg p-6">
+<style>
+    .movement-filter-field,
+    .movement-modal-field {
+        min-width: 0;
+    }
+    #movement-filter-form .movement-filter-control,
+    #movement-modal .movement-modal-control {
+        position: relative;
+    }
+    .movement-native-select {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .movement-select-trigger,
+    #movement-filter-form .product-picker [role="combobox"],
+    #movement-modal input,
+    #movement-modal textarea,
+    #movement-filter-form input,
+    #movement-provider-modal input {
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    #movement-filter-form .product-picker [role="combobox"] {
+        min-height: 42px;
+    }
+    .movement-select-trigger {
+        display: inline-flex;
+        width: 100%;
+        min-height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid #d9aaa3;
+        border-radius: 8px;
+        color: #241817;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .movement-select-trigger span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .movement-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+    }
+    .movement-select-trigger:hover,
+    .movement-select-trigger:focus-visible,
+    .movement-select-control:has(.movement-select-trigger[aria-expanded="true"]) .movement-select-trigger {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181,47,37,.12) !important;
+    }
+    .movement-select-control {
+        position: relative;
+        z-index: 20;
+    }
+    .movement-select-control:has(.movement-select-trigger[aria-expanded="true"]) {
+        z-index: 1000;
+    }
+    .movement-select-menu,
+    .movement-date-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 100%;
+        min-width: 11rem;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192,106,96,.32);
+        border-radius: 10px;
+        background: rgba(255,250,248,.94);
+        box-shadow: 0 14px 34px rgba(72,28,24,.22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+    .movement-select-menu[hidden],
+    .movement-date-menu[hidden] { display: none; }
+    .movement-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+        cursor: pointer;
+    }
+    .movement-select-menu button:hover,
+    .movement-select-menu button[aria-selected="true"] {
+        background: rgba(181,47,37,.16);
+        color: #721d18;
+        font-weight: 800;
+    }
+    .movement-date-control {
+        position: relative;
+        z-index: 20;
+    }
+    .movement-date-control:has(.movement-select-trigger[aria-expanded="true"]) { z-index: 1000; }
+    .movement-date-menu { width: 280px; max-height: none; overflow: visible; }
+    .movement-date-header,
+    .movement-date-weekdays,
+    .movement-date-grid { display: grid; }
+    .movement-date-header {
+        grid-template-columns: 36px 1fr 36px;
+        align-items: center;
+        margin-bottom: 6px;
+        text-align: center;
+    }
+    .movement-date-header strong { text-transform: capitalize; }
+    .movement-date-header button,
+    .movement-date-grid button {
+        border: 0;
+        background: transparent;
+        color: #241817;
+        cursor: pointer;
+    }
+    .movement-date-header button { height: 36px; color: #721d18; font-size: 20px; }
+    .movement-date-weekdays,
+    .movement-date-grid { grid-template-columns: repeat(7,1fr); }
+    .movement-date-weekdays span,
+    .movement-date-grid button { height: 34px; padding: 0; text-align: center; line-height: 34px; }
+    .movement-date-weekdays span { color: #8f241d; font-size: 11px; font-weight: 800; }
+    .movement-date-grid button { font-size: 13px; border-radius: 7px; }
+    .movement-date-grid button:hover { background: rgba(181,47,37,.16); }
+    .movement-date-grid button[aria-selected="true"] { background: #b52f25; color: #fff; }
+    .movement-date-grid button.movement-date-outside { color: #9a8c88; }
+    #movement-modal > div,
+    #movement-provider-modal > div,
+    #movement-detail-modal > div {
+        background: var(--resmap-glass-background) !important;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    #movement-provider-modal .movement-provider-panel-footer,
+    #movement-provider-modal #movement-provider-errors {
+        background: transparent !important;
+    }
+    #movement-provider-field > div > .movement-select-control {
+        min-width: 0;
+        flex: 1;
+    }
+    #movement-filter-form .product-picker [role="listbox"],
+    #movement-modal .product-picker [role="listbox"] {
+        border-color: rgba(192,106,96,.32);
+        background: rgba(255,250,248,.94);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+</style>
+<div class="resmap-table-shell rounded-2xl p-6">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-2xl font-bold text-gray-800">Movimientos de Inventario</h2>
         <button type="button" id="open-movement-modal" @unless(auth()->user()->tienePermiso('movimientos.crear')) hidden @endunless class="rounded-md bg-[#b52f25] px-4 py-2 font-medium text-white hover:bg-[#8f241d]">
@@ -19,19 +186,21 @@
         </div>
     @endif
 
-    <form method="GET" action="{{ route('inventario.movimientos') }}" class="mb-6 rounded-lg border bg-gray-50 p-4">
+    <form id="movement-filter-form" method="GET" action="{{ route('inventario.movimientos') }}" class="mb-6 p-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div class="product-picker relative" data-picker-required="false">
                 <label for="movement-filter-product-search" class="mb-1 block text-sm font-medium text-gray-700">Producto</label>
+                <div class="resmap-search-shell relative">
                 <input id="movement-filter-product-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="movement-filter-product-options" autocomplete="off" placeholder="Todos los productos" value="{{ $productoFiltrado ? $productoFiltrado->nombre.' | Cat: '.($productoFiltrado->categoria->nombre_categoria ?? 'Sin Categoría').' | Stock: '.$productoFiltrado->stock : '' }}" class="w-full rounded-md border border-gray-300 p-2 text-sm focus:border-[#b52f25] focus:outline-none">
+                </div>
                 <input type="hidden" id="movement-filter-product-value" name="producto" value="{{ request('producto') }}">
                 <div id="movement-filter-product-options" role="listbox" class="absolute left-0 top-full z-30 mt-1 hidden max-h-60 w-full overflow-y-auto rounded-md border border-gray-300 bg-white shadow-lg">
                     <p class="picker-no-results hidden px-3 py-2 text-sm text-gray-500">No hay repuestos que coincidan con la búsqueda.</p>
                 </div>
             </div>
-            <div>
+            <div class="movement-filter-field movement-select-control">
                 <label for="movement-filter-reason" class="mb-1 block text-sm font-medium text-gray-700">Motivo</label>
-                <select id="movement-filter-reason" name="motivo" class="w-full rounded-md border border-gray-300 p-2 text-sm">
+                <select id="movement-filter-reason" name="motivo" class="movement-native-select w-full">
                     <option value="">Todos los motivos</option>
                     @foreach($motivos as $valor => $motivo)
                         <option value="{{ $valor }}" @selected(request('motivo') === $valor)>{{ $motivo }}</option>
@@ -41,23 +210,23 @@
                     @endif
                 </select>
             </div>
-            <div>
+            <div class="movement-filter-field movement-date-control">
                 <label for="movement-filter-from" class="mb-1 block text-sm font-medium text-gray-700">Fecha del evento desde</label>
-                <input id="movement-filter-from" type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full rounded-md border border-gray-300 p-2 text-sm">
+                <input id="movement-filter-from" type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="movement-native-select w-full">
             </div>
-            <div>
+            <div class="movement-filter-field movement-date-control">
                 <label for="movement-filter-to" class="mb-1 block text-sm font-medium text-gray-700">Fecha del evento hasta</label>
-                <input id="movement-filter-to" type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full rounded-md border border-gray-300 p-2 text-sm">
+                <input id="movement-filter-to" type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="movement-native-select w-full">
             </div>
         </div>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
-            <a href="{{ route('inventario.movimientos') }}" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Limpiar filtros</a>
+            <a href="{{ route('inventario.movimientos') }}" class="rounded-md border border-[#d9aaa3] px-4 py-2 text-sm font-medium text-[#721d18] hover:bg-[rgba(181,47,37,.12)]">Limpiar filtros</a>
             <button type="submit" class="rounded-md bg-[#8f241d] px-4 py-2 text-sm font-medium text-white hover:bg-[#721d18]">Filtrar movimientos</button>
         </div>
     </form>
 
     <!-- Tabla de movimientos -->
-    <div class="overflow-x-auto">
+    <div class="movement-table-shell overflow-hidden overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 text-center text-sm">
             <thead class="bg-gray-50">
                 <tr>
@@ -98,7 +267,7 @@
                             @if($mov->contacto_proveedor)<div class="text-xs text-gray-500">{{ $mov->contacto_proveedor }}</div>@endif
                         </td>
                         <td class="px-4 py-3 text-gray-500">{{ $mov->usuario->name ?? 'Sistema' }}</td>
-                        <td class="px-4 py-3"><button type="button" class="movement-detail-button font-medium text-[#8f241d] underline" data-url="{{ route('inventario.movimientos.show', $mov) }}">Ver detalle</button></td>
+                        <td class="px-4 py-3"><button type="button" class="movement-detail-button inline-flex min-h-9 items-center justify-center rounded-md bg-[#b52f25] px-3 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#8f241d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b52f25]" data-url="{{ route('inventario.movimientos.show', $mov) }}">Ver detalle</button></td>
                     </tr>
                 @empty
                     <tr>
@@ -111,15 +280,23 @@
         </table>
     </div>
 
-    <div class="mt-4">
-        {{ $movimientos->links() }}
+    <div class="inventario-pagination mt-4">
+        @if($movimientos->total() > 0)
+            <p class="inventario-resultados" role="status" aria-live="polite">
+                Mostrando <span>{{ $movimientos->firstItem() }}</span> a <span>{{ $movimientos->lastItem() }}</span>
+                de <span>{{ $movimientos->total() }}</span> movimientos
+            </p>
+        @else
+            <p class="inventario-resultados">No se encontraron movimientos.</p>
+        @endif
+        {{ $movimientos->onEachSide(1)->links('vendor.pagination.report-sales') }}
     </div>
 </div>
 <div id="movement-detail-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="movement-detail-title">
     <div class="mx-auto my-6 w-full max-w-2xl rounded-lg bg-white p-5 shadow-2xl">
         <div class="flex items-center justify-between border-b pb-3">
             <h3 id="movement-detail-title" class="text-xl font-bold text-[#8f241d]">Detalle del movimiento</h3>
-            <button type="button" id="close-movement-detail" class="text-2xl text-gray-500" aria-label="Cerrar detalle">&times;</button>
+            <button type="button" id="close-movement-detail" class="categorias-modal-close" aria-label="Cerrar detalle">&times;</button>
         </div>
         <dl id="movement-detail-content" class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2" aria-live="polite"></dl>
     </div>
@@ -128,7 +305,7 @@
     <div class="mx-auto my-6 w-full max-w-4xl rounded-lg bg-white shadow-2xl sm:my-10">
         <div class="flex items-center justify-between border-b border-[#e8c8c3] p-5">
             <h3 id="movement-modal-title" class="text-xl font-bold text-[#8f241d]">Registrar Movimiento</h3>
-            <button type="button" id="close-movement-modal" class="text-2xl leading-none text-gray-500 hover:text-gray-800" aria-label="Cerrar formulario">&times;</button>
+            <button type="button" id="close-movement-modal" class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
         </div>
         @if($errors->any() && old('_form_context') === 'movement')
             <div class="mx-5 mt-5 rounded border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -143,17 +320,17 @@
             @csrf
             <input type="hidden" name="_form_context" value="movement">
 
-            <div>
+            <div class="movement-modal-field movement-select-control">
                 <label for="movement-type" class="mb-1 block text-sm font-medium text-gray-700">Tipo de movimiento</label>
-                <select id="movement-type" name="tipo" class="w-full rounded-md border border-gray-300 p-2 text-sm" required>
+                <select id="movement-type" name="tipo" class="movement-native-select w-full" required>
                     <option value="ingreso" @selected(old('tipo', 'ingreso') === 'ingreso')>Ingreso (+)</option>
                     <option value="egreso" @selected(old('tipo') === 'egreso')>Egreso (-)</option>
                     <option value="ajuste" @selected(old('tipo') === 'ajuste')>Ajuste de Stock</option>
                 </select>
             </div>
-            <div>
+            <div class="movement-modal-field movement-select-control">
                 <label for="movement-reason" class="mb-1 block text-sm font-medium text-gray-700">Motivo</label>
-                <select id="movement-reason" name="motivo" class="w-full rounded-md border border-gray-300 p-2 text-sm" required>
+                <select id="movement-reason" name="motivo" class="movement-native-select w-full" required>
                     <option value="">Seleccione motivo</option>
                     <option data-types="ingreso" value="Compra / Adquisición" @selected(old('motivo') === 'Compra / Adquisición')>Compra / Adquisición</option>
                     <option data-types="egreso" value="Merma / Daño" @selected(old('motivo') === 'Merma / Daño')>Merma / Daño</option>
@@ -162,7 +339,7 @@
                     <option data-types="ajuste" value="Uso interno" @selected(old('motivo') === 'Uso interno')>Uso interno</option>
                 </select>
             </div>
-            <div id="movement-provider-field" class="hidden">
+            <div id="movement-provider-field" class="movement-modal-field movement-select-control hidden">
                 <label for="movement-provider" class="mb-1 block text-sm font-medium text-gray-700">Proveedor</label>
                 <div class="flex flex-wrap gap-2">
                     <select id="movement-provider" name="proveedor_id" disabled class="min-w-0 flex-1 rounded-md border border-gray-300 p-2 text-sm">
@@ -232,13 +409,13 @@
             @csrf
             <div class="flex items-center justify-between border-b px-6 py-4">
                 <h3 id="movement-provider-modal-title" class="text-lg font-bold text-gray-800">Nuevo proveedor</h3>
-                <button type="button" data-close-movement-provider class="text-2xl text-gray-500" aria-label="Cerrar formulario">&times;</button>
+                <button type="button" data-close-movement-provider class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
             </div>
             <div id="movement-provider-errors" class="mx-6 mt-4 hidden rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
             <div class="space-y-4 p-6">
                 @include('proveedores.campos', ['prefix' => 'movement-new-provider', 'useOld' => false])
             </div>
-            <div class="flex justify-end gap-2 bg-gray-50 px-6 py-3">
+            <div class="movement-provider-panel-footer flex justify-end gap-2 px-6 py-3">
                 <button type="button" data-close-movement-provider class="rounded-md border border-gray-300 px-4 py-2 text-sm">Cancelar</button>
                 <button type="submit" class="rounded-md bg-[#b52f25] px-4 py-2 text-sm font-bold text-white hover:bg-[#8f241d] disabled:opacity-50">Guardar</button>
             </div>
@@ -248,6 +425,167 @@
 <script type="application/json" id="movement-products-data">@json($catalogoProductos)</script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        const movementFilterForm = document.getElementById('movement-filter-form');
+        let movementFilterTimer = null;
+        const submitMovementFilters = () => movementFilterForm?.requestSubmit();
+
+        const closeMovementMenus = exceptTrigger => {
+            document.querySelectorAll('.movement-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                if (trigger === exceptTrigger) return;
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.closest('.movement-select-control')?.querySelector('.movement-select-menu')?.setAttribute('hidden', '');
+            });
+            document.querySelectorAll('.movement-date-control .movement-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                if (trigger === exceptTrigger) return;
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.closest('.movement-date-control')?.querySelector('.movement-date-menu')?.setAttribute('hidden', '');
+            });
+        };
+
+        const inicializarMovimientoSelect = select => {
+            if (select.dataset.movementCustom === 'true') return;
+            select.dataset.movementCustom = 'true';
+            const control = document.createElement('div');
+            control.className = 'movement-select-control';
+            select.before(control);
+            control.appendChild(select);
+            select.classList.add('movement-native-select');
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'movement-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+            control.appendChild(trigger);
+
+            const menu = document.createElement('div');
+            menu.className = 'movement-select-menu';
+            menu.setAttribute('role', 'listbox');
+            menu.hidden = true;
+            control.appendChild(menu);
+
+            const render = () => {
+                trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
+                menu.replaceChildren();
+                Array.from(select.options).forEach(option => {
+                    if (option.hidden && !option.selected) return;
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', String(option.value === select.value));
+                    item.textContent = option.textContent;
+                    item.disabled = option.disabled;
+                    item.addEventListener('click', () => {
+                        select.value = option.value;
+                        render();
+                        trigger.setAttribute('aria-expanded', 'false');
+                        menu.hidden = true;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        trigger.focus();
+                    });
+                    menu.appendChild(item);
+                });
+            };
+
+            trigger.addEventListener('click', () => {
+                if (select.disabled) return;
+                const abierto = trigger.getAttribute('aria-expanded') === 'true';
+                closeMovementMenus(trigger);
+                trigger.setAttribute('aria-expanded', String(!abierto));
+                menu.hidden = abierto;
+            });
+            select.addEventListener('change', render);
+            new MutationObserver(render).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
+            render();
+        };
+
+        const inicializarMovimientoFecha = input => {
+            if (input.dataset.movementDate === 'true') return;
+            input.dataset.movementDate = 'true';
+            const control = document.createElement('div');
+            control.className = 'movement-date-control';
+            input.before(control);
+            control.appendChild(input);
+            input.classList.add('movement-native-select');
+            input.type = 'hidden';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'movement-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'dialog');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v3M15 2.5v3M2.5 7h15M4 4h12v13H4z"/></svg>';
+            control.appendChild(trigger);
+
+            const menu = document.createElement('div');
+            menu.className = 'movement-date-menu';
+            menu.hidden = true;
+            control.appendChild(menu);
+
+            const nombresMeses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+            const nombresDias = ['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+            const parsear = valor => {
+                if (!valor) return null;
+                const partes = valor.split('-').map(Number);
+                return partes.length === 3 ? new Date(partes[0], partes[1] - 1, partes[2]) : null;
+            };
+            const iso = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth()+1).padStart(2,'0')}-${String(fecha.getDate()).padStart(2,'0')}`;
+            const visible = fecha => fecha ? `${String(fecha.getDate()).padStart(2,'0')}/${String(fecha.getMonth()+1).padStart(2,'0')}/${fecha.getFullYear()}` : 'dd-mm-aaaa';
+            let mes = parsear(input.value) || new Date();
+            mes = new Date(mes.getFullYear(), mes.getMonth(), 1);
+
+            const render = () => {
+                const year = mes.getFullYear();
+                const month = mes.getMonth();
+                const primer = new Date(year, month, 1);
+                const inicio = new Date(year, month, 1 - ((primer.getDay()+6)%7));
+                trigger.querySelector('span').textContent = visible(parsear(input.value));
+                menu.innerHTML = `<div class="movement-date-header"><button type="button" data-movement-month="-1" aria-label="Mes anterior">‹</button><strong>${nombresMeses[month]} de ${year}</strong><button type="button" data-movement-month="1" aria-label="Mes siguiente">›</button></div><div class="movement-date-weekdays">${nombresDias.map(dia => `<span>${dia}</span>`).join('')}</div><div class="movement-date-grid"></div>`;
+                const grid = menu.querySelector('.movement-date-grid');
+                for (let i=0;i<42;i++) {
+                    const fecha = new Date(inicio);
+                    fecha.setDate(inicio.getDate()+i);
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.textContent = fecha.getDate();
+                    boton.dataset.movementDate = iso(fecha);
+                    boton.classList.toggle('movement-date-outside', fecha.getMonth() !== month);
+                    boton.setAttribute('aria-selected', String(input.value === boton.dataset.movementDate));
+                    boton.addEventListener('click', () => {
+                        input.value = boton.dataset.movementDate;
+                        render();
+                        trigger.setAttribute('aria-expanded','false');
+                        menu.hidden = true;
+                        input.dispatchEvent(new Event('change',{bubbles:true}));
+                    });
+                    grid.appendChild(boton);
+                }
+                menu.querySelectorAll('[data-movement-month]').forEach(boton => boton.addEventListener('click', () => {
+                    mes = new Date(year, month + Number(boton.dataset.movementMonth), 1);
+                    render();
+                }));
+            };
+            trigger.addEventListener('click', () => {
+                const abierto = trigger.getAttribute('aria-expanded') === 'true';
+                closeMovementMenus(trigger);
+                trigger.setAttribute('aria-expanded', String(!abierto));
+                menu.hidden = abierto;
+                if (!abierto) render();
+            });
+            render();
+        };
+
+        document.querySelectorAll('#movement-filter-form select, #movement-modal select').forEach(inicializarMovimientoSelect);
+        document.querySelectorAll('#movement-filter-form input[type="date"], #movement-modal input[type="date"]').forEach(inicializarMovimientoFecha);
+
+        document.querySelectorAll('#movement-filter-form select, #movement-filter-form input[type="hidden"][name="producto"], #movement-filter-form input[type="hidden"][name="fecha_desde"], #movement-filter-form input[type="hidden"][name="fecha_hasta"]').forEach(control => {
+            control.addEventListener('change', () => {
+                window.clearTimeout(movementFilterTimer);
+                movementFilterTimer = window.setTimeout(submitMovementFilters, 80);
+            });
+        });
+
         const detailModal = document.getElementById('movement-detail-modal');
         const detailContent = document.getElementById('movement-detail-content');
         const closeDetail = () => {
@@ -668,6 +1006,7 @@
         providerForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             providerSubmit.disabled = true;
+            window.resmapLoading?.iniciar(providerSubmit, 'Registrando proveedor…');
             providerErrors.classList.add('hidden');
             providerErrors.replaceChildren();
             try {
@@ -694,6 +1033,7 @@
                 providerErrors.classList.remove('hidden');
             } finally {
                 providerSubmit.disabled = false;
+                window.resmapLoading?.detener(providerSubmit);
             }
         });
 
@@ -739,6 +1079,7 @@
                     },
                 ).then((confirmed) => {
                     if (confirmed) {
+                        window.resmapLoading?.iniciarFormulario(movementForm, event.submitter);
                         movementForm.submit();
                     }
                 });
@@ -762,7 +1103,42 @@
         if (movementModal?.dataset.openOnLoad === 'true') {
             openMovementModal();
         }
-        initializePicker(document.querySelector('#movement-filter-product-search').closest('.product-picker'));
+        const movementFilterSearch = document.getElementById('movement-filter-product-search');
+        const movementFilterPicker = movementFilterSearch?.closest('.product-picker');
+        initializePicker(movementFilterPicker);
+        movementFilterSearch?.addEventListener('input', () => {
+            window.clearTimeout(movementFilterTimer);
+            movementFilterTimer = window.setTimeout(submitMovementFilters, 400);
+        });
+        movementFilterPicker?.addEventListener('productchange', () => {
+            window.clearTimeout(movementFilterTimer);
+            movementFilterTimer = window.setTimeout(submitMovementFilters, 80);
+        });
+        document.querySelectorAll('#movement-filter-form label[for]').forEach(label => {
+            const control = document.getElementById(label.htmlFor);
+            if (!control) return;
+            label.addEventListener('click', event => {
+                const custom = control.closest('.movement-select-control, .movement-date-control');
+                if (!custom) return;
+                event.preventDefault();
+                custom.querySelector('.movement-select-trigger')?.click();
+            });
+        });
+        document.querySelectorAll('#movement-modal label[for]').forEach(label => {
+            const control = document.getElementById(label.htmlFor);
+            if (!control) return;
+            label.addEventListener('click', event => {
+                const custom = control.closest('.movement-select-control, .movement-date-control');
+                if (!custom) return;
+                event.preventDefault();
+                custom.querySelector('.movement-select-trigger')?.click();
+            });
+        });
+        document.addEventListener('click', event => {
+            if (!event.target.closest('.movement-select-control') && !event.target.closest('.movement-date-control')) {
+                closeMovementMenus();
+            }
+        });
         movementLines.querySelectorAll('.movement-line').forEach(setupMovementLine);
         updateReasons();
     });

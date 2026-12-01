@@ -31,7 +31,7 @@ class ConfiguracionSistema
                 ->where('clave', 'fondo_personalizado:'.substr($id, strlen('personalizado:')))
                 ->value('valor');
             if (is_string($ruta) && Storage::disk('public')->exists($ruta)) {
-                return Storage::disk('public')->url($ruta);
+                return url('/storage/'.$ruta);
             }
         }
 
@@ -62,7 +62,7 @@ class ConfiguracionSistema
                 ->where('clave', 'logo_personalizado:'.substr($id, strlen('personalizado:')))
                 ->value('valor');
             if (is_string($ruta) && Storage::disk('public')->exists($ruta)) {
-                return Storage::disk('public')->url($ruta);
+                return url('/storage/'.$ruta);
             }
         }
 

@@ -12,6 +12,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DetalleVentaController;
 use App\Http\Controllers\InventarioMovimientoController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\PosServicioController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReporteController;
@@ -169,6 +170,10 @@ Route::middleware([
         ->middleware(['auth', 'permiso:proveedores.editar'])
         ->name('proveedores.update');
 
+    Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy'])
+        ->middleware(['auth', 'permiso:proveedores.eliminar'])
+        ->name('proveedores.destroy');
+
     Route::get('/productos', [ProductoController::class, 'index'])
         ->middleware(['auth', 'permiso:productos.ver'])
         ->name('productos.index');
@@ -229,6 +234,10 @@ Route::middleware([
         ->middleware(['auth', 'permiso:clientes.ver'])
         ->name('clientes.index');
 
+    Route::post('/clientes', [ClienteController::class, 'store'])
+        ->middleware(['auth', 'permiso:clientes.crear'])
+        ->name('clientes.store');
+
     Route::get('/clientes/sugerencias', [ClienteController::class, 'sugerencias'])
         ->middleware(['auth', 'permiso:clientes.ver'])
         ->name('clientes.sugerencias');
@@ -257,11 +266,15 @@ Route::middleware([
         ->middleware(['auth', 'permiso:clientes.eliminar'])
         ->name('clientes.destroy');
 
-    Route::get('/pos', fn () => view('pos.index'))
+    Route::get('/pos', [VentaController::class, 'index'])
         ->middleware(['auth', 'permiso:ventas.ver'])->name('pos.index');
 
     Route::post('/ventas', [VentaController::class, 'store'])
         ->middleware(['auth', 'permiso:ventas.crear', 'throttle:30,1']);
+
+    Route::post('/pos/servicios', [PosServicioController::class, 'store'])
+        ->middleware(['auth', 'permiso:ventas.crear', 'throttle:30,1'])
+        ->name('pos.servicios.store');
 
     Route::get('/ventas/{venta}/resumen-interno', [VentaController::class, 'resumenInterno'])
         ->middleware(['auth', 'permiso:ventas.ver,cotizaciones.ver'])
@@ -375,6 +388,10 @@ Route::middleware([
         ->middleware(['auth', 'role:Administrador'])
         ->name('backups.index');
 
+    Route::post('/backups/create', [BackupController::class, 'createManual'])
+        ->middleware(['auth', 'role:Administrador', 'throttle:10,1'])
+        ->name('backups.create');
+
     Route::post('/backups/{filename}/restore', [BackupController::class, 'restore'])
         ->middleware(['auth', 'role:Administrador'])
         ->name('backups.restore');
@@ -413,8 +430,11 @@ Route::middleware([
 
     Route::delete('/administracion/fondos/{id}', [ConfiguracionController::class, 'eliminarFondo'])
         ->middleware(['auth', 'role:Administrador'])
-        ->whereUuid('id')
         ->name('configuracion.fondos.eliminar');
+
+    Route::delete('/administracion/logos/{id}', [ConfiguracionController::class, 'eliminarLogo'])
+        ->middleware(['auth', 'role:Administrador'])
+        ->name('configuracion.logos.eliminar');
 
     Route::get('/detalle-ventas', [DetalleVentaController::class, 'index'])
         ->middleware(['auth', 'permiso:reportes.ver']);

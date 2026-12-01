@@ -25,7 +25,7 @@ function validateProductForm(form) {
         mensaje = 'El nombre del repuesto debe contener al menos tres letras.';
     } else if (nombresProductos.some(nombre => normalizarNombreProducto(nombre) === normalizarNombreProducto(productName))) {
         mensaje = 'Ya existe un repuesto con ese nombre.';
-    } else if (form.dataset.codigoOriginal && productCode !== String(form.dataset.codigoOriginal).trim().toUpperCase()) {
+    } else if (codeInput && form.dataset.codigoOriginal && productCode !== String(form.dataset.codigoOriginal).trim().toUpperCase()) {
         mensaje = 'El código del repuesto se genera automáticamente y no se puede modificar.';
     }
 

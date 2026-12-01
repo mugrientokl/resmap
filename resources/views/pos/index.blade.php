@@ -1,9 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $productosRepuestoPos = $productosDisponibles->map(fn ($producto) => [
+        'id_producto' => $producto->id_producto,
+        'nombre' => $producto->nombre,
+        'codigo' => $producto->codigo_origen ?: $producto->codigo_barra,
+        'precio' => $producto->precioVigente(),
+    ])->values();
+@endphp
 <style>
     .pos-page {
-        max-width: 72rem;
+        max-width: 100%;
+        width: 100%;
         margin: 0 auto;
     }
 
@@ -11,14 +20,16 @@
         width: 100%;
         border: 1px solid #ead8d5;
         border-radius: 1rem;
-        background: #fff;
-        padding: 1.25rem 1.5rem;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 8px 24px rgba(80, 38, 31, .05);
+        background: var(--resmap-glass-background);
+        padding: .85rem 1.25rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 12px 30px rgba(80, 38, 31, .08), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
     }
 
     .pos-header.pos-simple-header {
-        max-width: 52rem;
+        max-width: 100%;
         margin-right: auto;
         margin-left: auto;
     }
@@ -46,8 +57,10 @@
         min-width: 0;
         border: 1px solid #ead8d5;
         border-radius: 1rem;
-        background: #fff;
-        box-shadow: 0 8px 24px rgba(80, 38, 31, .06);
+        background: transparent;
+        box-shadow: 0 12px 30px rgba(80, 38, 31, .06), inset 0 1px 0 rgba(255,255,255,.55);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
     }
 
     .pos-section-heading {
@@ -57,15 +70,7 @@
     }
 
     .pos-section-number {
-        display: grid;
-        width: 2rem;
-        height: 2rem;
-        flex: none;
-        place-items: center;
-        border-radius: .625rem;
-        background: #f7e8e6;
-        color: #8f241d;
-        font-weight: 800;
+        display: none;
     }
 
     .pos-client-fields {
@@ -99,7 +104,7 @@
         }
 
         .pos-grid.pos-simple-grid .pos-panel {
-            max-width: 52rem;
+            max-width: 48rem;
             width: 100%;
             justify-self: center;
         }
@@ -133,25 +138,388 @@
         font-size: .875rem;
         line-height: 1.4;
     }
+
+    .pos-page .pos-panel input,
+    .pos-page .pos-panel select,
+    .pos-page .pos-panel textarea {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .pos-page .pos-panel fieldset,
+    #modal-registro-servicio > div,
+    #modal-registro-servicio input,
+    #modal-registro-servicio select,
+    #modal-registro-servicio textarea {
+        background: transparent !important;
+    }
+
+    #modal-datos-cliente-servicio input,
+    #modal-datos-cliente-servicio select,
+    #modal-datos-cliente-servicio textarea {
+        background: transparent !important;
+    }
+
+    #lector-codigo,
+    #buscar-producto {
+        background: transparent !important;
+    }
+
+    .pos-compact-box {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+    }
+
+    #pos-grid section {
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+    }
+
+    .pos-cart-table {
+        width: 100%;
+        min-width: 34rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+    }
+
+    .pos-cart-table th {
+        padding: .45rem .5rem;
+        border-bottom: 1px solid #8f241d;
+        background: #b52f25 !important;
+        color: #fff !important;
+        font-size: .7rem;
+        text-transform: uppercase;
+    }
+
+    .pos-sales-layout {
+        display: grid;
+        gap: 1rem;
+        align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+        .pos-sales-layout {
+            grid-template-columns: minmax(18rem, .72fr) minmax(28rem, 1.28fr);
+        }
+    }
+
+    .pos-items-panel {
+        min-width: 0;
+    }
+
+    .pos-cart-table td {
+        padding: .55rem .5rem;
+        border-bottom: 1px solid rgba(192, 106, 96, .10);
+        background: transparent;
+        vertical-align: middle;
+    }
+
+    .pos-cart-table tbody tr {
+        background: transparent;
+    }
+
+    .pos-cart-table tbody tr:hover {
+        background: rgba(181, 47, 37, .10);
+    }
+
+    .pos-modal-panel,
+    #modal-datos-cliente > div,
+    #modal-registro-servicio > div,
+    #modal-datos-cliente-servicio > div {
+        width: min(58rem, calc(100vw - 2rem));
+        max-height: calc(100dvh - 2rem);
+        margin: 1rem auto;
+        overflow: hidden;
+        border-radius: 1.25rem;
+        background: var(--resmap-glass-background) !important;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+
+    #modal-datos-cliente #panel-datos-cliente {
+        display: flex;
+        max-height: calc(100dvh - 2rem);
+        flex-direction: column;
+        overflow: hidden;
+        border: 0;
+        background: transparent !important;
+        box-shadow: none;
+    }
+
+    #modal-datos-cliente .pos-section-heading {
+        flex: none;
+        align-items: center;
+        margin-bottom: 0;
+        border-bottom: 1px solid rgba(192, 106, 96, .16);
+        padding: .9rem 1.25rem;
+    }
+
+    #modal-datos-cliente .pos-client-fields {
+        min-height: 0;
+        flex: 1;
+        overflow-y: auto;
+        gap: .75rem;
+        padding: 1rem 1.25rem;
+        scrollbar-gutter: stable;
+    }
+
+    #modal-datos-cliente .pos-resumen-footer {
+        flex: none;
+        border-top: 1px solid rgba(192, 106, 96, .16);
+        padding: .75rem 1.25rem;
+        background: transparent;
+    }
+
+    #modal-datos-cliente .pos-resumen input,
+    #modal-datos-cliente .pos-resumen select {
+        min-height: 2.35rem;
+        padding-top: .45rem;
+        padding-bottom: .45rem;
+    }
+
+    #modal-datos-cliente fieldset {
+        padding: .75rem;
+    }
+
+    #modal-registro-servicio form {
+        max-height: calc(100dvh - 8.5rem);
+        overflow-y: auto;
+        padding: 1rem 1.25rem;
+    }
+
+    #modal-registro-servicio input,
+    #modal-registro-servicio select,
+    #modal-registro-servicio textarea {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    #modal-datos-cliente input,
+    #modal-datos-cliente select,
+    #modal-datos-cliente textarea,
+    #modal-datos-cliente-servicio input,
+    #modal-datos-cliente-servicio select,
+    #modal-datos-cliente-servicio textarea {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    #modal-datos-cliente #prefijo_telefono_cliente {
+        background: transparent !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
+    }
+
+    #modal-datos-cliente #prefijo_telefono_cliente:active,
+    #modal-datos-cliente #prefijo_telefono_cliente:focus,
+    #modal-datos-cliente #prefijo_telefono_cliente:focus-visible {
+        background: transparent !important;
+        color: #241817;
+    }
+
+    #modal-datos-cliente #prefijo_telefono_cliente option {
+        background: rgba(255, 250, 248, .96);
+        color: #241817;
+    }
+
+    .pos-custom-select {
+        position: relative;
+        min-width: 0;
+    }
+
+    .pos-custom-select > select {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 1px !important;
+        height: 1px !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        box-shadow: none !important;
+    }
+
+    .pos-select-trigger {
+        display: inline-flex;
+        width: 100%;
+        min-height: 38px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid #d1b0aa;
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .pos-select-trigger > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pos-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .pos-select-trigger:hover,
+    .pos-select-trigger:focus-visible,
+    .pos-custom-select:has(.pos-select-trigger[aria-expanded="true"]) .pos-select-trigger {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+    }
+
+    .pos-custom-select.is-disabled .pos-select-trigger {
+        color: #786a67;
+        cursor: not-allowed;
+        opacity: .72;
+    }
+
+    .pos-select-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 8px);
+        right: 0;
+        width: max(100%, 12rem);
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192, 106, 96, .32);
+        border-radius: 10px;
+        background: rgba(255, 250, 248, .94);
+        box-shadow: 0 14px 34px rgba(72, 28, 24, .22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+
+    .pos-select-menu[hidden] {
+        display: none;
+    }
+
+    .pos-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .pos-select-menu button:hover,
+    .pos-select-menu button[aria-selected="true"] {
+        background: rgba(181, 47, 37, .16);
+        color: #721d18;
+        font-weight: 800;
+    }
+
+    .pos-modal-close {
+        flex-shrink: 0;
+        border: 0;
+        background: #b52f25 !important;
+        color: #fff !important;
+        box-shadow: 0 4px 12px rgba(143, 36, 29, .18);
+    }
+
+    .pos-modal-close:hover,
+    .pos-modal-close:focus-visible {
+        background: #8f241d !important;
+        color: #fff !important;
+    }
+
+    #modal-datos-cliente-servicio > div > div:first-child {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    @media (max-width: 639px) {
+        #modal-datos-cliente {
+            padding: .5rem;
+        }
+
+        #modal-datos-cliente > div,
+        #modal-datos-cliente #panel-datos-cliente,
+        #modal-datos-cliente-servicio > div {
+            max-height: calc(100dvh - 1rem);
+        }
+
+        #modal-datos-cliente .pos-section-heading {
+            padding: .75rem 1rem;
+        }
+
+        #modal-datos-cliente .pos-client-fields {
+            padding: .75rem 1rem;
+        }
+
+        #modal-datos-cliente .pos-resumen-footer {
+            padding: .5rem 1rem;
+        }
+    }
+
+    .pos-transparent-action {
+        background: transparent !important;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+    }
+
+    .pos-transparent-action:hover,
+    .pos-transparent-action:focus-visible {
+        border-color: #8f241d;
+        background: rgba(181, 47, 37, .24) !important;
+        color: #721d18 !important;
+        box-shadow: 0 8px 18px rgba(181, 47, 37, .18), 0 0 0 3px rgba(181, 47, 37, .16);
+    }
+
+    #pos-grid .pos-transparent-action {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none;
+    }
 </style>
 <div class="pos-page">
-    <header id="pos-header" class="pos-header pos-simple-header">
-        <p class="pos-kicker">Ventas / Punto de venta</p>
-        <h2 class="mt-1 text-2xl font-black text-[#241817] sm:text-3xl">Punto de Venta (POS) - Repuestos</h2>
+    <header id="pos-header" class="pos-header">
+        <h2 class="mt-1 text-2xl font-black text-[#241817] sm:text-3xl">Punto de Venta (POS)</h2>
         <p class="mt-2 text-sm text-gray-600">Agrega los repuestos y completa los datos para registrar la venta.</p>
     </header>
 
-    <div id="pos-grid" class="pos-grid pos-simple-grid">
+    <div id="pos-grid" class="pos-grid pos-sales-layout">
     <section class="pos-panel p-5 sm:p-6" aria-labelledby="titulo-productos-pos">
         <div class="pos-section-heading mb-5">
-            <span class="pos-section-number" aria-hidden="true">1</span>
             <div>
                 <h3 id="titulo-productos-pos" class="text-lg font-black text-[#721d18]">Productos de la venta</h3>
                 <p class="mt-1 text-sm text-gray-600">Escanea un código o busca el repuesto por su nombre.</p>
             </div>
         </div>
 
-        <div class="mb-4 rounded-xl border border-[#e8c8c3] bg-[#fff7f5] p-4">
+        <div class="pos-compact-box mb-4 rounded-xl border border-[#e8c8c3] p-3">
             <label for="lector-codigo" class="block text-sm font-bold text-[#8f241d]">
                 Escanear código
             </label>
@@ -159,7 +527,7 @@
             <div class="mt-2 flex gap-2">
                 <input type="text" id="lector-codigo" autocomplete="off"
                     placeholder="Apunta el lector y escanea"
-                    class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white p-2 shadow-sm">
+                    class="min-w-0 flex-1 rounded-md border border-gray-300 p-2">
 
                 <button type="button" onclick="buscarCodigo()"
                     class="shrink-0 rounded-md bg-[#b52f25] px-4 py-2 text-sm font-bold text-white hover:bg-[#8f241d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
@@ -175,34 +543,45 @@
         <div class="mb-6">
             <div id="selector-productos" class="relative min-w-0">
                 <label for="buscar-producto" class="mb-1 block text-sm font-bold text-gray-700">Buscar producto por nombre o código</label>
+                <div class="resmap-search-shell relative">
                 <input type="text" id="buscar-producto" maxlength="100"
-                    placeholder="Escribe parte del nombre o código"
+                    placeholder="Buscar por nombre o código"
                     autocomplete="off"
-                    class="w-full rounded-md border-gray-300 shadow-sm border p-2 text-gray-900 bg-white">
+                    class="w-full rounded-md border-gray-300 border p-2 text-gray-900">
                 <div id="lista-sugerencias" style="display: none;" role="status" aria-live="polite"
                     class="absolute left-0 top-full z-40 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-gray-300 bg-white shadow-lg">
+                </div>
                 </div>
             </div>
         </div>
 
-        <div class="border-t border-[#ead8d5] pt-5">
-            <h3 class="mb-3 text-lg font-black text-[#721d18]">Ítems Seleccionados</h3>
-            <div class="mb-5 max-h-80 overflow-y-auto rounded-xl border border-[#ead8d5] bg-[#fffaf9] p-3">
-                <table class="block w-full text-sm" id="tabla-carro">
-                    <thead class="sr-only">
+    </section>
+
+    <section class="pos-panel pos-items-panel p-5 sm:p-6" aria-labelledby="items-seleccionados-pos">
+        <div class="pos-section-heading mb-5">
+            <div>
+                <h3 id="items-seleccionados-pos" class="text-lg font-black text-[#721d18]">Ítems Seleccionados</h3>
+                <p class="mt-1 text-sm text-gray-600">Resumen de productos y cantidades de la venta.</p>
+            </div>
+        </div>
+        <div>
+            <div class="mb-5 max-h-64 overflow-x-auto overflow-y-auto rounded-xl border border-[#ead8d5] bg-transparent p-2">
+                <table class="pos-cart-table text-sm" id="tabla-carro">
+                    <thead>
                         <tr>
-                            <th>Repuesto</th>
-                            <th>Cantidad</th>
-                            <th>Subtotal</th>
-                            <th>Quitar</th>
+                            <th class="w-[14%] text-left">Código</th>
+                            <th class="w-[36%] text-left">Nombre</th>
+                            <th class="w-[20%] text-center">Cantidad</th>
+                            <th class="w-[15%] text-right">P. unit.</th>
+                            <th class="w-[15%] text-right">Total</th>
                         </tr>
                     </thead>
-                    <tbody id="carro-items" class="block space-y-3"></tbody>
+                    <tbody id="carro-items"></tbody>
                 </table>
                 <p id="carro-vacio" class="px-3 py-6 text-center text-sm text-gray-600">Aún no hay productos. Escanea un código o usa el buscador para comenzar.</p>
             </div>
 
-            <div class="mb-5 space-y-2 rounded-xl bg-[#f7eeec] p-4 text-base">
+            <div class="pos-compact-box mb-5 space-y-2 rounded-xl p-3 text-sm">
                 <div class="flex justify-between text-gray-700">
                     <span>Neto:</span>
                     <span id="label-neto">$ 0</span>
@@ -224,13 +603,12 @@
                     Registrar venta simple
                 </button>
                 <button type="button" id="abrir-datos-cliente" onclick="mostrarDatosCliente()"
-                    class="w-full rounded-md border border-[#8f241d] bg-white px-4 py-3 text-base font-bold text-[#8f241d] hover:bg-[#fff8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
-                    Datos del cliente
+                    class="pos-transparent-action w-full rounded-md border border-[#d8aaa3] px-4 py-3 text-base font-bold text-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
+                    Registrar Venta con Datos del cliente
                 </button>
-                <button type="button" id="registrar-venta" onclick="procesarVenta(true)"
-                    hidden
-                    class="w-full rounded-md bg-[#8f241d] px-4 py-3 text-base font-bold text-white shadow-sm hover:bg-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d] disabled:opacity-50">
-                    Registrar venta con datos del cliente
+                <button type="button" id="abrir-registro-servicio" onclick="abrirRegistroServicio()"
+                    class="pos-transparent-action w-full rounded-md border border-[#d8aaa3] px-4 py-3 text-base font-bold text-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
+                    Registrar servicio
                 </button>
             </div>
             @endif
@@ -244,7 +622,10 @@
         </div>
     </section>
 
-    <section id="panel-datos-cliente" class="pos-panel pos-resumen p-5 sm:p-6" aria-labelledby="titulo-datos-venta" hidden>
+    <section id="modal-datos-cliente" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 p-4"
+        role="dialog" aria-modal="true" aria-labelledby="titulo-datos-venta">
+        <div class="pos-modal-panel rounded-2xl border border-[#e1aaa2] shadow-2xl">
+    <section id="panel-datos-cliente" class="pos-panel pos-resumen p-5 sm:p-6" aria-labelledby="titulo-datos-venta">
             <div class="pos-section-heading mb-5">
                 <span class="pos-section-number" aria-hidden="true">2</span>
                 <div class="min-w-0 flex-1">
@@ -252,8 +633,9 @@
                     <p class="mt-1 text-sm text-gray-600">Estos datos también se utilizan para el resumen interno, que no es un documento tributario electrónico.</p>
                 </div>
                 <button type="button" onclick="ocultarDatosCliente()"
-                    class="shrink-0 rounded-md border border-[#d7bbb6] px-3 py-2 text-xs font-bold text-[#721d18] hover:bg-[#fff5f3]">
-                    Venta simple
+                    class="pos-modal-close flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl"
+                    aria-label="Cerrar datos del cliente">
+                    &times;
                 </button>
             </div>
 
@@ -444,8 +826,163 @@
                 </div>
             </div>
 
+            <div class="pos-resumen-footer">
+                <button type="button" id="registrar-venta" onclick="procesarVenta(true)"
+                    class="w-full rounded-md border border-[#8f241d] bg-[#b52f25] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#8f241d] disabled:opacity-50">
+                    Registrar venta con datos del cliente
+                </button>
+            </div>
+
+    </section>
+        </div>
     </section>
     </div>
+
+    <section id="modal-datos-cliente-servicio" class="fixed inset-0 z-[70] hidden overflow-y-auto bg-black/60 p-4"
+        role="dialog" aria-modal="true" aria-labelledby="titulo-datos-cliente-servicio">
+        <div class="pos-modal-panel mx-auto my-6 max-w-3xl overflow-hidden rounded-2xl border border-[#e1aaa2] shadow-2xl">
+            <div class="flex items-center justify-between border-b border-[#ead8d5] px-6 py-4">
+                <div>
+                    <p class="text-xs font-black uppercase tracking-[.18em] text-[#a84a40]">Datos opcionales</p>
+                    <h3 id="titulo-datos-cliente-servicio" class="text-xl font-black text-[#721d18]">Persona o empresa</h3>
+                </div>
+                <button type="button" id="cerrar-datos-cliente-servicio"
+                    class="pos-modal-close flex h-10 w-10 items-center justify-center rounded-full text-2xl"
+                    aria-label="Cerrar datos del cliente">&times;</button>
+            </div>
+            <div class="max-h-[70vh] overflow-y-auto p-5 sm:p-6">
+                <fieldset>
+                    <legend class="text-sm font-bold">Tipo de cliente <span class="text-[#b52f25]" aria-hidden="true">*</span></legend>
+                    <div class="mt-2 flex flex-wrap gap-5">
+                        <label class="flex items-center gap-2 font-semibold"><input type="radio" name="tipo_cliente_servicio" value="Persona" checked> Persona</label>
+                        <label class="flex items-center gap-2 font-semibold"><input type="radio" name="tipo_cliente_servicio" value="Empresa"> Empresa</label>
+                    </div>
+                </fieldset>
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label id="rut-cliente-servicio-label" for="rut_cliente_servicio" class="block text-xs font-bold text-gray-700">RUN *</label>
+                        <input id="rut_cliente_servicio" data-rut maxlength="12" required placeholder="12.345.678-9" autocomplete="off" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label id="nombre-cliente-servicio-label" for="nombre_cliente_servicio" class="block text-xs font-bold text-gray-700">Nombre *</label>
+                        <input id="nombre_cliente_servicio" required maxlength="255" placeholder="Nombre completo" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div id="giro-cliente-servicio-wrapper" class="hidden sm:col-span-2">
+                        <label for="giro_cliente_servicio" class="block text-xs font-bold text-gray-700">Giro *</label>
+                        <input id="giro_cliente_servicio" maxlength="255" placeholder="Ej.: comercio de repuestos" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label for="contacto_cliente_servicio" class="block text-xs font-bold text-gray-700">Atención / contacto *</label>
+                        <input id="contacto_cliente_servicio" required maxlength="255" placeholder="Persona responsable" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label for="correo_cliente_servicio" class="block text-xs font-bold text-gray-700">Correo *</label>
+                        <input id="correo_cliente_servicio" type="email" required maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" placeholder="contacto@empresa.cl" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label for="telefono_cliente_servicio" class="block text-xs font-bold text-gray-700">Teléfono *</label>
+                        <div class="mt-1 flex">
+                            <select id="prefijo_telefono_cliente_servicio" aria-label="Código de país" class="min-w-0 rounded-l-md border border-[#d9aaa3] p-2.5"></select>
+                            <input id="telefono_cliente_servicio" required pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" placeholder="912345678" class="min-w-0 flex-1 rounded-r-md border border-l-0 border-[#d9aaa3] p-2.5">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="direccion_cliente_servicio" class="block text-xs font-bold text-gray-700">Dirección</label>
+                        <input id="direccion_cliente_servicio" maxlength="255" placeholder="Dirección" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label for="region_cliente_servicio" class="block text-xs font-bold text-gray-700">Región</label>
+                        <select id="region_cliente_servicio" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una región</option></select>
+                    </div>
+                    <div>
+                        <label for="comuna_cliente_servicio" class="block text-xs font-bold text-gray-700">Comuna</label>
+                        <select id="comuna_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una comuna</option></select>
+                    </div>
+                    <div>
+                        <label for="ciudad_cliente_servicio" class="block text-xs font-bold text-gray-700">Ciudad</label>
+                        <input id="ciudad_cliente_servicio" maxlength="100" placeholder="Ciudad" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div>
+                        <label for="cargo_cliente_servicio" class="block text-xs font-bold text-gray-700">Cargo (opcional)</label>
+                        <input id="cargo_cliente_servicio" maxlength="255" placeholder="Cargo o área" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-[#ead8d5] p-4">
+                <button type="button" id="guardar-datos-cliente-servicio" class="w-full rounded-md bg-[#b52f25] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#8f241d]">Guardar datos del cliente</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="modal-registro-servicio" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 p-4"
+        role="dialog" aria-modal="true" aria-labelledby="titulo-registro-servicio">
+        <div class="pos-modal-panel rounded-2xl border border-[#e1aaa2] shadow-2xl">
+            <div class="flex items-start justify-between border-b border-[#ead8d5] px-6 py-5">
+                <div>
+                    <p class="text-xs font-black uppercase tracking-[.18em] text-[#a84a40]">Venta de servicio manual</p>
+                    <h3 id="titulo-registro-servicio" class="mt-1 text-2xl font-black text-[#241817]">Registrar servicio completado</h3>
+                </div>
+                <button type="button" onclick="cerrarRegistroServicio()"
+                    class="pos-modal-close flex h-10 w-10 items-center justify-center rounded-full text-2xl"
+                    aria-label="Cerrar registro de servicio">&times;</button>
+            </div>
+
+            <form id="form-registro-servicio" class="grid gap-4 p-6 sm:grid-cols-2" onsubmit="return procesarServicio(event)">
+                <label class="block text-sm font-bold">Tipo de servicio *
+                    <select id="tipo_servicio_pos" required class="mt-1 block w-full rounded-md border p-2">
+                        <option value="">Selecciona un tipo</option>
+                        <option value="Mantención">Mantención</option>
+                        <option value="Reparación">Reparación</option>
+                        <option value="Soldadura">Soldadura</option>
+                    </select>
+                </label>
+                <label class="block text-sm font-bold sm:col-span-2">Descripción *
+                    <textarea id="descripcion_servicio_pos" minlength="10" maxlength="3000" rows="3"
+                        placeholder="Describe brevemente el trabajo realizado"
+                        class="mt-1 block w-full rounded-md border p-2"></textarea>
+                </label>
+                <label class="block text-sm font-bold">Precio del servicio (IVA incluido) *
+                    <input id="precio_servicio_pos" type="number" min="0" max="99999999.99" step="0.01" required
+                        class="mt-1 block w-full rounded-md border p-2">
+                </label>
+                <label class="block text-sm font-bold">Medio de pago *
+                    <select id="medio_pago_servicio_pos" required class="mt-1 block w-full rounded-md border p-2">
+                        <option value="">Selecciona un medio de pago</option>
+                        @foreach(['Efectivo', 'Transferencia', 'Tarjeta', 'Otro'] as $medio)
+                            <option value="{{ $medio }}">{{ $medio }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block text-sm font-bold sm:col-span-2">Observaciones finales
+                    <textarea id="observaciones_servicio_pos" maxlength="2000" rows="3"
+                        class="mt-1 block w-full rounded-md border p-2"></textarea>
+                </label>
+                <div class="sm:col-span-2 rounded-xl border border-[#ead8d5] p-4">
+                    <label class="flex items-start gap-3 text-sm font-bold text-[#721d18]">
+                        <input type="checkbox" id="registrar-datos-cliente-servicio" class="mt-1 rounded border-[#d9aaa3] text-[#b52f25]">
+                        <span>Registrar datos del cliente <small class="block font-normal text-gray-600">Opcional. Se abrirá un formulario separado.</small></span>
+                    </label>
+                    <button type="button" id="abrir-datos-cliente-servicio"
+                        class="pos-transparent-action mt-3 rounded-md border border-[#d8aaa3] px-4 py-2 text-sm font-bold text-[#721d18]" hidden>
+                        Completar datos del cliente
+                    </button>
+                    <p id="resumen-datos-cliente-servicio" class="mt-2 hidden text-xs font-semibold text-[#8f241d]" role="status"></p>
+                </div>
+                <div class="sm:col-span-2">
+                    <h4 class="font-black text-[#721d18]">Repuestos opcionales</h4>
+                    <div id="repuestos-servicio-pos" class="mt-2 space-y-2"></div>
+                    <button type="button" onclick="agregarRepuestoServicio()"
+                        class="mt-3 rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] hover:bg-[#f7e8e6]">
+                        + Agregar repuesto
+                    </button>
+                </div>
+                <button type="submit" id="registrar-servicio-pos"
+                    class="rounded-md bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d] sm:col-span-2">
+                    Registrar servicio y venta
+                </button>
+            </form>
+        </div>
+    </section>
 </div>
 
 <script src="{{ asset('js/rut.js') }}"></script>
@@ -458,27 +995,288 @@ let borradorHabilitado = true;
 let busquedaClienteEnProceso = false;
 let modoDatosCliente = false;
 
+const productosRepuestoPos = @json($productosRepuestoPos);
+let datosClienteServicio = null;
+
+inicializarUbicacionChile('region_cliente_servicio', 'comuna_cliente_servicio');
+inicializarSelectorTelefono('prefijo_telefono_cliente_servicio', 'telefono_cliente_servicio');
+
+const modalesSelectPos = [
+    document.getElementById('modal-datos-cliente'),
+    document.getElementById('modal-datos-cliente-servicio'),
+    document.getElementById('modal-registro-servicio'),
+].filter(Boolean);
+
+const cerrarMenusSelectPos = excepto => {
+    document.querySelectorAll('.pos-select-trigger[aria-expanded="true"]').forEach(trigger => {
+        if (trigger === excepto) return;
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.closest('.pos-custom-select')?.querySelector('.pos-select-menu')?.setAttribute('hidden', '');
+    });
+};
+
+const inicializarSelectPos = select => {
+    if (select.id.startsWith('prefijo_telefono_')) return;
+    if (select.dataset.posCustomSelect === 'true') return;
+    select.dataset.posCustomSelect = 'true';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'pos-custom-select';
+    select.classList.remove('mt-1', 'block', 'w-full', 'min-w-0', 'rounded-l-md', 'rounded-r-md', 'border', 'border-gray-300', 'border-[#d9aaa3]', 'p-2', 'p-2.5');
+    select.before(wrapper);
+    wrapper.appendChild(select);
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'pos-select-trigger mt-1';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-label', select.getAttribute('aria-label') || document.querySelector(`label[for="${select.id}"]`)?.textContent.trim() || 'Seleccionar opción');
+    trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+    wrapper.appendChild(trigger);
+
+    const menu = document.createElement('div');
+    menu.className = 'pos-select-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', trigger.getAttribute('aria-label'));
+    menu.hidden = true;
+    wrapper.appendChild(menu);
+
+    const actualizar = () => {
+        const seleccion = select.options[select.selectedIndex];
+        trigger.querySelector('span').textContent = seleccion?.textContent.trim() || 'Selecciona una opción';
+        wrapper.classList.toggle('is-disabled', select.disabled);
+        trigger.disabled = select.disabled;
+        menu.replaceChildren();
+
+        Array.from(select.options).forEach(option => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', option.value === select.value ? 'true' : 'false');
+            item.textContent = option.textContent;
+            item.disabled = option.disabled;
+            item.addEventListener('click', () => {
+                select.value = option.value;
+                actualizar();
+                trigger.setAttribute('aria-expanded', 'false');
+                menu.hidden = true;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                trigger.focus();
+            });
+            menu.appendChild(item);
+        });
+    };
+
+    trigger.addEventListener('click', () => {
+        if (select.disabled) return;
+        const abierto = trigger.getAttribute('aria-expanded') === 'true';
+        cerrarMenusSelectPos(trigger);
+        trigger.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+        menu.hidden = abierto;
+    });
+    select.addEventListener('change', actualizar);
+    wrapper.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            trigger.setAttribute('aria-expanded', 'false');
+            menu.hidden = true;
+            trigger.focus();
+        }
+    });
+
+    const observador = new MutationObserver(actualizar);
+    observador.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
+    actualizar();
+};
+
+modalesSelectPos.forEach(modal => {
+    modal.querySelectorAll('select:not([id^="prefijo_telefono_"])').forEach(inicializarSelectPos);
+    new MutationObserver(mutations => {
+        mutations.forEach(mutation => {
+            mutation.addedNodes.forEach(node => {
+                if (node instanceof HTMLSelectElement && !node.id.startsWith('prefijo_telefono_')) inicializarSelectPos(node);
+                if (node instanceof HTMLElement) node.querySelectorAll('select:not([id^="prefijo_telefono_"])').forEach(inicializarSelectPos);
+            });
+        });
+    }).observe(modal, { childList: true, subtree: true });
+});
+
+document.querySelectorAll('label[for]').forEach(label => {
+    const select = document.getElementById(label.htmlFor);
+    if (!select || !modalesSelectPos.some(modal => modal.contains(select))) return;
+    label.addEventListener('click', event => {
+        event.preventDefault();
+        select.closest('.pos-custom-select')?.querySelector('.pos-select-trigger')?.click();
+    });
+});
+
+document.addEventListener('click', event => {
+    if (!event.target.closest('.pos-custom-select')) cerrarMenusSelectPos();
+});
+
+const actualizarTipoClienteServicio = () => {
+    const esEmpresa = document.querySelector('input[name="tipo_cliente_servicio"]:checked')?.value === 'Empresa';
+    document.getElementById('rut-cliente-servicio-label').textContent = esEmpresa ? 'RUT *' : 'RUN *';
+    document.getElementById('nombre-cliente-servicio-label').textContent = esEmpresa ? 'Razón social *' : 'Nombre *';
+    document.getElementById('nombre_cliente_servicio').placeholder = esEmpresa ? 'Razón social' : 'Nombre completo';
+    document.getElementById('giro-cliente-servicio-wrapper').classList.toggle('hidden', !esEmpresa);
+    document.getElementById('giro_cliente_servicio').required = esEmpresa;
+};
+document.querySelectorAll('input[name="tipo_cliente_servicio"]').forEach(radio => {
+    radio.addEventListener('change', actualizarTipoClienteServicio);
+});
+actualizarTipoClienteServicio();
+
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (!document.getElementById('modal-datos-cliente-servicio').classList.contains('hidden')) {
+        document.getElementById('modal-datos-cliente-servicio').classList.add('hidden');
+        document.getElementById('modal-registro-servicio').classList.remove('hidden');
+        return;
+    }
+    if (!document.getElementById('modal-datos-cliente').classList.contains('hidden')) {
+        ocultarDatosCliente();
+    }
+    if (!document.getElementById('modal-registro-servicio').classList.contains('hidden')) {
+        cerrarRegistroServicio();
+    }
+});
+
+function abrirRegistroServicio() {
+    document.getElementById('modal-registro-servicio').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('tipo_servicio_pos').focus();
+}
+
+function cerrarRegistroServicio() {
+    document.getElementById('modal-registro-servicio').classList.add('hidden');
+    document.body.style.overflow = '';
+    document.getElementById('abrir-registro-servicio').focus();
+}
+
+const registroDatosClienteServicio = document.getElementById('registrar-datos-cliente-servicio');
+const abrirDatosClienteServicio = document.getElementById('abrir-datos-cliente-servicio');
+
+registroDatosClienteServicio.addEventListener('change', () => {
+    abrirDatosClienteServicio.hidden = registroDatosClienteServicio.checked ? false : true;
+    if (!registroDatosClienteServicio.checked) {
+        datosClienteServicio = null;
+        document.getElementById('resumen-datos-cliente-servicio').classList.add('hidden');
+    }
+});
+
+abrirDatosClienteServicio.addEventListener('click', () => {
+    document.getElementById('modal-registro-servicio').classList.add('hidden');
+    document.getElementById('modal-datos-cliente-servicio').classList.remove('hidden');
+    document.getElementById('rut_cliente_servicio').focus();
+});
+
+document.getElementById('cerrar-datos-cliente-servicio').addEventListener('click', () => {
+    document.getElementById('modal-datos-cliente-servicio').classList.add('hidden');
+    document.getElementById('modal-registro-servicio').classList.remove('hidden');
+});
+
+document.getElementById('guardar-datos-cliente-servicio').addEventListener('click', () => {
+    const tipoCliente = document.querySelector('input[name="tipo_cliente_servicio"]:checked')?.value || 'Persona';
+    const rut = document.getElementById('rut_cliente_servicio').value.trim();
+    const nombre = document.getElementById('nombre_cliente_servicio').value.trim();
+    const giro = document.getElementById('giro_cliente_servicio').value.trim();
+    const contacto = document.getElementById('contacto_cliente_servicio').value.trim();
+    const correo = document.getElementById('correo_cliente_servicio');
+    const telefono = document.getElementById('telefono_cliente_servicio').value.trim();
+
+    if (!rut || !nombre || !contacto || !correo.value.trim() || !telefono) {
+        window.resmapAlert('Completa RUT/RUN, nombre, contacto, correo y teléfono.', 'warning');
+        return;
+    }
+    if (!correo.checkValidity()) {
+        window.resmapAlert('Ingresa un correo válido.', 'warning');
+        return;
+    }
+    if (tipoCliente === 'Empresa' && !giro) {
+        window.resmapAlert('Completa el giro de la empresa.', 'warning');
+        return;
+    }
+    if (!/^[2-9]\d{8}$/.test(telefono)) {
+        window.resmapAlert('Ingresa los 9 dígitos del teléfono chileno.', 'warning');
+        return;
+    }
+
+    datosClienteServicio = {
+        tipo_cliente: tipoCliente,
+        rut,
+        nombre_cliente: nombre,
+        contacto,
+        cargo: document.getElementById('cargo_cliente_servicio').value.trim(),
+        giro_cliente: giro,
+        correo_cliente: correo.value.trim(),
+        telefono_cliente: document.getElementById('prefijo_telefono_cliente_servicio').value + telefono,
+        direccion_cliente: document.getElementById('direccion_cliente_servicio').value.trim(),
+        region_cliente: document.getElementById('region_cliente_servicio').value,
+        comuna_cliente: document.getElementById('comuna_cliente_servicio').value,
+        ciudad_cliente: document.getElementById('ciudad_cliente_servicio').value.trim()
+    };
+
+    const resumen = document.getElementById('resumen-datos-cliente-servicio');
+    resumen.textContent = `${tipoCliente}: ${nombre}`;
+    resumen.classList.remove('hidden');
+    document.getElementById('modal-datos-cliente-servicio').classList.add('hidden');
+    document.getElementById('modal-registro-servicio').classList.remove('hidden');
+});
+
+function agregarRepuestoServicio() {
+    const contenedor = document.getElementById('repuestos-servicio-pos');
+    const indice = contenedor.children.length;
+    const fila = document.createElement('div');
+    fila.className = 'flex flex-wrap gap-2';
+
+    const select = document.createElement('select');
+    select.name = `repuestos[${indice}][id_producto]`;
+    select.required = true;
+    select.className = 'min-w-48 flex-1 rounded-md border p-2';
+    select.insertAdjacentHTML('beforeend', '<option value="">Selecciona un repuesto</option>');
+    productosRepuestoPos.forEach(producto => {
+        const option = document.createElement('option');
+        option.value = producto.id_producto;
+        option.textContent =
+            `${producto.nombre} · ${producto.codigo || 'Sin código'} · $ ${Number(producto.precio).toLocaleString('es-CL')}`;
+        select.append(option);
+    });
+
+    const cantidad = document.createElement('input');
+    cantidad.type = 'number';
+    cantidad.name = `repuestos[${indice}][cantidad]`;
+    cantidad.min = '1';
+    cantidad.max = '99999';
+    cantidad.value = '1';
+    cantidad.required = true;
+    cantidad.className = 'w-24 rounded-md border p-2';
+    cantidad.setAttribute('aria-label', 'Cantidad');
+
+    const quitar = document.createElement('button');
+    quitar.type = 'button';
+    quitar.className = 'rounded-md border border-[#d9aaa3] px-3 py-2 text-sm font-bold text-[#9f2f25]';
+    quitar.textContent = 'Quitar';
+    quitar.onclick = () => fila.remove();
+
+    fila.append(select, cantidad, quitar);
+    contenedor.append(fila);
+}
+
 function mostrarDatosCliente() {
     modoDatosCliente = true;
-    document.getElementById('pos-header').classList.remove('pos-simple-header');
-    document.getElementById('pos-grid').classList.remove('pos-simple-grid');
     document.getElementById('contenedor-medio-pago').classList.remove('hidden');
-    document.getElementById('panel-datos-cliente').hidden = false;
-    document.getElementById('registrar-venta-simple').hidden = true;
-    document.getElementById('abrir-datos-cliente').hidden = true;
-    document.getElementById('registrar-venta').hidden = false;
-    document.getElementById('panel-datos-cliente').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('modal-datos-cliente').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('tipo_documento').focus();
 }
 
 function ocultarDatosCliente() {
     modoDatosCliente = false;
-    document.getElementById('pos-header').classList.add('pos-simple-header');
-    document.getElementById('pos-grid').classList.add('pos-simple-grid');
     document.getElementById('contenedor-medio-pago').classList.add('hidden');
-    document.getElementById('panel-datos-cliente').hidden = true;
-    document.getElementById('registrar-venta-simple').hidden = false;
-    document.getElementById('abrir-datos-cliente').hidden = false;
-    document.getElementById('registrar-venta').hidden = true;
+    document.getElementById('modal-datos-cliente').classList.add('hidden');
+    document.body.style.overflow = '';
+    document.getElementById('abrir-datos-cliente').focus();
 }
 
 const claveBorrador = 'resmap-pos-venta-pendiente';
@@ -608,6 +1406,7 @@ function restaurarBorrador() {
             carro = borrador.carro.map(item => ({
                 id_producto: Number(item.id_producto),
                 nombre: String(item.nombre || ''),
+                codigo: String(item.codigo || 'Sin código'),
                 precio: Number(item.precio),
                 cantidad: Number(item.cantidad),
                 stockMax: Number(item.stockMax)
@@ -713,7 +1512,7 @@ async function mostrarSugerencias() {
         boton.append(nombre, codigo);
 
         boton.addEventListener('click', () => {
-            agregarAlCarro(Number(producto.id_producto), producto.nombre, Number(producto.precio), Number(producto.stock));
+            agregarAlCarro(Number(producto.id_producto), producto.nombre, producto.codigo || 'Sin código', Number(producto.precio), Number(producto.stock));
             buscadorProducto.value = '';
             cerrarSugerencias();
             buscadorProducto.focus();
@@ -786,7 +1585,7 @@ selectorProductos.addEventListener('focusout', event => {
     if (!selectorProductos.contains(event.relatedTarget)) cerrarSugerencias();
 });
 
-function agregarAlCarro(id_producto, nombre, precio, stockMax) {
+function agregarAlCarro(id_producto, nombre, codigo, precio, stockMax) {
     if (stockMax <= 0) {
         window.resmapAlert('El producto no tiene stock disponible.', 'warning');
         return;
@@ -797,6 +1596,7 @@ function agregarAlCarro(id_producto, nombre, precio, stockMax) {
     if (existente) {
         existente.stockMax = stockMax;
         existente.precio = precio;
+        existente.codigo = codigo;
 
         if (existente.cantidad < stockMax) {
             existente.cantidad++;
@@ -807,6 +1607,7 @@ function agregarAlCarro(id_producto, nombre, precio, stockMax) {
         carro.push({
             id_producto,
             nombre,
+            codigo,
             precio,
             cantidad: 1,
             stockMax
@@ -846,20 +1647,21 @@ function renderCarro() {
         total += subtotal;
 
         const fila = document.createElement('tr');
-        fila.className = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-[#ead8d5] bg-white p-3';
         fila.innerHTML =
-            '<td class="col-start-1 row-start-1 min-w-0 break-words text-base font-bold leading-snug text-[#241817]"></td>' +
-            '<td class="col-start-1 row-start-2 flex items-center gap-1"></td>' +
-            '<td class="col-start-2 row-start-2 whitespace-nowrap text-right text-base font-bold text-[#721d18]"></td>' +
-            '<td class="col-start-2 row-start-1 justify-self-end"></td>';
+            '<td class="text-xs font-bold text-[#721d18]"></td>' +
+            '<td class="text-sm font-bold leading-tight text-[#241817]"></td>' +
+            '<td></td>' +
+            '<td class="text-right text-sm"></td>' +
+            '<td class="text-right text-sm font-bold text-[#721d18]"></td>';
 
-        fila.children[0].textContent = item.nombre;
-        fila.children[2].textContent =
-            '$ ' + subtotal.toLocaleString('es-CL');
+        fila.children[0].textContent = item.codigo || 'Sin código';
+        fila.children[1].textContent = item.nombre;
+        fila.children[3].textContent = '$ ' + item.precio.toLocaleString('es-CL');
+        fila.children[4].textContent = '$ ' + subtotal.toLocaleString('es-CL');
 
         const menos = document.createElement('button');
         menos.type = 'button';
-        menos.className = 'h-9 w-9 rounded-md bg-[#f7e8e6] text-lg font-bold text-[#8f241d] hover:bg-[#efd2cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
+        menos.className = 'pos-transparent-action h-9 w-9 rounded-md border border-[#d9aaa3] text-lg font-bold text-[#8f241d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
         menos.textContent = '-';
         menos.setAttribute('aria-label', `Disminuir cantidad de ${item.nombre}`);
         menos.onclick = () => cambiarCantidad(item.id_producto, -1);
@@ -870,12 +1672,13 @@ function renderCarro() {
 
         const mas = document.createElement('button');
         mas.type = 'button';
-        mas.className = 'h-9 w-9 rounded-md bg-[#f7e8e6] text-lg font-bold text-[#8f241d] hover:bg-[#efd2cc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
+        mas.className = 'pos-transparent-action h-9 w-9 rounded-md border border-[#d9aaa3] text-lg font-bold text-[#8f241d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
         mas.textContent = '+';
         mas.setAttribute('aria-label', `Aumentar cantidad de ${item.nombre}`);
         mas.onclick = () => cambiarCantidad(item.id_producto, 1);
 
-        fila.children[1].append(menos, cantidad, mas);
+        fila.children[2].className = 'flex items-center justify-center gap-1';
+        fila.children[2].append(menos, cantidad, mas);
 
         const quitar = document.createElement('button');
         quitar.type = 'button';
@@ -887,7 +1690,7 @@ function renderCarro() {
             -item.cantidad
         );
 
-        fila.children[3].append(quitar);
+        fila.children[2].append(quitar);
         tbody.append(fila);
     });
 
@@ -902,6 +1705,100 @@ function renderCarro() {
         '$ ' + total.toLocaleString('es-CL');
 
     guardarBorrador();
+}
+
+async function procesarServicio(event) {
+    event.preventDefault();
+    if (ventaEnProceso) return;
+
+    if (registroDatosClienteServicio.checked && !datosClienteServicio) {
+        window.resmapAlert('Completa y guarda los datos opcionales del cliente.', 'warning');
+        abrirDatosClienteServicio.click();
+        return;
+    }
+
+    const repuestos = [...document.querySelectorAll('#repuestos-servicio-pos [data-repuesto], #repuestos-servicio-pos > div')].map(fila => {
+        const idProducto = fila.querySelector('select')?.value;
+        const cantidad = fila.querySelector('input[type="number"]')?.value;
+        return idProducto ? { id_producto: Number(idProducto), cantidad: Number(cantidad) } : null;
+    }).filter(Boolean);
+
+    const datos = {
+        con_datos_cliente: registroDatosClienteServicio.checked && datosClienteServicio !== null,
+        tipo_servicio: document.getElementById('tipo_servicio_pos').value,
+        detalle_servicio: document.getElementById('descripcion_servicio_pos').value.trim(),
+        descripcion_servicio: document.getElementById('descripcion_servicio_pos').value.trim(),
+        precio_servicio: document.getElementById('precio_servicio_pos').value,
+        medio_pago: document.getElementById('medio_pago_servicio_pos').value,
+        observaciones: document.getElementById('observaciones_servicio_pos').value.trim(),
+        repuestos
+    };
+
+    if (datosClienteServicio) {
+        Object.assign(datos, {
+            tipo_cliente: datosClienteServicio.tipo_cliente,
+            rut: datosClienteServicio.rut,
+            nombre_cliente: datosClienteServicio.nombre_cliente,
+            contacto: datosClienteServicio.contacto,
+            cargo: datosClienteServicio.cargo,
+            giro_cliente: datosClienteServicio.giro_cliente,
+            correo_cliente: datosClienteServicio.correo_cliente,
+            telefono_cliente: datosClienteServicio.telefono_cliente,
+            direccion_cliente: datosClienteServicio.direccion_cliente,
+            region_cliente: datosClienteServicio.region_cliente,
+            comuna_cliente: datosClienteServicio.comuna_cliente,
+            ciudad_cliente: datosClienteServicio.ciudad_cliente
+        });
+    }
+
+    if (!datos.tipo_servicio || !datos.descripcion_servicio || !datos.precio_servicio || !datos.medio_pago) {
+        window.resmapAlert('Completa el tipo, descripción, precio y medio de pago del servicio.', 'warning');
+        return;
+    }
+
+    const confirmacion = await window.resmapConfirm(
+        `Tipo: ${datos.tipo_servicio}\nDescripción: ${datos.descripcion_servicio}\nPrecio: $ ${Number(datos.precio_servicio).toLocaleString('es-CL')}\nMedio de pago: ${datos.medio_pago}\nRepuestos: ${repuestos.length ? repuestos.length : 'ninguno'}\n\n¿Registrar el servicio como venta pagada?`,
+        { title: 'Confirmar servicio', confirmText: 'Registrar servicio' }
+    );
+    if (!confirmacion) return;
+
+    const boton = document.getElementById('registrar-servicio-pos');
+    ventaEnProceso = true;
+    boton.disabled = true;
+    window.resmapLoading?.iniciar(boton, 'Registrando servicio…');
+
+    try {
+        const respuesta = await fetch('{{ route('pos.servicios.store') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Idempotency-Key': obtenerClaveIdempotencia()
+            },
+            body: JSON.stringify(datos)
+        });
+        if (respuesta.status === 201) {
+            limpiarBorrador();
+            window.location.reload();
+            return;
+        }
+        const resultado = await respuesta.json();
+        window.resmapAlert(
+            Object.values(resultado.errors || {}).flat().join('\n') ||
+            resultado.error || resultado.message || 'No se pudo registrar el servicio.',
+            'error'
+        );
+    } catch (error) {
+        console.error('No se pudo registrar el servicio manual.', error);
+        window.resmapAlert('No se pudo registrar el servicio. Revisa si quedó registrado antes de intentarlo nuevamente.', 'error');
+    } finally {
+        if (!document.body.classList.contains('pagina-redireccionando')) {
+            ventaEnProceso = false;
+            boton.disabled = false;
+            window.resmapLoading?.detener(boton);
+        }
+    }
 }
 
 async function procesarVenta(conDatosCliente = modoDatosCliente) {
@@ -1077,6 +1974,7 @@ async function confirmarYEnviarVenta(datos, identificacionCliente, medioPago) {
     ventaEnProceso = true;
     boton.disabled = true;
     let solicitudIniciada = false;
+    let redireccionando = false;
 
     try {
         const detalleProductos = carro.map(item => {
@@ -1100,6 +1998,7 @@ async function confirmarYEnviarVenta(datos, identificacionCliente, medioPago) {
         }
 
         solicitudIniciada = true;
+        window.resmapLoading?.iniciar(boton, 'Registrando venta…');
         const respuesta = await fetch('{{ url('/ventas') }}', {
             method: 'POST',
             headers: {
@@ -1114,6 +2013,7 @@ async function confirmarYEnviarVenta(datos, identificacionCliente, medioPago) {
         if (respuesta.status === 201) {
             limpiarBorrador();
             window.location.reload();
+            redireccionando = true;
             return;
         }
 
@@ -1138,10 +2038,20 @@ async function confirmarYEnviarVenta(datos, identificacionCliente, medioPago) {
             'error'
         );
     } finally {
-        ventaEnProceso = false;
-        boton.disabled = false;
+        if (!redireccionando) {
+            ventaEnProceso = false;
+            boton.disabled = false;
+            window.resmapLoading?.detener(boton);
+        }
     }
 }
+
+window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    ventaEnProceso = false;
+    document.getElementById('registrar-venta-simple')?.removeAttribute('disabled');
+    document.getElementById('registrar-venta')?.removeAttribute('disabled');
+});
 
 const lectorCodigo = document.getElementById('lector-codigo');
 
@@ -1179,6 +2089,7 @@ async function buscarCodigo() {
         agregarAlCarro(
             Number(producto.id_producto),
             producto.nombre,
+            producto.codigo || 'Sin código',
             Number(producto.precio),
             Number(producto.stock)
         );

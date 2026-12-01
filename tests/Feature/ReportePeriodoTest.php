@@ -56,10 +56,15 @@ class ReportePeriodoTest extends TestCase
         $this->assertStringNotContainsString('01/03/2025 12:00', $csv);
         $this->assertStringContainsString('10/02/2025 - 28/02/2025', $csv);
 
+        $this->get(route('reportes.exportar', ['formato' => 'excel', ...$filtros]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
         $this->get(route('reportes.exportar', ['formato' => 'pdf', ...$filtros]))
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         $documento = \Mockery::mock(\Barryvdh\DomPDF\PDF::class);
+        $documento->shouldReceive('setPaper')->once()->with('a4', 'landscape')->andReturnSelf();
         $documento->shouldReceive('download')->once()->andReturn(response('PDF'));
         Pdf::shouldReceive('loadView')->once()->withArgs(function (string $vista, array $datos): bool {
             return $vista === 'reportes.export-pdf'
@@ -78,8 +83,14 @@ class ReportePeriodoTest extends TestCase
         $filtros = ['anio' => 2025, 'mes' => 2, 'desde' => '2025-03-01'];
         $this->get(route('reportes.index', $filtros))
             ->assertOk()
+            ->assertDontSee('Control de gestión')
+            ->assertDontSee('Ventas recientes, facturas y trazabilidad comercial.')
+            ->assertDontSee('El rango de fechas acota el año')
+            ->assertDontSee('Refina la búsqueda con uno o más filtros.')
+            ->assertSee('Limpiar filtros')
             ->assertSee('sin coincidencia entre el período y el rango de fechas')
-            ->assertSee('No hay ventas para los filtros seleccionados.');
+            ->assertSee('No hay ventas para los filtros seleccionados.')
+            ->assertDontSee('No se encontraron ventas.');
         $this->get(route('reportes.exportar', ['formato' => 'csv', ...$filtros]))
             ->assertOk();
 

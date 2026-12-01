@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-2xl mx-auto bg-white shadow-md rounded-lg p-6">
+<div class="producto-form-panel resmap-glass max-w-2xl mx-auto rounded-lg p-6 shadow-md">
     <h2 class="text-2xl font-bold text-gray-800 mb-6">Editar Producto: {{ $producto->nombre }}</h2>
 
     @if (session('validation_error') || $errors->any())
@@ -14,13 +14,13 @@
         </div>
     @endif
 
-    <form action="{{ route('productos.update', $producto->id_producto, absolute: false) }}" method="POST" enctype="multipart/form-data" class="space-y-4" data-codigo-original="{{ $producto->codigo_barra }}" onsubmit="return validateProductForm(this)">
+    <form action="{{ route('productos.update', $producto->id_producto, absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-codigo-original="{{ $producto->codigo_barra }}" onsubmit="return validateProductForm(this)">
         @csrf
         @method('PUT')
 
         <div>
-            <label class="block text-sm font-medium text-gray-700">Código de Barra</label>
-            <input type="text" name="codigo_barra" value="{{ $producto->codigo_barra }}" readonly aria-readonly="true" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 p-2 text-gray-600">
+            <p class="block text-sm font-medium text-gray-700">Código de Barra</p>
+            <p class="producto-code-readonly mt-1 block w-full rounded-md border border-gray-300 bg-gray-100 p-2 text-gray-600" aria-label="Código de barra no editable">{{ $producto->codigo_barra }}</p>
         </div>
 
         <div>
@@ -37,8 +37,8 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700">Categoría</label>
-            <select name="id_categoria" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+            <label for="id_categoria" class="block text-sm font-medium text-gray-700">Categoría</label>
+            <select id="id_categoria" name="id_categoria" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
                 @foreach($categorias as $cat)
                     <option value="{{ $cat->id_categoria }}" {{ old('id_categoria', $producto->id_categoria) == $cat->id_categoria ? 'selected' : '' }}>
                         {{ $cat->nombre_categoria }}
@@ -123,4 +123,5 @@
 </script>
 <script type="application/json" id="nombres-productos">@json($nombresExistentes)</script>
 <script src="{{ asset('js/producto-form.js') }}"></script>
+<script src="{{ asset('js/producto-selects.js') }}?v=20261130-1745"></script>
 @endsection

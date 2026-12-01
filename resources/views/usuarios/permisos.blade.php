@@ -16,7 +16,7 @@
     $gruposPermisos = collect(config('permisos.opciones'))->groupBy(fn ($etiqueta, $permiso) => explode('.', $permiso, 2)[0], true);
 @endphp
 
-<div class="space-y-4">
+<div class="usuarios-permissions-panel space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-600">Elige las acciones permitidas para cada módulo.</p>
         <div class="flex flex-wrap gap-2">
@@ -41,7 +41,7 @@
         @endforeach
     </div>
 
-    <details class="rounded-md border border-[#ead8d5] bg-[#fffaf9] px-4 py-3 text-sm text-gray-600">
+    <details class="usuarios-permission-info rounded-md border border-[#ead8d5] bg-[#fffaf9] px-4 py-3 text-sm text-gray-600">
         <summary class="cursor-pointer font-bold text-[#9f2f25]">Información importante sobre los permisos</summary>
         <div class="mt-3 space-y-2 leading-6">
             <p>Los administradores tienen acceso completo. Al seleccionar una acción también se habilita la visualización del módulo.</p>

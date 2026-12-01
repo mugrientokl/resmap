@@ -59,6 +59,8 @@ class ProductAndCustomerSearchTest extends TestCase
             [$productId],
             $inventario->viewData('productos')->pluck('id_producto')->all()
         );
+        $inventario->assertSee('Mostrando');
+        $inventario->assertSee('productos');
     }
 
     public function test_inventory_can_filter_products_by_catalog_status(): void

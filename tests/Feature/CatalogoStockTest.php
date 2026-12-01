@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Auditoria;
+use App\Models\DetalleVenta;
 use App\Models\Producto;
 use App\Models\User;
+use App\Models\Venta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -39,14 +41,99 @@ class CatalogoStockTest extends TestCase
                 '<li><a href="'.route('catalogo.index').'#seleccion-cotizacion"',
                 $response->getContent(),
             );
-            $response->assertSee('id="barra-whatsapp"', false);
-            $response->assertSee('https://wa.me/56976477124', false);
+            if ($page === 'home') {
+                $response->assertSee('id="barra-whatsapp"', false);
+                $response->assertSee('https://wa.me/56976477124', false);
+            } else {
+                $response->assertDontSee('id="barra-whatsapp"', false);
+            }
 
             $this->assertMatchesRegularExpression(
                 '/<a href="'.preg_quote(route($page), '/').'"[^>]*aria-current="page"/',
                 $response->getContent(),
             );
         }
+    }
+
+    public function test_catalog_filters_current_prices_categories_and_offer_status_in_partial_results(): void
+    {
+        $oferta = $this->createProductWithStock(3);
+        $normal = $this->createProductWithStock(3);
+        $categoriaOferta = DB::table('productos')->where('id_producto', $oferta)->value('id_categoria');
+        DB::table('productos')->where('id_producto', $oferta)->update([
+            'nombre' => 'Filtro oferta',
+            'precio' => 1000,
+            'precio_oferta' => 500,
+            'porcentaje_descuento' => 50,
+            'oferta_inicio_at' => now()->subDay(),
+            'oferta_fin_at' => now()->addDay(),
+        ]);
+        DB::table('productos')->where('id_producto', $normal)->update(['nombre' => 'Filtro normal', 'precio' => 700]);
+
+        $this->withHeader('X-Catalogo-Resultados', '1')
+            ->get(route('catalogo.index', ['tipo_precio' => 'oferta', 'precio_max' => 600, 'categorias' => [$categoriaOferta]]))
+            ->assertOk()->assertSee('Filtro oferta')->assertDontSee('Filtro normal')->assertDontSee('catalogo-filtros');
+
+        $this->get(route('catalogo.index', ['tipo_precio' => 'normal']))
+            ->assertOk()->assertSee('Filtro normal')->assertDontSee('Filtro oferta');
+        $this->get(route('catalogo.index', ['precio_max' => 600]))
+            ->assertOk()->assertSee('Filtro oferta')->assertDontSee('Filtro normal');
+        $this->get(route('catalogo.index', ['precio_min' => 600]))
+            ->assertOk()->assertSee('Filtro normal')->assertDontSee('Filtro oferta');
+    }
+
+    public function test_catalog_orders_offers_first_and_then_by_selected_current_price(): void
+    {
+        $oferta = $this->createProductWithStock(3);
+        $normal = $this->createProductWithStock(3);
+        DB::table('productos')->where('id_producto', $oferta)->update([
+            'nombre' => 'Oferta cara', 'precio' => 2000, 'precio_oferta' => 1500,
+            'porcentaje_descuento' => 25, 'oferta_inicio_at' => now()->subDay(), 'oferta_fin_at' => now()->addDay(),
+        ]);
+        DB::table('productos')->where('id_producto', $normal)->update(['nombre' => 'Normal barato', 'precio' => 200]);
+        $this->withHeader('X-Catalogo-Resultados', '1')
+            ->get(route('catalogo.index', ['orden' => 'precio_asc']))
+            ->assertOk()->assertSeeInOrder(['Oferta cara', 'Normal barato']);
+    }
+
+    public function test_catalog_orders_by_completed_sales_and_alphabetically(): void
+    {
+        $popular = $this->createProductWithStock(3);
+        $otro = $this->createProductWithStock(3);
+        DB::table('productos')->where('id_producto', $popular)->update(['nombre' => 'Zeta popular']);
+        DB::table('productos')->where('id_producto', $otro)->update(['nombre' => 'Alfa menos vendido']);
+        $venta = Venta::create([
+            'fecha' => now(), 'tipo_documento' => 'Boleta', 'neto' => 1000,
+            'iva' => 190, 'total' => 1190, 'medio_pago' => 'Efectivo',
+            'user_id' => User::factory()->create()->id,
+        ]);
+        DetalleVenta::create([
+            'id_venta' => $venta->id_venta, 'id_producto' => $popular,
+            'cantidad' => 5, 'precio_unitario' => 1000, 'subtotal' => 5000,
+        ]);
+
+        $this->withHeader('X-Catalogo-Resultados', '1')
+            ->get(route('catalogo.index', ['orden' => 'populares']))
+            ->assertOk()->assertSeeInOrder(['Zeta popular', 'Alfa menos vendido']);
+        $this->get(route('catalogo.index', ['orden' => 'nombre_asc']))
+            ->assertOk()->assertSeeInOrder(['Alfa menos vendido', 'Zeta popular']);
+    }
+
+    public function test_expired_offers_use_the_normal_price_and_invalid_ranges_are_rejected(): void
+    {
+        $producto = $this->createProductWithStock(3);
+        DB::table('productos')->where('id_producto', $producto)->update([
+            'nombre' => 'Oferta vencida', 'precio' => 1000, 'precio_oferta' => 300,
+            'porcentaje_descuento' => 70, 'oferta_inicio_at' => now()->subDays(3), 'oferta_fin_at' => now()->subDay(),
+        ]);
+
+        $this->withHeader('X-Catalogo-Resultados', '1')
+            ->get(route('catalogo.index', ['tipo_precio' => 'normal', 'precio_min' => 900]))
+            ->assertOk()->assertSee('Oferta vencida');
+        $this->get(route('catalogo.index', ['tipo_precio' => 'oferta']))
+            ->assertOk()->assertDontSee('Oferta vencida');
+        $this->getJson(route('catalogo.index', ['precio_min' => 1000, 'precio_max' => 500]))
+            ->assertUnprocessable()->assertJsonValidationErrors('precio_max');
     }
 
     public function test_request_is_rejected_when_requested_quantity_exceeds_available_stock(): void
@@ -302,11 +389,11 @@ class CatalogoStockTest extends TestCase
         ]);
     }
 
-    public function test_catalog_shows_clear_filters_button_when_filters_are_active(): void
+    public function test_catalog_shows_clear_filters_button(): void
     {
         $this->get(route('catalogo.index'))
             ->assertOk()
-            ->assertDontSee('Limpiar filtros');
+            ->assertSee('Limpiar filtros');
 
         $this->get(route('catalogo.index', ['nombre' => 'repuesto']))
             ->assertOk()

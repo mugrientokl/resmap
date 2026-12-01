@@ -24,7 +24,7 @@ class ProductoStockCritico extends Notification
             'producto_id' => $this->producto->id_producto,
             'tipo' => 'stock_critico', 'titulo' => 'Stock crítico',
             'mensaje' => $this->producto->nombre.' tiene '.$this->producto->stock.' unidades.',
-            'url' => route('productos.index'),
+            'url' => route('productos.index', [], false),
         ];
     }
 }

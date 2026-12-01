@@ -5,15 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Responder cotización #{{ $version->cotizacion->solicitud_id }} · RESMAP</title>
     @vite('resources/css/app.css')
+    <link rel="stylesheet" href="{{ asset('css/global-controls.css') }}">
     <link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}">
+    <script defer src="{{ asset('js/submission-loading.js') }}"></script>
 </head>
 <body class="resmap-background min-h-screen bg-[#f7f3f0] font-sans text-[#241817]" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
-    <header class="bg-[#8f241d] shadow-lg">
+    <header class="resmap-public-header shadow-lg">
         <div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
             <a href="{{ route('home') }}" aria-label="RESMAP">
                 <img src="{{ $resmapLogoUrl }}" alt="RESMAP" class="h-14 w-auto rounded-lg bg-white p-1">
             </a>
-            <span class="hidden text-right text-xs font-bold uppercase tracking-[.2em] text-white sm:block">Cotización comercial</span>
+            <span class="hidden text-right text-xs font-bold uppercase tracking-[.2em] text-[#721d18] sm:block">Cotización comercial</span>
         </div>
     </header>
     <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6">

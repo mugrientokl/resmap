@@ -34,7 +34,7 @@ class DashboardPdfTest extends TestCase
             'codigo_barra' => 'PDF-001',
             'nombre' => 'Producto para PDF',
             'precio' => 1000,
-            'stock' => 10,
+            'stock' => 1,
             'stock_critico' => 2,
             'id_categoria' => $categoria->id_categoria,
         ]);
@@ -65,6 +65,7 @@ class DashboardPdfTest extends TestCase
         $this->assertStringNotContainsString('Ventas por día', $html);
         $this->assertStringContainsString('Top 10 productos más vendidos', $html);
         $this->assertStringContainsString('Producto para PDF', $html);
+        $this->assertStringContainsString('stock 1 / crítico 2', $html);
         $this->assertStringContainsString('$2.380', $html);
         $this->assertStringNotContainsString('según corresponda', $html);
     }

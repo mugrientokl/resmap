@@ -13,6 +13,23 @@ class AdministracionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_home_footer_shows_contact_information_only_to_public_visitors(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('<section class="home-contact-section', false)
+            ->assertSee('<section class="home-footer-info', false)
+            ->assertSee('© RESMAP 2026. Todos Los Derechos Reservados.');
+
+        foreach (['Administrador', 'Vendedor'] as $role) {
+            $user = User::factory()->create(['rol' => $role]);
+
+            $this->actingAs($user)->get(route('home'))->assertOk()
+                ->assertDontSee('<section class="home-contact-section', false)
+                ->assertDontSee('<section class="home-footer-info', false)
+                ->assertSee('© RESMAP 2026. Todos Los Derechos Reservados.');
+        }
+    }
+
     public function test_staff_navigation_is_lateral_and_respects_existing_permissions(): void
     {
         DB::table('configuraciones')->insert(['clave' => 'posicion_navegacion', 'valor' => 'superior']);
@@ -124,6 +141,33 @@ class AdministracionTest extends TestCase
         $this->assertDatabaseHas('configuraciones', ['clave' => 'notificacion_cotizaciones', 'valor' => '0']);
         $this->assertDatabaseHas('configuraciones', ['clave' => 'notificacion_solicitudes', 'valor' => '1']);
         $this->assertDatabaseMissing('configuraciones', ['clave' => 'notificacion_ordenes_compra']);
+    }
+
+    public function test_admin_can_upload_and_delete_custom_logo(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+
+        $this->actingAs($admin)
+            ->post(route('configuracion.logos.subir'), [
+                'logo' => UploadedFile::fake()->image('personalizado.png', 320, 180),
+            ])
+            ->assertSessionHasNoErrors();
+
+        $registro = DB::table('configuraciones')
+            ->where('clave', 'like', 'logo_personalizado:%')
+            ->first();
+        $this->assertNotNull($registro);
+        Storage::disk('public')->assertExists($registro->valor);
+
+        $id = substr($registro->clave, strlen('logo_personalizado:'));
+        $this->actingAs($admin)
+            ->delete(route('configuracion.logos.eliminar', $id))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('configuraciones', ['clave' => $registro->clave]);
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'logo_sistema', 'valor' => 'logo-renovado']);
+        Storage::disk('public')->assertMissing($registro->valor);
     }
 
     public function test_admin_can_select_default_and_upload_delete_custom_background(): void

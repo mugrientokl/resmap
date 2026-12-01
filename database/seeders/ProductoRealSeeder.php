@@ -85,9 +85,7 @@ class ProductoRealSeeder extends Seeder
                         ]
                     );
 
-                    $categoriaNombre = $this->esKitOSet($detalle)
-                        ? 'KITS Y SETS'
-                        : ($categoriaOrigen ?: 'GENERAL');
+                    $categoriaNombre = $categoriaOrigen ?: 'GENERAL';
 
                     $categoria = Categoria::firstOrCreate(
                         ['nombre_categoria' => $categoriaNombre],
@@ -231,12 +229,6 @@ class ProductoRealSeeder extends Seeder
         }
 
         return $candidato;
-    }
-
-    private function esKitOSet(?string $detalle): bool
-    {
-        return $detalle !== null
-            && preg_match('/\b(KIT|SET|JUEGO)\b/u', strtoupper($detalle)) === 1;
     }
 
     private function estadoDeFila(?string $detalle, ?string $precio, ?string $categoria, ?string $stock): string

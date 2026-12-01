@@ -44,6 +44,55 @@ class CatalogoController extends Controller
 
     public function index(Request $request)
     {
+        $filtros = $request->validate([
+            'nombre' => ['nullable', 'string', 'max:255'],
+            'categoria' => ['nullable', 'integer'],
+            'categorias' => ['nullable', 'array'],
+            'categorias.*' => ['integer'],
+            'precio_min' => ['nullable', 'numeric', 'min:0'],
+            'precio_max' => ['nullable', 'numeric', 'min:0', Rule::when($request->filled('precio_min'), ['gte:precio_min'])],
+            'tipo_precio' => ['nullable', Rule::in(['oferta', 'normal'])],
+            'orden' => ['nullable', Rule::in(['populares', 'nombre_asc', 'nombre_desc', 'precio_asc', 'precio_desc'])],
+        ]);
+        $categoriasSeleccionadas = $filtros['categorias'] ?? [];
+        if (isset($filtros['categoria'])) {
+            $categoriasSeleccionadas[] = $filtros['categoria'];
+        }
+
+        $fecha = now()->toDateTimeString();
+        $condicionOferta = 'precio_oferta IS NOT NULL AND oferta_inicio_at IS NOT NULL AND oferta_fin_at IS NOT NULL AND oferta_inicio_at <= ? AND oferta_fin_at >= ?';
+        $precioVigente = "CASE WHEN {$condicionOferta} THEN precio_oferta ELSE precio END";
+
+        $consulta = Producto::with('categoria')
+            ->withSum('reservasActivas as stock_reservado', 'cantidad')
+            ->where('activo', true)
+            ->when(! empty($filtros['nombre']), fn ($query) => $query->buscarCoincidencias(trim($filtros['nombre'])))
+            ->when($categoriasSeleccionadas, fn ($query) => $query->whereIn('id_categoria', $categoriasSeleccionadas))
+            ->when(isset($filtros['precio_min']), fn ($query) => $query->whereRaw("({$precioVigente}) >= CAST(? AS DECIMAL(12, 2))", [$fecha, $fecha, $filtros['precio_min']]))
+            ->when(isset($filtros['precio_max']), fn ($query) => $query->whereRaw("({$precioVigente}) <= CAST(? AS DECIMAL(12, 2))", [$fecha, $fecha, $filtros['precio_max']]));
+
+        if (($filtros['tipo_precio'] ?? null) === 'oferta') {
+            $consulta->enOferta();
+        } elseif (($filtros['tipo_precio'] ?? null) === 'normal') {
+            $consulta->whereRaw("NOT ({$condicionOferta})", [$fecha, $fecha]);
+        }
+
+        $consulta->orderByRaw("CASE WHEN {$condicionOferta} THEN 0 ELSE 1 END", [$fecha, $fecha]);
+        match ($filtros['orden'] ?? 'populares') {
+            'nombre_asc' => $consulta->orderBy('nombre'),
+            'nombre_desc' => $consulta->orderByDesc('nombre'),
+            'precio_asc' => $consulta->orderByRaw("({$precioVigente}) ASC", [$fecha, $fecha]),
+            'precio_desc' => $consulta->orderByRaw("({$precioVigente}) DESC", [$fecha, $fecha]),
+            default => $consulta
+                ->withSum(['detallesVenta as unidades_vendidas' => fn ($query) => $query->whereHas('venta', fn ($venta) => $venta->completadas())], 'cantidad')
+                ->orderByDesc('unidades_vendidas'),
+        };
+        $productos = $consulta->orderBy('nombre')->orderBy('id_producto')->paginate(24)->withQueryString();
+
+        if ($request->header('X-Catalogo-Resultados') === '1') {
+            return view('catalogo.resultados', compact('productos'));
+        }
+
         $categorias = Categoria::withCount([
             'productos' => fn ($query) => $query->where('activo', true),
         ])
@@ -57,22 +106,6 @@ class CatalogoController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        $productos = Producto::with('categoria')
-            ->withSum('reservasActivas as stock_reservado', 'cantidad')
-            ->where('activo', true)
-            ->when($request->filled('nombre'), function ($query) use ($request): void {
-                $query->buscarCoincidencias($request->string('nombre')->trim()->toString());
-            })
-            ->when($request->filled('categoria'), function ($query) use ($request): void {
-                $query->where(
-                    'id_categoria',
-                    $request->integer('categoria')
-                );
-            })
-            ->orderBy('nombre')
-            ->paginate(24)
-            ->withQueryString();
-
         return view(
             'catalogo.index',
             [
@@ -80,6 +113,7 @@ class CatalogoController extends Controller
                 'productos' => $productos,
                 'productosBuscador' => $productosBuscador,
                 'productosStock' => $productosBuscador,
+                'categoriasSeleccionadas' => $categoriasSeleccionadas,
             ]
         );
     }

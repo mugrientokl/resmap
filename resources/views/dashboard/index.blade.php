@@ -14,23 +14,15 @@
     <div class="dashboard-header">
         <div class="header-content">
             <h1>Dashboard</h1>
-            <p class="subtitle">Bienvenido, {{ auth()->user()->name }}. Aquí tienes el estado de tu negocio.</p>
+            <p class="subtitle">Bienvenido, {{ auth()->user()->name }}.</p>
         </div>
         <div class="header-actions">
-            <div class="pdf-action">
-                <p>Descargar PDF con el resumen general de los períodos filtrados.</p>
-                <a
-                    id="dashboard-export-pdf"
-                    href="{{ route('dashboard.exportar.pdf', $parametrosPeriodo) }}"
-                    class="btn-pdf"
-                >
-                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
-                    Descargar PDF
-                </a>
-            </div>
             <div class="header-date">
                 <i class="fas fa-calendar-alt" aria-hidden="true"></i>
-                <span id="current-date"></span>
+                <span>
+                    <small>Fecha actual</small>
+                    <strong id="current-date"></strong>
+                </span>
             </div>
         </div>
     </div>
@@ -45,30 +37,58 @@
         <div class="period-current">
             <span class="chart-kicker">Período de los indicadores</span>
             <strong id="dashboard-period-label">{{ ucfirst($seleccion['etiqueta']) }}</strong>
-            <small>Las ventas y gráficos corresponden a este período. Haz clic en una barra para detallarlo.</small>
         </div>
-        <label class="period-select">
+        <label class="period-select period-custom-select">
             <span>Año</span>
-            <select name="anio" id="dashboard-anio" aria-label="Seleccionar año">
+            <select name="anio" id="dashboard-anio" class="period-native-select" aria-label="Seleccionar año">
                 @foreach($aniosDisponibles as $anio)
                     <option value="{{ $anio }}" @selected($anio === $seleccion['anio'])>{{ $anio }}</option>
                 @endforeach
             </select>
+            <button type="button" class="period-select-trigger" data-period-select="dashboard-anio" aria-haspopup="listbox" aria-expanded="false">
+                <span>{{ $seleccion['anio'] }}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
+            <div class="period-select-menu" role="listbox" aria-label="Año" hidden>
+                @foreach($aniosDisponibles as $anio)
+                    <button type="button" role="option" data-value="{{ $anio }}" aria-selected="{{ $anio === $seleccion['anio'] ? 'true' : 'false' }}">{{ $anio }}</button>
+                @endforeach
+            </div>
         </label>
-        <label class="period-select">
+        <label class="period-select period-custom-select">
             <span>Mes</span>
-            <select name="mes" id="dashboard-mes" aria-label="Seleccionar mes">
+            <select name="mes" id="dashboard-mes" class="period-native-select" aria-label="Seleccionar mes">
                 <option value="">Todos los meses</option>
                 @foreach(range(1, 12) as $mes)
                     <option value="{{ $mes }}" @selected($mes === $seleccion['mes'])>{{ ucfirst(\Carbon\Carbon::create(2000, $mes, 1)->locale('es')->isoFormat('MMMM')) }}</option>
                 @endforeach
             </select>
+            <button type="button" class="period-select-trigger" data-period-select="dashboard-mes" aria-haspopup="listbox" aria-expanded="false">
+                <span>{{ $seleccion['mes'] ? ucfirst(\Carbon\Carbon::create(2000, $seleccion['mes'], 1)->locale('es')->isoFormat('MMMM')) : 'Todos los meses' }}</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
+            <div class="period-select-menu" role="listbox" aria-label="Mes" hidden>
+                <button type="button" role="option" data-value="" aria-selected="{{ $seleccion['mes'] === null ? 'true' : 'false' }}">Todos los meses</button>
+                @foreach(range(1, 12) as $mes)
+                    <button type="button" role="option" data-value="{{ $mes }}" aria-selected="{{ $mes === $seleccion['mes'] ? 'true' : 'false' }}">{{ ucfirst(\Carbon\Carbon::create(2000, $mes, 1)->locale('es')->isoFormat('MMMM')) }}</button>
+                @endforeach
+            </div>
         </label>
         @if($seleccion['dia'])
             <a href="{{ route('dashboard', ['anio' => $seleccion['anio'], 'mes' => $seleccion['mes']]) }}" class="btn-clear-day" id="dashboard-clear-day">
                 <i class="fas fa-times" aria-hidden="true"></i> Ver todo el mes
             </a>
         @endif
+        <a
+            id="dashboard-export-pdf"
+            href="{{ route('dashboard.exportar.pdf', $parametrosPeriodo) }}"
+            class="btn-pdf"
+            aria-describedby="dashboard-export-description"
+        >
+            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+            Descargar PDF
+        </a>
+        <span id="dashboard-export-description" class="sr-only">Descargar PDF con el resumen general de los períodos filtrados.</span>
         <noscript><button type="submit" class="btn-clear-day">Aplicar filtros</button></noscript>
     </form>
     @if($cantidadStockCritico > 0)
@@ -90,7 +110,6 @@
     @endif
     <div class="stats-grid">
         <div class="stat-card">
-            <div class="stat-icon icon-revenue"><i class="fas fa-dollar-sign"></i></div>
             <div class="stat-content">
                 <h3>Monto vendido</h3>
                 <p class="stat-value">{{ $dinero($resumen['total']['monto']) }}</p>
@@ -99,7 +118,6 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon icon-clients"><i class="fas fa-file-invoice-dollar"></i></div>
             <div class="stat-content">
                 <h3>Ventas por cotización</h3>
                 <p class="stat-value">{{ number_format($resumen['cotizaciones']['cantidad'], 0, ',', '.') }}</p>
@@ -108,7 +126,6 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon icon-sales"><i class="fas fa-receipt"></i></div>
             <div class="stat-content">
                 <h3>Cantidad de ventas totales</h3>
                 <p class="stat-value">{{ number_format($resumen['total']['cantidad'], 0, ',', '.') }}</p>
@@ -117,7 +134,6 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon icon-today"><i class="fas fa-cash-register"></i></div>
             <div class="stat-content">
                 <h3>Ventas en POS</h3>
                 <p class="stat-value">{{ number_format($resumen['pos']['cantidad'], 0, ',', '.') }}</p>
@@ -185,12 +201,13 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 24px;
+        min-height: 76px;
         margin-bottom: 24px;
         background: linear-gradient(120deg, #fff 0%, #fff 68%, #fff5f3 100%);
-        padding: clamp(22px, 3vw, 36px);
+        padding: 12px 20px;
         border: 1px solid #eee8e7;
         border-left: 5px solid var(--dashboard-accent);
-        border-radius: 16px;
+        border-radius: 14px;
         box-shadow: 0 8px 24px rgba(36, 24, 23, 0.06);
         box-sizing: border-box;
     }
@@ -223,20 +240,16 @@
         gap: 14px;
     }
 
-    .pdf-action p {
-        max-width: 260px;
-        margin: 0 0 8px;
-        color: #000;
-    }
-
     .btn-pdf {
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        flex: 0 0 auto;
         border-radius: 8px;
         background: #b52f25;
-        padding: 12px 16px;
+        padding: 9px 14px;
         color: #fff;
+        font-size: 0.875rem;
         font-weight: 700;
         text-decoration: none;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
@@ -247,13 +260,33 @@
     }
 
     .header-date {
+        display: flex;
+        align-items: center;
         color: var(--dashboard-muted);
         font-weight: 600;
     }
 
-    .header-date i {
+    .header-date > i {
         margin-right: 6px;
         color: var(--dashboard-accent);
+    }
+
+    .header-date > span {
+        display: grid;
+        gap: 2px;
+    }
+
+    .header-date small {
+        color: #8f241d;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .header-date strong {
+        font-size: 0.875rem;
+        font-weight: 700;
     }
 
     .alert-card {
@@ -293,17 +326,29 @@
 
     .stock-alert {
         flex: 0 1 270px;
-        gap: 12px;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
         margin: 0;
         padding: 12px 16px;
+        text-align: center;
     }
 
-    .stock-alert .alert-icon { font-size: 1.25rem; }
+    .stock-alert .alert-icon {
+        display: none;
+        font-size: 1.25rem;
+    }
     .stock-alert h3 { font-size: 0.9rem; }
     .stock-alert p { font-size: 0.8rem; }
+    .stock-alert .alert-content {
+        width: 100%;
+        text-align: center;
+    }
 
     .btn-alert {
-        display: inline-block;
+        display: block;
+        width: fit-content;
+        margin: 0 auto;
         padding: 7px 14px;
         border-radius: 6px;
         background: #ffc107;
@@ -320,15 +365,21 @@
         display: flex;
         flex: 1 1 550px;
         min-width: 0;
+        min-height: 76px;
         align-items: center;
-        flex-wrap: wrap;
-        gap: 12px 20px;
+        flex-wrap: nowrap;
+        gap: 12px 16px;
         margin: 0;
-        padding: 16px 20px;
-        border: 1px solid #ececf0;
+        padding: 12px 16px;
+        position: relative;
+        z-index: 100;
+        overflow: visible;
+        border: 1px solid rgba(192, 106, 96, .28);
         border-radius: 14px;
-        background: #fff;
-        box-shadow: 0 4px 14px rgba(36, 24, 23, 0.045);
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100, 40, 35, .12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
     }
 
     .period-current {
@@ -339,7 +390,7 @@
     .period-current strong {
         display: block;
         color: #000;
-        font-size: 1.25rem;
+        font-size: 1.05rem;
     }
 
     .period-current small {
@@ -360,10 +411,123 @@
         padding: 7px 30px 7px 10px;
         border: 1px solid #d9aaa3;
         border-radius: 8px;
-        background: #fff;
-        color: #000;
+        background: transparent !important;
+        color: #241817;
         font: inherit;
         cursor: pointer;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+
+    .period-custom-select {
+        position: relative;
+        z-index: 101;
+    }
+
+    .period-native-select {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .period-select-trigger {
+        display: inline-flex;
+        min-height: 38px;
+        min-width: 6.5rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid #d9aaa3;
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .period-select-trigger svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform .15s ease;
+    }
+
+    .period-custom-select:has(.period-select-trigger[aria-expanded="true"]) .period-select-trigger svg {
+        transform: rotate(180deg);
+    }
+
+    .period-select-trigger:hover,
+    .period-select-trigger:focus-visible,
+    .period-custom-select:has(.period-select-trigger[aria-expanded="true"]) .period-select-trigger {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+    }
+
+    .period-select-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 8px);
+        right: 0;
+        width: max(100%, 11.5rem);
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid rgba(192, 106, 96, .32);
+        border-radius: 10px;
+        background: rgba(255, 250, 248, .94);
+        box-shadow: 0 14px 34px rgba(72, 28, 24, .22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+
+    .period-select-menu[hidden] {
+        display: none;
+    }
+
+    .period-select-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .period-select-menu button:hover,
+    .period-select-menu button[aria-selected="true"] {
+        background: rgba(181, 47, 37, .16);
+        color: #721d18;
+        font-weight: 800;
+    }
+
+    .period-select select:hover,
+    .period-select select:focus {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+    }
+
+    .period-select select option {
+        background: rgba(255, 250, 248, .96);
+        color: #241817;
+    }
+
+    .period-select select option:checked,
+    .period-select select option:hover {
+        background: rgba(181, 47, 37, .18);
+        color: #721d18;
     }
 
     .btn-clear-day {
@@ -382,54 +546,35 @@
 
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: clamp(12px, 1.4vw, 20px);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(10px, 1.2vw, 16px);
         margin-bottom: 24px;
     }
 
     .stat-card {
         display: flex;
         align-items: center;
-        gap: 16px;
-        min-width: 0;
-        padding: 20px;
-        border: 1px solid #ececf0;
-        border-radius: 14px;
-        background: #fff;
-        box-shadow: 0 4px 14px rgba(36, 24, 23, 0.045);
-    }
-
-    .stat-icon {
-        display: flex;
-        flex: 0 0 48px;
-        align-items: center;
         justify-content: center;
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
-        font-size: 1.2rem;
-        border: 1px solid rgba(143, 36, 29, .12);
-        background: rgba(255, 255, 255, .72);
-        color: #8f241d;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
+        min-width: 0;
+        min-height: 72px;
+        padding: 10px 12px;
+        border: 1px solid #ead8d5;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, .82);
+        box-shadow: 0 4px 14px rgba(36, 24, 23, .045);
+        text-align: center;
     }
 
-    .icon-sales,
-    .icon-revenue,
-    .icon-clients,
-    .icon-today {
-        background: rgba(255, 255, 255, .72);
-        color: #8f241d;
+    .stat-content {
+        width: 100%;
+        min-width: 0;
+        text-align: center;
     }
-
-    .stat-content { min-width: 0; }
 
     .stat-content h3 {
         margin: 0 0 4px;
         color: var(--dashboard-muted);
-        font-size: 0.8rem;
+        font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -438,7 +583,7 @@
     .stat-value {
         margin: 0;
         color: #000;
-        font-size: clamp(1.3rem, 2vw, 1.8rem);
+        font-size: clamp(1.1rem, 1.45vw, 1.45rem);
         font-weight: 800;
         overflow-wrap: anywhere;
     }
@@ -447,7 +592,7 @@
         display: block;
         margin-top: 4px;
         color: var(--dashboard-muted);
-        font-size: 0.76rem;
+        font-size: 0.68rem;
         line-height: 1.35;
     }
 
@@ -497,10 +642,17 @@
     @media (max-width: 800px) {
         .charts-container { grid-template-columns: minmax(0, 1fr); }
         .stock-alert { flex: 1 1 100%; }
+        .period-bar { flex-wrap: wrap; }
+        .period-current { flex-basis: 100%; }
+        .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 520px) {
-        .stats-grid { grid-template-columns: minmax(0, 1fr); }
+        .period-select { flex: 1 1 8rem; }
+        .period-select select { width: 100%; }
+        .stats-grid { gap: 8px; }
+        .stat-card { align-items: flex-start; }
+        .stat-value { font-size: 1rem; }
     }
 </style>
 
@@ -618,9 +770,57 @@
             });
         }
 
+        function montarPeriodSelects() {
+            document.querySelectorAll('.period-custom-select').forEach(control => {
+                const trigger = control.querySelector('.period-select-trigger');
+                const menu = control.querySelector('.period-select-menu');
+                if (!trigger || !menu) return;
+
+                trigger.onclick = () => {
+                    const abierto = trigger.getAttribute('aria-expanded') === 'true';
+                    document.querySelectorAll('.period-select-trigger[aria-expanded="true"]').forEach(otherTrigger => {
+                        if (otherTrigger !== trigger) {
+                            otherTrigger.setAttribute('aria-expanded', 'false');
+                            otherTrigger.closest('.period-custom-select')?.querySelector('.period-select-menu')?.setAttribute('hidden', '');
+                        }
+                    });
+                    trigger.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+                    menu.toggleAttribute('hidden', abierto);
+                };
+
+                menu.querySelectorAll('[role="option"]').forEach(option => {
+                    option.onclick = () => {
+                        const select = document.getElementById(trigger.dataset.periodSelect);
+                        if (!select) return;
+
+                        select.value = option.dataset.value;
+                        trigger.querySelector('span').textContent = option.textContent;
+                        menu.querySelectorAll('[role="option"]').forEach(item => item.setAttribute('aria-selected', 'false'));
+                        option.setAttribute('aria-selected', 'true');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        menu.setAttribute('hidden', '');
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                });
+            });
+
+            if (!document.documentElement.dataset.periodSelectOutside) {
+                document.documentElement.dataset.periodSelectOutside = 'true';
+                document.addEventListener('click', event => {
+                    if (!event.target.closest('.period-custom-select')) {
+                        document.querySelectorAll('.period-select-trigger[aria-expanded="true"]').forEach(trigger => {
+                            trigger.setAttribute('aria-expanded', 'false');
+                            trigger.closest('.period-custom-select')?.querySelector('.period-select-menu')?.setAttribute('hidden', '');
+                        });
+                    }
+                });
+            }
+        }
+
         function montar() {
         graficos.forEach(grafico => grafico.destroy());
         graficos = [];
+        montarPeriodSelects();
         const { anio, mes: mesSeleccionado, dia: diaSeleccionado, ventasMensuales, ventasSemanales, productos, pdf } =
             JSON.parse(document.getElementById('dashboard-data').textContent);
         document.getElementById('dashboard-export-pdf').href = pdf;

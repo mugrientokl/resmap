@@ -21,8 +21,9 @@ class NotificacionController extends Controller
 
         DB::table('notifications')->where('created_at', '<', now()->subDays(180))->delete();
         $notificaciones = $request->user()->notificacionesVisibles()->latest()->paginate(20)->withQueryString();
+        $hayAvisosSinLeer = $request->user()->notificacionesVisibles()->unread()->whereNull('deleted_at')->exists();
 
-        return view('notificaciones.index', compact('notificaciones'));
+        return view('notificaciones.index', compact('notificaciones', 'hayAvisosSinLeer'));
     }
 
     public function read(Request $request, string $id): RedirectResponse

@@ -1,8 +1,63 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="bg-white shadow-md rounded-lg overflow-hidden p-6">
-    <div class="flex justify-between items-center mb-6">
+<style>
+    .categorias-header-panel {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .categorias-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        place-items: center;
+        width: 100vw;
+        height: 100dvh;
+        padding: 1rem;
+        background: rgba(36,24,23,.58);
+        backdrop-filter: blur(6px);
+    }
+    .categorias-modal-backdrop.is-open { display: grid; }
+    .categorias-modal-panel {
+        width: min(32rem, 100%);
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 24px 70px rgba(36,24,23,.28), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .categorias-modal-panel input,
+    .categorias-modal-panel textarea {
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .categorias-modal-close {
+        display: inline-grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 0;
+        border-radius: 8px;
+        background: #b52f25;
+        color: #fff;
+        font-size: 1.25rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+    .categorias-modal-close:hover { background: #8f241d; }
+</style>
+<div class="rounded-lg p-6">
+    <div class="categorias-header-panel flex justify-between items-center mb-6 p-5">
         <h2 class="text-2xl font-bold text-gray-800">Categorías de Repuestos</h2>
         @if(auth()->user()->tienePermiso('categorias.crear'))
             <button onclick="openCreateModal()" class="bg-[#b52f25] text-white px-4 py-2 rounded-md hover:bg-[#8f241d] font-medium">+ Nueva Categoría</button>
@@ -16,7 +71,7 @@
         </div>
     @endif
 
-    <div class="mx-auto max-w-5xl overflow-x-auto">
+    <div class="resmap-table-shell mx-auto max-w-5xl overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 text-center">
             <thead class="bg-gray-50">
                 <tr>
@@ -51,19 +106,27 @@
         </table>
     </div>
 
-    <div class="mt-6">
-        {{ $categorias->links() }}
+    <div class="inventario-pagination mt-6">
+        @if($categorias->total() > 0)
+            <p class="inventario-resultados" role="status" aria-live="polite">
+                Mostrando <span>{{ $categorias->firstItem() }}</span> a <span>{{ $categorias->lastItem() }}</span>
+                de <span>{{ $categorias->total() }}</span> categorías
+            </p>
+        @else
+            <p class="inventario-resultados">No se encontraron categorías.</p>
+        @endif
+        {{ $categorias->onEachSide(1)->links('vendor.pagination.report-sales') }}
     </div>
 </div>
 
-<div id="createModal" class="fixed inset-0 z-50 items-center justify-center bg-black/50" hidden>
-    <div role="dialog" aria-modal="true" aria-labelledby="create-modal-title" class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4 overflow-hidden">
+<div id="createModal" class="categorias-modal-backdrop" hidden>
+    <div role="dialog" aria-modal="true" aria-labelledby="create-modal-title" class="categorias-modal-panel overflow-hidden">
         <form action="{{ route('categorias.store', absolute: false) }}" method="POST" onsubmit="return validateCategoryForm(this)">
             @csrf
             <input type="hidden" name="form_type" value="create">
             <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                 <h3 id="create-modal-title" class="text-lg font-bold text-gray-800">Nueva Categoría</h3>
-                <button type="button" onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+                <button type="button" onclick="closeCreateModal()" class="categorias-modal-close" aria-label="Cerrar">&times;</button>
             </div>
 
             <div class="category-validation-error hidden mx-6 mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md" role="alert">
@@ -90,7 +153,7 @@
                 </div>
             </div>
 
-            <div class="px-6 py-3 bg-gray-50 flex justify-end space-x-2">
+            <div class="flex justify-end space-x-2 border-t px-6 py-3">
                 <button type="button" onclick="closeCreateModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 text-sm font-medium">Cancelar</button>
                 <button type="submit" class="px-4 py-2 bg-[#b52f25] text-white rounded-md hover:bg-[#8f241d] text-sm font-medium">Guardar</button>
             </div>
@@ -98,8 +161,8 @@
     </div>
 </div>
 
-<div id="editModal" class="fixed inset-0 z-50 items-center justify-center bg-black/50" hidden>
-    <div role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4 overflow-hidden">
+<div id="editModal" class="categorias-modal-backdrop" hidden>
+    <div role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="categorias-modal-panel overflow-hidden">
         <form id="editForm" method="POST" onsubmit="return validateCategoryForm(this)">
             @csrf
             @method('PUT')
@@ -107,7 +170,7 @@
             <input type="hidden" id="edit_categoria_id" name="categoria_id" value="{{ old('categoria_id') }}">
             <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                 <h3 id="edit-modal-title" class="text-lg font-bold text-gray-800">Editar Categoría</h3>
-                <button type="button" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+                <button type="button" onclick="closeEditModal()" class="categorias-modal-close" aria-label="Cerrar">&times;</button>
             </div>
 
             <div class="category-validation-error hidden mx-6 mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md" role="alert">
@@ -138,7 +201,7 @@
                 </div>
             </div>
 
-            <div class="px-6 py-3 bg-gray-50 flex justify-end space-x-2">
+            <div class="flex justify-end space-x-2 border-t px-6 py-3">
                 <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 text-sm font-medium">Cancelar</button>
                 <button type="submit" class="px-4 py-2 bg-[#b52f25] text-white rounded-md hover:bg-[#8f241d] text-sm font-medium">Actualizar</button>
             </div>
@@ -150,12 +213,15 @@
     function openCreateModal() {
         const modal = document.getElementById('createModal');
         modal.hidden = false;
-        modal.classList.add('flex');
+        modal.classList.add('is-open');
+        document.body.appendChild(modal);
+        document.body.classList.add('overflow-hidden');
     }
     function closeCreateModal() {
         const modal = document.getElementById('createModal');
-        modal.classList.remove('flex');
+        modal.classList.remove('is-open');
         modal.hidden = true;
+        document.body.classList.remove('overflow-hidden');
     }
 
     function openEditModal(id, nombre, descripcion) {
@@ -164,12 +230,15 @@
         document.getElementById('edit_descripcion').value = descripcion;
         const modal = document.getElementById('editModal');
         modal.hidden = false;
-        modal.classList.add('flex');
+        modal.classList.add('is-open');
+        document.body.appendChild(modal);
+        document.body.classList.add('overflow-hidden');
     }
     function closeEditModal() {
         const modal = document.getElementById('editModal');
-        modal.classList.remove('flex');
+        modal.classList.remove('is-open');
         modal.hidden = true;
+        document.body.classList.remove('overflow-hidden');
     }
 
     function validateCategoryForm(form) {
@@ -207,11 +276,22 @@
                 }
                 const editModal = document.getElementById('editModal');
                 editModal.hidden = false;
-                editModal.classList.add('flex');
+                editModal.classList.add('is-open');
             @else
                 openCreateModal();
             @endif
         @endif
+    });
+    ['createModal', 'editModal'].forEach(modalId => {
+        const modal = document.getElementById(modalId);
+        modal?.addEventListener('click', event => {
+            if (event.target === modal) modalId === 'createModal' ? closeCreateModal() : closeEditModal();
+        });
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (!document.getElementById('createModal').hidden) closeCreateModal();
+        if (!document.getElementById('editModal').hidden) closeEditModal();
     });
 </script>
 @endsection

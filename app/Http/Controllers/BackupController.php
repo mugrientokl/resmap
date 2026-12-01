@@ -29,13 +29,59 @@ class BackupController extends Controller
         return view('backups.index', compact('backups'));
     }
 
+    public function createManual(Request $request): RedirectResponse
+    {
+        $hoy = now()->format('Y-m-d');
+        $yaCreadoHoy = collect(Storage::disk('local')->allFiles('backups'))
+            ->filter(fn (string $path): bool => str_ends_with($path, '.zip')
+                && str_contains(basename($path), '-manual-'))
+            ->contains(function (string $path) use ($hoy): bool {
+                $fechaArchivo = now()->setTimestamp(Storage::disk('local')->lastModified($path))->format('Y-m-d');
+
+                return $fechaArchivo === $hoy;
+            });
+
+        if ($yaCreadoHoy) {
+            return redirect()
+                ->route('backups.index')
+                ->with('warning', 'Ya se creó un backup manual hoy. Puedes crear otro mañana.');
+        }
+
+        try {
+            $exitCode = Artisan::call('app:backup-database', ['--manual' => true]);
+        } catch (Throwable $exception) {
+            Log::error('Falló la creación manual de backup.', ['exception' => $exception]);
+            app(RegistroActividad::class)->evento(
+                categoria: 'sistema',
+                accion: 'backup_creado',
+                descripcion: 'Falló la creación manual de backup.',
+                modelo: 'Backup',
+                resultado: 'fallo',
+            );
+
+            return redirect()->route('backups.index')->with('error', 'No se pudo crear el backup.');
+        }
+
+        app(RegistroActividad::class)->evento(
+            categoria: 'sistema',
+            accion: 'backup_creado',
+            descripcion: 'Creó un backup manual.',
+            modelo: 'Backup',
+            resultado: $exitCode === 0 ? 'exito' : 'fallo',
+        );
+
+        return $exitCode === 0
+            ? redirect()->route('backups.index')->with('success', 'Backup creado correctamente.')
+            : redirect()->route('backups.index')->with('error', 'El backup terminó con un error.');
+    }
+
     public function restore(Request $request, string $filename): RedirectResponse
     {
         $request->validate([
             'confirmation' => ['required', 'in:RESTAURAR'],
         ]);
 
-        abort_unless(preg_match('/^database-(?:baseline-)?[0-9_-]+\.zip$/', $filename), 404);
+        abort_unless(preg_match('/^database-(?:baseline-)?(?:manual-)?[0-9_-]+\.zip$/', $filename), 404);
 
         $path = 'backups/'.$filename;
         abort_unless(Storage::disk('local')->exists($path), 404);
@@ -74,7 +120,7 @@ class BackupController extends Controller
 
     public function download(string $filename): StreamedResponse
     {
-        abort_unless(preg_match('/^database-(?:baseline-)?[0-9_-]+\.(?:zip|json|sql|sqlite)$/', $filename), 404);
+        abort_unless(preg_match('/^database-(?:baseline-)?(?:manual-)?[0-9_-]+\.(?:zip|json|sql|sqlite)$/', $filename), 404);
 
         $path = 'backups/'.$filename;
         abort_unless(Storage::disk('local')->exists($path), 404);

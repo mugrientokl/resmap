@@ -7,6 +7,107 @@ body.resmap-background {
     background-size: cover;
 }
 
+:root {
+    --resmap-primary: #b52f25;
+    --resmap-glass-background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 239, 236, .58));
+    --resmap-glass-backdrop: blur(18px) saturate(125%);
+}
+
+/* Contenedores comerciales: misma transparencia que el panel administrativo y el dashboard. */
+body.resmap-background :is(.cotizacion-resumen-panel, .cotizacion-version-panel) {
+    border: 1px solid rgba(192, 106, 96, .28);
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.resmap-background :is(
+    div, section, article, aside, form, main, header
+):is(.bg-white, .bg-gray-50, [class~="bg-white/50"], [class~="bg-white/55"], [class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-[#fffaf9]"], [class~="bg-[#fff7f5]"], [class~="bg-[#f7eeec]"]):where(:not(.border-l-4):not([role="alert"]):not([role="status"])),
+body.resmap-background :is(
+    .resmap-glass,
+    .login-card,
+    .dashboard-header,
+    .period-bar,
+    .stat-card,
+    .chart-card,
+    .pos-header,
+    .pos-panel,
+    .report-filters,
+    .report-filter-toggle,
+    .report-filters-header,
+    .report-filter-section,
+    .report-filters-footer,
+    .offer-heading-panel,
+    .home-contact-heading-panel,
+    .home-contact-address,
+    .home-footer-copy,
+    .public-footer,
+    .resmap-public-header,
+    .servicio-seleccion-panel,
+    .servicio-opcion,
+    .solicitud-panel
+) {
+    background: var(--resmap-glass-background);
+    -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+    backdrop-filter: var(--resmap-glass-backdrop);
+}
+
+body.resmap-background :is(
+    div, section, article, aside, form, main, header
+):is(.bg-white, .bg-gray-50, [class~="bg-white/50"], [class~="bg-white/55"], [class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-[#fffaf9]"], [class~="bg-[#fff7f5]"], [class~="bg-[#f7eeec]"]):has(.fixed, dialog[open]),
+body.resmap-background :is(.resmap-glass, .dashboard-header, .period-bar, .stat-card, .chart-card, .pos-header, .pos-panel, .report-filters):has(.fixed, dialog[open]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Diseño uniforme de tablas administrativas, alineado con inventario. */
+body.resmap-background .resmap-table-shell {
+    border: 1px solid rgba(192, 106, 96, .28);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: var(--resmap-glass-background) !important;
+    box-shadow: 0 18px 45px rgba(100, 40, 35, .12), inset 0 1px 0 rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+    backdrop-filter: var(--resmap-glass-backdrop);
+}
+
+body.resmap-background .resmap-table-shell table,
+body.resmap-background .resmap-table-shell tbody,
+body.resmap-background .resmap-table-shell tbody tr,
+body.resmap-background .resmap-table-shell tbody td {
+    background: transparent !important;
+}
+
+body.resmap-background .resmap-table-shell thead,
+body.resmap-background .resmap-table-shell thead tr,
+body.resmap-background .resmap-table-shell thead th {
+    background: #b52f25 !important;
+}
+
+body.resmap-background .resmap-table-shell thead th {
+    border-bottom: 1px solid #8f241d;
+    color: #fff !important;
+    font-size: .75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+body.resmap-background .resmap-table-shell tbody tr:hover {
+    background: rgba(181, 47, 37, .18) !important;
+}
+
+body.resmap-background .movement-table-shell {
+    overflow: hidden;
+    border: 1px solid rgba(192, 106, 96, .18);
+    border-radius: 1.25rem;
+    background: transparent !important;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
 .resmap-glass,
 body.navegacion-izquierda > main :is(
     div.bg-white.shadow-sm,
@@ -22,32 +123,8 @@ body.navegacion-izquierda > main :is(
     .pos-panel,
     .report-filters
 ) {
-    background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 239, 236, .58));
     border: 1px solid rgba(192, 106, 96, .28);
     box-shadow: 0 18px 45px rgba(100, 40, 35, .16), inset 0 1px 0 rgba(255, 255, 255, .82);
-}
-
-.resmap-glass,
-body.navegacion-izquierda > main :is(
-    div.bg-white.shadow-sm,
-    div.bg-white.shadow-md,
-    section.bg-white.shadow-sm,
-    section.bg-white.shadow-md,
-    form.bg-white.shadow-sm,
-    form.bg-white.shadow-md,
-    .dashboard-header,
-    .period-bar,
-    .stat-card,
-    .chart-card,
-    .pos-panel,
-    .report-filters
-):not(:has(.fixed, [role="dialog"])) {
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
-    backdrop-filter: blur(18px) saturate(125%);
-}
-
-:root {
-    --resmap-primary: #b52f25;
 }
 
 /* Paleta roja uniforme en estilos específicos, sin afectar clases hover/estado del sidebar. */
@@ -63,10 +140,10 @@ body :is(
 
 body.navegacion-izquierda > nav {
     border-right: 1px solid rgba(214, 107, 96, .24);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 250, 248, .78));
+    background: var(--resmap-glass-background);
     color: #493733;
-    -webkit-backdrop-filter: blur(20px) saturate(130%);
-    backdrop-filter: blur(20px) saturate(130%);
+    -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+    backdrop-filter: var(--resmap-glass-backdrop);
 }
 
 body.navegacion-izquierda > nav .nav-link,
@@ -78,10 +155,69 @@ body.navegacion-izquierda > nav .nav-icon {
     color: #a84a40;
 }
 
+body.navegacion-izquierda #profile-menu-button .admin-profile-avatar {
+    background: #b52f25 !important;
+    color: #fff !important;
+}
+
 body.navegacion-izquierda > nav .nav-link:hover,
 body.navegacion-izquierda > nav #profile-menu-button:hover {
-    border-color: rgba(192, 106, 96, .28);
-    background: rgba(255, 255, 255, .58);
+    border-color: rgba(181, 47, 37, .48);
+    background: rgba(181, 47, 37, .14) !important;
+    color: #721d18;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+
+body.navegacion-izquierda > nav #profile-menu-button,
+body.navegacion-izquierda > nav #profile-menu-button:hover,
+body.navegacion-izquierda > nav #profile-menu-button[aria-expanded="true"] {
+    background: transparent !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+body.navegacion-izquierda > nav #profile-menu {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+}
+
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+
+*:hover {
+    scrollbar-color: rgba(181, 47, 37, .72) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    background-clip: padding-box;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+    background: rgba(181, 47, 37, .72);
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: #b52f25;
+    background-clip: padding-box;
 }
 
 body.navegacion-izquierda > nav .nav-link[aria-current="page"]:hover,
@@ -111,27 +247,45 @@ body.navegacion-izquierda > main table thead th {
     color: #721d18;
 }
 
+body.navegacion-izquierda > main .pos-cart-table th {
+    background: #b52f25 !important;
+    color: #fff !important;
+}
+
 body.navegacion-izquierda > main table tbody.bg-white {
     background: transparent;
 }
 
-body.navegacion-izquierda > main :is(
-    .report-filters,
-    .report-filter-toggle,
-    .report-filter-section,
-    .report-filters-footer,
-    .period-bar,
-    .dashboard-header,
-    .stat-card,
-    .chart-card,
-    .pos-panel
-) {
-    background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 250, 248, .62));
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
-    backdrop-filter: blur(18px) saturate(125%);
+body.navegacion-izquierda > main .inventario-table-shell,
+body.navegacion-izquierda > main .inventario-table-shell table,
+body.navegacion-izquierda > main .inventario-table-shell tbody,
+body.navegacion-izquierda > main .inventario-table-shell tbody tr,
+body.navegacion-izquierda > main .inventario-table-shell tbody td {
+    background: transparent !important;
 }
 
-/* Contraste y superficies uniformes en el panel administrativo. */
+body.navegacion-izquierda > main .inventario-table-shell tbody tr {
+    background: transparent !important;
+}
+
+body.navegacion-izquierda > main .inventario-table-shell tbody tr:hover {
+    background: rgba(181, 47, 37, .18) !important;
+}
+
+body.navegacion-izquierda > main .inventario-pagination .report-sales-page {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+}
+
+body.navegacion-izquierda > main .inventario-pagination .report-sales-page-current {
+    border-color: #b52f25 !important;
+    background: #b52f25 !important;
+    color: #fff !important;
+}
+
+
 body.navegacion-izquierda :is(
     p, small, label, legend, dt, dd,
     .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600,
@@ -146,37 +300,153 @@ body.navegacion-izquierda :is(
     textarea
 ) {
     border-color: rgba(214, 107, 96, .38) !important;
-    background: rgba(255, 255, 255, .58) !important;
     color: #111827 !important;
-    -webkit-backdrop-filter: blur(14px) saturate(125%);
-    backdrop-filter: blur(14px) saturate(125%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82);
+    box-shadow: none;
 }
 
-body.navegacion-izquierda :is(
+body.navegacion-izquierda .inventario-filtros input[type="search"] {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente,
+body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente:focus,
+body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente:active {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.navegacion-izquierda .pos-page #lector-codigo,
+body.navegacion-izquierda .pos-page #buscar-producto {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.resmap-background :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+    select,
+    textarea
+) {
+    background: transparent !important;
+    -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+    backdrop-filter: var(--resmap-glass-backdrop);
+}
+
+body.resmap-background :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
 )::placeholder {
-    color: #4b5563 !important;
+    color: #4b5563;
     opacity: 1;
 }
 
-body.navegacion-izquierda :is(
+body.resmap-background :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
-):hover {
+):not(:disabled):hover {
     border-color: rgba(181, 47, 37, .58) !important;
-    background: rgba(255, 255, 255, .72) !important;
 }
 
-body.navegacion-izquierda :is(
+body.resmap-background :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
 ):focus {
     border-color: #b52f25 !important;
-    background: rgba(255, 255, 255, .84) !important;
     box-shadow: 0 0 0 3px rgba(181, 47, 37, .12) !important;
+}
+
+body.resmap-background select option {
+    background-color: #fff;
+    color: #241817;
+}
+
+/* Paginación uniforme del sistema administrativo. */
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav p {
+    display: none;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-paginator-pages {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page {
+    display: inline-grid;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid #d9aaa3;
+    border-radius: .5rem;
+    background: transparent !important;
+    color: #8f241d !important;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
+    background: rgba(181,47,37,.18) !important;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page-current {
+    border-color: #b52f25;
+    background: #b52f25 !important;
+    color: #fff !important;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+    color: #493733;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) span {
+    color: #8f241d;
+    font-weight: 800;
+}
+
+@media (max-width: 639px) {
+    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav,
+    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+        grid-column: 1;
+        justify-self: center;
+    }
+    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav { grid-row: 1; }
+    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+        grid-row: 2;
+        text-align: center;
+    }
 }

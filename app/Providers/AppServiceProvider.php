@@ -41,11 +41,10 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        $urlApp = (string) config('app.url');
-        if (! $this->app->runningInConsole()
-            && str_starts_with($urlApp, 'https://')
-            && request()->getHost() === parse_url($urlApp, PHP_URL_HOST)) {
-            URL::forceScheme('https');
+        if (! $this->app->runningInConsole()) {
+            $origenActual = request()->getSchemeAndHttpHost();
+            URL::forceRootUrl($origenActual);
+            URL::forceScheme(request()->getScheme());
         }
 
         $this->app->bind(ProveedorFacturacion::class, FacturacionSimulada::class);

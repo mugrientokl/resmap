@@ -1,7 +1,31 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-2xl mx-auto bg-white shadow-md rounded-lg p-6">
+<style>
+    .cliente-edit-panel {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .cliente-edit-panel input,
+    .cliente-edit-panel textarea {
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .cliente-edit-panel input:-webkit-autofill,
+    .cliente-edit-panel input:-webkit-autofill:hover,
+    .cliente-edit-panel input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #241817;
+        -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+        transition: background-color 9999s ease-out;
+    }
+</style>
+<div class="cliente-edit-panel max-w-2xl mx-auto shadow-md rounded-lg p-6">
     <h2 class="text-2xl font-bold text-gray-800 mb-6">Editar Cliente: {{ $cliente->nombre }}</h2>
 
     <form action="{{ route('clientes.update', $cliente->id_cliente) }}" method="POST" class="space-y-4">

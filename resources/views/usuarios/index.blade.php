@@ -1,11 +1,131 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    .usuarios-header-panel {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .usuarios-create-panel {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .usuarios-create-panel input,
+    .usuarios-create-panel select,
+    .usuarios-create-panel textarea,
+    .usuarios-create-panel [data-permissions] {
+        background: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .usuarios-create-panel input:-webkit-autofill,
+    .usuarios-create-panel input:-webkit-autofill:hover,
+    .usuarios-create-panel input:-webkit-autofill:focus {
+        -webkit-text-fill-color: #241817;
+        -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+        transition: background-color 9999s ease-out;
+    }
+    .usuarios-permissions-panel,
+    .usuarios-permissions-panel fieldset,
+    .usuarios-permissions-panel details {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    .usuario-role-control {
+        position: relative;
+        z-index: 20;
+    }
+    .usuario-role-control > select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .usuario-role-trigger {
+        display: flex;
+        width: 100%;
+        min-height: 46px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid rgba(214,107,96,.38);
+        border-radius: 8px;
+        background: transparent !important;
+        color: #241817;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .usuario-role-trigger:hover,
+    .usuario-role-trigger:focus-visible,
+    .usuario-role-control:has(.usuario-role-trigger[aria-expanded="true"]) .usuario-role-trigger {
+        border-color: #b52f25;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(181,47,37,.12);
+    }
+    .usuario-role-trigger svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: #721d18;
+        stroke-width: 2;
+    }
+    .usuario-role-menu {
+        position: absolute;
+        z-index: 9999;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 100%;
+        min-width: 11rem;
+        padding: 6px;
+        border: 1px solid rgba(192,106,96,.32);
+        border-radius: 10px;
+        background: rgba(255,250,248,.94);
+        box-shadow: 0 14px 34px rgba(72,28,24,.22);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+    .usuario-role-menu[hidden] { display: none; }
+    .usuario-role-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #241817;
+        text-align: left;
+        cursor: pointer;
+    }
+    .usuario-role-menu button:hover,
+    .usuario-role-menu button[aria-selected="true"] {
+        background: rgba(181,47,37,.16);
+        color: #721d18;
+        font-weight: 800;
+    }
+</style>
 <div class="mx-auto max-w-6xl space-y-6">
-    <div>
-        <p class="text-sm font-bold uppercase tracking-wider text-[#9f2f25]">Administración</p>
-        <h1 class="mt-1 text-3xl font-black text-gray-900">Usuarios y roles</h1>
-        <p class="mt-2 text-gray-500">Cada persona usa su propia cuenta. Al crearla se mostrará una contraseña inicial una sola vez para entregarla de forma segura.</p>
+    <div class="usuarios-header-panel flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+            <h1 class="text-3xl font-black text-gray-900">Usuarios y roles</h1>
+        </div>
+        @unless($archivados)
+            <button type="button" id="toggle-create-user" aria-expanded="{{ $errors->any() ? 'true' : 'false' }}" aria-controls="create-user-panel" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white shadow-sm hover:bg-[#8f241d]">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+                Crear usuario
+            </button>
+        @endunless
     </div>
 
     @if($errors->any())
@@ -15,16 +135,10 @@
     @endif
 
     @unless($archivados)
-        <div class="flex justify-end">
-            <button type="button" id="toggle-create-user" aria-expanded="{{ $errors->any() ? 'true' : 'false' }}" aria-controls="create-user-panel" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white shadow-sm hover:bg-[#8f241d]">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
-                Crear usuario
-            </button>
-        </div>
-        <section id="create-user-panel" class="rounded-xl border border-[#ead8d5] bg-white p-5 shadow-sm sm:p-6" @unless($errors->any()) hidden @endunless>
+        <section id="create-user-panel" class="usuarios-create-panel rounded-xl p-5 sm:p-6" @unless($errors->any()) hidden @endunless>
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-start gap-4">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f7e8e6] text-[#9f2f25]" aria-hidden="true">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#b52f25] text-white shadow-sm" aria-hidden="true">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19a6 6 0 0 0-12 0m6-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm10-2v6m-3-3h6"/></svg>
                     </span>
                     <div>
@@ -32,7 +146,7 @@
                         <p class="mt-1 text-sm text-gray-500">Completa los datos de la cuenta y configura sus accesos.</p>
                     </div>
                 </div>
-                <button type="button" id="close-create-user" class="text-2xl leading-none text-gray-500 hover:text-gray-800" aria-label="Cerrar formulario">&times;</button>
+                <button type="button" id="close-create-user" class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
             </div>
             <form id="create-user-form" method="POST" action="{{ route('usuarios.store') }}" class="mt-6 grid gap-4 md:grid-cols-2" data-confirm-message="¿Confirmas crear esta cuenta de usuario con los datos ingresados?" data-confirm-title="Crear usuario" data-confirm-text="Crear cuenta">
                 @csrf
@@ -59,10 +173,20 @@
                     </div>
                 </div>
                 <label for="nuevo-rol" class="block text-sm font-bold text-gray-700">Rol
-                    <select id="nuevo-rol" name="rol" required class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
-                        <option value="Vendedor" @selected(old('rol', 'Vendedor') === 'Vendedor')>Vendedor</option>
-                        <option value="Administrador" @selected(old('rol') === 'Administrador')>Administrador</option>
-                    </select>
+                    <div class="usuario-role-control mt-2">
+                        <select id="nuevo-rol" name="rol" required>
+                            <option value="Vendedor" @selected(old('rol', 'Vendedor') === 'Vendedor')>Vendedor</option>
+                            <option value="Administrador" @selected(old('rol') === 'Administrador')>Administrador</option>
+                        </select>
+                        <button type="button" class="usuario-role-trigger" data-usuario-role-trigger aria-haspopup="listbox" aria-expanded="false">
+                            <span>{{ old('rol', 'Vendedor') }}</span>
+                            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
+                        </button>
+                        <div class="usuario-role-menu" role="listbox" aria-label="Rol" hidden>
+                            <button type="button" role="option" data-value="Vendedor" aria-selected="{{ old('rol', 'Vendedor') === 'Vendedor' ? 'true' : 'false' }}">Vendedor</button>
+                            <button type="button" role="option" data-value="Administrador" aria-selected="{{ old('rol') === 'Administrador' ? 'true' : 'false' }}">Administrador</button>
+                        </div>
+                    </div>
                     <span class="mt-1 block text-xs font-normal text-gray-500">Los administradores tienen acceso completo.</span>
                 </label>
                 <input type="hidden" name="permisos_configurados" value="1">
@@ -70,7 +194,7 @@
                 @php($permisosIniciales = is_array($permisosIniciales) ? $permisosIniciales : [])
                 <details id="nuevo-permisos-panel" data-permissions class="group rounded-xl border border-[#ead8d5] bg-[#fffaf9] md:col-span-2" @if(old('permisos_configurados') && old('rol', 'Vendedor') === 'Vendedor') open @endif>
                     <summary class="flex cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b52f25]">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f7e8e6] text-[#9f2f25]" aria-hidden="true">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#b52f25] text-white shadow-sm" aria-hidden="true">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6l-8-3Zm-3 9 2 2 4-4"/></svg>
                         </span>
                         <span class="min-w-0 flex-1">
@@ -91,10 +215,10 @@
         </section>
     @endunless
 
-    <section class="overflow-x-auto rounded-lg bg-white shadow-sm">
+    <section class="resmap-table-shell overflow-x-auto rounded-lg shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 p-6">
             <h2 class="text-lg font-black">{{ $archivados ? 'Cuentas archivadas' : 'Usuarios registrados' }}</h2>
-            <a href="{{ route('usuarios.index', $archivados ? [] : ['archivados' => 1]) }}" class="font-bold text-[#9f2f25] underline">
+            <a href="{{ route('usuarios.index', $archivados ? [] : ['archivados' => 1]) }}" class="rounded-lg border border-[#b52f25] bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">
                 {{ $archivados ? 'Ver cuentas activas e inhabilitadas' : 'Ver cuentas archivadas' }}
             </a>
         </div>
@@ -139,7 +263,7 @@
                             @elseif($usuario->rol === 'Vendedor')
                                 <div class="flex flex-wrap gap-2">
                                     @php($permisosUsuario = array_values(array_intersect(array_keys(config('permisos.opciones')), $usuario->permisos ?? config('permisos.vendedor_actual'))))
-                                    <details data-permissions class="w-full rounded-lg border border-[#ead8d5] bg-[#fffaf9]">
+                                    <details data-permissions class="usuarios-permission-card w-full rounded-lg border border-[#ead8d5] bg-[#fffaf9]">
                                         <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-bold text-[#9f2f25]">
                                             <span class="flex-1">Configurar permisos</span>
                                             <span data-permissions-count aria-live="polite" class="rounded-full bg-white px-2 py-1 text-xs">{{ count($permisosUsuario) }} {{ count($permisosUsuario) === 1 ? 'seleccionado' : 'seleccionados' }}</span>
@@ -206,6 +330,37 @@
 
     const nuevoRol = document.getElementById('nuevo-rol');
     const nuevoPermisos = document.getElementById('nuevo-permisos-panel');
+    const roleControl = nuevoRol?.closest('.usuario-role-control');
+    const roleTrigger = roleControl?.querySelector('[data-usuario-role-trigger]');
+    const roleMenu = roleControl?.querySelector('.usuario-role-menu');
+    roleTrigger?.addEventListener('click', () => {
+        const isOpen = roleTrigger.getAttribute('aria-expanded') === 'true';
+        roleTrigger.setAttribute('aria-expanded', String(!isOpen));
+        roleMenu.hidden = isOpen;
+    });
+    roleMenu?.querySelectorAll('[role="option"]').forEach(option => {
+        option.addEventListener('click', () => {
+            nuevoRol.value = option.dataset.value;
+            roleTrigger.querySelector('span').textContent = option.textContent;
+            roleMenu.querySelectorAll('[role="option"]').forEach(item => item.setAttribute('aria-selected', 'false'));
+            option.setAttribute('aria-selected', 'true');
+            roleTrigger.setAttribute('aria-expanded', 'false');
+            roleMenu.hidden = true;
+            nuevoRol.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+    roleControl?.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            roleTrigger.setAttribute('aria-expanded', 'false');
+            roleMenu.hidden = true;
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!roleControl?.contains(event.target) && roleTrigger) {
+            roleTrigger.setAttribute('aria-expanded', 'false');
+            roleMenu.hidden = true;
+        }
+    });
     const actualizarPermisosNuevoUsuario = () => {
         if (!nuevoRol || !nuevoPermisos) return;
         nuevoPermisos.hidden = nuevoRol.value !== 'Vendedor';

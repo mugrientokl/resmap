@@ -2,33 +2,105 @@
 
 @section('content')
 <style>
+    [data-configuracion-cabecera] {
+        border: 1px solid rgba(214, 107, 96, .28);
+        border-radius: 1.25rem;
+        background: rgba(255, 250, 248, .38);
+        box-shadow: 0 18px 45px rgba(100, 40, 35, .10), inset 0 1px 0 rgba(255, 255, 255, .78);
+        -webkit-backdrop-filter: blur(18px) saturate(125%);
+        backdrop-filter: blur(18px) saturate(125%);
+    }
+    [data-configuracion-secciones] {
+        border: 0;
+        border-radius: 1rem;
+        background: transparent;
+        box-shadow: none;
+    }
+    [data-configuracion-secciones] a.is-selected,
+    [data-configuracion-secciones] a[aria-current="page"] {
+        border-color: #b52f25 !important;
+        background: #b52f25 !important;
+        color: #fff !important;
+    }
+    [data-configuracion-secciones] a:not(.is-selected):not([aria-current="page"]) {
+        transition: border-color .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    [data-configuracion-secciones] a:not(.is-selected):not([aria-current="page"]):hover,
+    [data-configuracion-secciones] a:not(.is-selected):not([aria-current="page"]):focus-visible {
+        border-color: #b52f25 !important;
+        background: #b52f25 !important;
+        color: #fff !important;
+        box-shadow: 0 8px 24px rgba(143,36,29,.18);
+        transform: translateY(-2px);
+    }
+    [data-eliminar-fondo],
+    [data-eliminar-logo] {
+        transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    [data-eliminar-fondo]:hover,
+    [data-eliminar-fondo]:focus-visible,
+    [data-eliminar-logo]:hover,
+    [data-eliminar-logo]:focus-visible {
+        border-color: #b52f25 !important;
+        background: #b52f25 !important;
+        color: #fff !important;
+        transform: scale(1.05);
+    }
     [data-fondo-option].is-selected,
     [data-logo-option].is-selected {
-        border-color: #b52f25;
-        background: #fff4f1;
-        box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+        border-color: #b52f25 !important;
+        background: #b52f25 !important;
+        color: #fff !important;
+        box-shadow: 0 8px 24px rgba(143, 36, 29, .18) !important;
+    }
+    [data-fondo-option].is-selected :is(span, div),
+    [data-logo-option].is-selected :is(span, div) {
+        color: #fff !important;
+    }
+    [data-fuente-option].is-selected {
+        border-color: #b52f25 !important;
+        background: #b52f25 !important;
+        color: #fff !important;
+        box-shadow: 0 8px 24px rgba(143,36,29,.18) !important;
+    }
+    [data-fuente-option]:not(.is-selected) {
+        transition: border-color .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease;
+    }
+    [data-fuente-option]:not(.is-selected):hover,
+    [data-fuente-option]:not(.is-selected):focus-visible {
+        border-color: #b52f25 !important;
+        background: rgba(181,47,37,.10) !important;
+    }
+    [data-notificacion-option].is-selected {
+        border-color: rgba(214, 107, 96, .28) !important;
+        background: transparent !important;
+        color: #111827 !important;
+    }
+    [data-notificacion-option]:not(.is-selected) {
+        background: transparent !important;
     }
 </style>
 <div class="mx-auto max-w-6xl space-y-6">
-    <div>
-        <p class="text-sm font-bold uppercase tracking-wider text-[#9f2f25]">Administración</p>
-        <h1 class="text-3xl font-black text-gray-900">Configuración</h1>
-    </div>
+    <header data-configuracion-cabecera class="p-4">
+        <div>
+            <h1 class="text-3xl font-black text-gray-900">Configuración</h1>
+        </div>
+
+        <nav data-configuracion-secciones class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Submódulos de configuración">
+            <a href="{{ route('configuracion.index', ['seccion' => 'ajustes-visuales']) }}"
+                class="{{ $seccion === 'ajustes-visuales' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'ajustes-visuales' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'ajustes-visuales' ? 'aria-current="page"' : '' }}>
+                Ajustes visuales
+            </a>
+            <a href="{{ route('configuracion.index', ['seccion' => 'notificaciones']) }}"
+                class="{{ $seccion === 'notificaciones' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'notificaciones' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'notificaciones' ? 'aria-current="page"' : '' }}>
+                Notificaciones
+            </a>
+        </nav>
+    </header>
 
     @if (session('success'))
         <div class="rounded-lg border-l-4 border-green-600 bg-green-50 p-4 text-sm font-semibold text-green-900" role="status">{{ session('success') }}</div>
     @endif
-
-    <nav class="grid gap-3 sm:grid-cols-2" aria-label="Submódulos de configuración">
-        <a href="{{ route('configuracion.index', ['seccion' => 'ajustes-visuales']) }}"
-            class="rounded-xl border px-5 py-4 font-bold {{ $seccion === 'ajustes-visuales' ? 'border-[#b52f25] bg-[#fff4f1] text-[#721d18]' : 'border-[#ead8d5] bg-white text-gray-700 hover:bg-[#fffaf9]' }}">
-            Ajustes visuales
-        </a>
-        <a href="{{ route('configuracion.index', ['seccion' => 'notificaciones']) }}"
-            class="rounded-xl border px-5 py-4 font-bold {{ $seccion === 'notificaciones' ? 'border-[#b52f25] bg-[#fff4f1] text-[#721d18]' : 'border-[#ead8d5] bg-white text-gray-700 hover:bg-[#fffaf9]' }}">
-            Notificaciones
-        </a>
-    </nav>
 
     @if ($seccion === 'ajustes-visuales')
         <section class="rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
@@ -36,25 +108,39 @@
             <form method="POST" action="{{ route('configuracion.fondo.actualizar') }}" class="mt-5">
                 @csrf
                 @method('PUT')
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     @foreach ($fondos as $fondo)
-                        <label data-fondo-option data-fondo-activo="{{ $fondoActivo === $fondo['id'] ? '1' : '0' }}" class="cursor-pointer rounded-xl border-2 p-2 transition {{ $fondoActivo === $fondo['id'] ? 'is-selected border-[#b52f25] bg-[#fff4f1]' : 'border-transparent bg-white hover:border-[#d9aaa3]' }}">
-                            <input type="radio" name="fondo" value="{{ $fondo['id'] }}" class="sr-only" @checked($fondoActivo === $fondo['id'])>
-                            <img src="{{ $fondo['url'] }}" alt="{{ $fondo['nombre'] }}" class="aspect-video w-full rounded-lg object-cover">
-                            <div class="mt-2 flex items-center justify-between gap-2 px-1">
-                                <span class="font-bold text-gray-900">{{ $fondo['nombre'] }}</span>
-                                <span data-fondo-badge class="rounded-full px-2 py-1 text-xs font-bold {{ $fondoActivo === $fondo['id'] ? 'bg-[#b52f25] text-white' : 'hidden' }}">{{ $fondoActivo === $fondo['id'] ? 'Activo' : '' }}</span>
-                            </div>
-                        </label>
+                        <div data-fondo-option data-fondo-activo="{{ $fondoActivo === $fondo['id'] ? '1' : '0' }}" class="relative rounded-xl border-2 p-2 transition {{ $fondoActivo === $fondo['id'] ? 'is-selected border-[#b52f25]' : 'border-[#ead8d5] hover:border-[#d9aaa3]' }}">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="fondo" value="{{ $fondo['id'] }}" class="sr-only" @checked($fondoActivo === $fondo['id'])>
+                                <div class="relative">
+                                    <img src="{{ $fondo['url'] }}" alt="{{ $fondo['nombre'] }}" class="aspect-video w-full rounded-lg object-cover">
+                                </div>
+                                <div class="mt-2 flex items-center justify-between gap-2 px-1">
+                                    <span class="font-bold text-gray-900">{{ $fondo['nombre'] }}</span>
+                                    <span data-fondo-badge class="rounded-full px-2 py-1 text-xs font-bold {{ $fondoActivo === $fondo['id'] ? 'bg-[#721d18] text-white' : 'hidden' }}">{{ $fondoActivo === $fondo['id'] ? 'Activo' : '' }}</span>
+                                </div>
+                            </label>
+                            <button type="button"
+                                data-eliminar-fondo="{{ $fondo['id'] }}"
+                                data-confirm-message="¿Eliminar este fondo del sistema? Esta acción no se puede deshacer."
+                                class="absolute flex items-center justify-center rounded-lg border border-[#b52f25] bg-white/90 text-[#b52f25] shadow-sm transition hover:bg-[#b52f25] hover:text-white"
+                                style="right:8px; top:8px; z-index:30; width:36px; height:36px; padding:0;"
+                                aria-label="Eliminar fondo {{ $fondo['nombre'] }}">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/>
+                                </svg>
+                            </button>
+                        </div>
                     @endforeach
                 </div>
                 <button type="submit" class="mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar fondo</button>
             </form>
-            <form method="POST" action="{{ route('configuracion.fondos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
+            <form id="subir-fondo-form" method="POST" action="{{ route('configuracion.fondos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
                 @csrf
                 <label for="fondo" class="block text-sm font-bold text-gray-800">Agregar fondo personalizado</label>
                 <input id="fondo" name="fondo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full rounded-lg border border-[#d9aaa3] bg-white p-3 text-sm">
-                <button type="submit" class="mt-3 rounded-lg border border-[#b52f25] px-5 py-2.5 font-bold text-[#8f241d]">Subir fondo</button>
+                <button id="subir-fondo-boton" type="submit" disabled class="mt-3 rounded-lg border border-[#b52f25] px-5 py-2.5 font-bold text-[#8f241d] disabled:cursor-not-allowed disabled:opacity-50">Subir fondo</button>
             </form>
         </section>
 
@@ -64,27 +150,39 @@
             <form method="POST" action="{{ route('configuracion.logo.actualizar') }}" class="mt-5">
                 @csrf
                 @method('PUT')
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($logos as $logo)
-                        <label data-logo-option data-logo-activo="{{ $logoActivo === $logo['id'] ? '1' : '0' }}" class="cursor-pointer rounded-xl border-2 p-4 transition {{ $logoActivo === $logo['id'] ? 'is-selected border-[#b52f25] bg-[#fff4f1]' : 'border-[#ead8d5] bg-white' }}">
-                            <input type="radio" name="logo" value="{{ $logo['id'] }}" class="sr-only" @checked($logoActivo === $logo['id'])>
-                            <div class="flex h-28 items-center justify-center rounded-lg bg-gray-50 p-3">
-                                <img src="{{ $logo['url'] }}" alt="{{ $logo['nombre'] }}" class="max-h-full max-w-full object-contain">
-                            </div>
-                            <div class="mt-3 flex items-center justify-center gap-2">
-                                <span class="text-center font-bold text-gray-900">{{ $logo['nombre'] }}</span>
-                                <span data-logo-badge class="rounded-full px-2 py-1 text-xs font-bold {{ $logoActivo === $logo['id'] ? 'bg-[#b52f25] text-white' : 'hidden' }}">{{ $logoActivo === $logo['id'] ? 'Activo' : '' }}</span>
-                            </div>
-                        </label>
+                        <div data-logo-option data-logo-activo="{{ $logoActivo === $logo['id'] ? '1' : '0' }}" class="relative rounded-xl border-2 p-4 transition {{ $logoActivo === $logo['id'] ? 'is-selected border-[#b52f25]' : 'border-[#ead8d5]' }}">
+                            <label class="block cursor-pointer">
+                                <input type="radio" name="logo" value="{{ $logo['id'] }}" class="sr-only" @checked($logoActivo === $logo['id'])>
+                                <div class="flex h-28 items-center justify-center rounded-lg bg-gray-50 p-3">
+                                    <img src="{{ $logo['url'] }}" alt="{{ $logo['nombre'] }}" class="max-h-full max-w-full object-contain">
+                                </div>
+                                <div class="mt-3 flex items-center justify-center gap-2">
+                                    <span class="text-center font-bold text-gray-900">{{ $logo['nombre'] }}</span>
+                                    <span data-logo-badge class="rounded-full px-2 py-1 text-xs font-bold {{ $logoActivo === $logo['id'] ? 'bg-[#721d18] text-white' : 'hidden' }}">{{ $logoActivo === $logo['id'] ? 'Activo' : '' }}</span>
+                                </div>
+                            </label>
+                            <button type="button"
+                                data-eliminar-logo="{{ $logo['id'] }}"
+                                data-confirm-message="¿Eliminar este logo del sistema? Esta acción no se puede deshacer."
+                                class="absolute flex items-center justify-center rounded-lg border border-[#b52f25] bg-white/90 text-[#b52f25] shadow-sm transition hover:bg-[#b52f25] hover:text-white"
+                                style="right:8px; top:8px; z-index:30; width:36px; height:36px; padding:0;"
+                                aria-label="Eliminar logo {{ $logo['nombre'] }}">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/>
+                                </svg>
+                            </button>
+                        </div>
                     @endforeach
                 </div>
                 <button type="submit" class="mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar logo</button>
             </form>
-            <form method="POST" action="{{ route('configuracion.logos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
+            <form id="subir-logo-form" method="POST" action="{{ route('configuracion.logos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
                 @csrf
                 <label for="logo" class="block text-sm font-bold text-gray-800">Agregar logo personalizado</label>
                 <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full rounded-lg border border-[#d9aaa3] bg-white p-3 text-sm">
-                <button type="submit" class="mt-3 rounded-lg border border-[#b52f25] px-5 py-2.5 font-bold text-[#8f241d]">Subir y activar logo</button>
+                <button id="subir-logo-boton" type="submit" disabled class="mt-3 rounded-lg border border-[#b52f25] px-5 py-2.5 font-bold text-[#8f241d] disabled:cursor-not-allowed disabled:opacity-50">Subir y activar logo</button>
             </form>
         </section>
 
@@ -96,7 +194,7 @@
                 @method('PUT')
                 <div class="grid gap-3 sm:grid-cols-3">
                     @foreach (['pequena' => 'Pequeña', 'mediana' => 'Mediana', 'grande' => 'Grande'] as $valor => $nombre)
-                        <label class="cursor-pointer rounded-xl border p-4 text-center font-bold {{ $tamanoFuente === $valor ? 'border-[#b52f25] bg-[#fff4f1] text-[#721d18]' : 'border-[#ead8d5] bg-white text-gray-700' }}">
+                        <label data-fuente-option class="cursor-pointer rounded-xl border p-4 text-center font-bold {{ $tamanoFuente === $valor ? 'is-selected border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700' }}">
                             <input type="radio" name="tamano_fuente" value="{{ $valor }}" class="mr-2" @checked($tamanoFuente === $valor)>
                             {{ $nombre }}
                         </label>
@@ -113,7 +211,7 @@
                 @csrf
                 @method('PUT')
                 @foreach ($notificaciones as $tipo => $configuracion)
-                    <label class="flex items-center justify-between gap-4 rounded-xl border border-[#ead8d5] bg-white p-4">
+                    <label data-notificacion-option class="flex items-center justify-between gap-4 rounded-xl border border-[#ead8d5] p-4 {{ $configuracion['activo'] ? '' : '' }}">
                         <span class="font-bold text-gray-900">{{ $configuracion['nombre'] }}</span>
                         <input type="checkbox" name="notificaciones[]" value="{{ $tipo }}" @checked($configuracion['activo']) class="h-5 w-10 accent-[#b52f25]">
                     </label>
@@ -125,6 +223,91 @@
 </div>
 
 <script>
+    const subirFondoInput = document.getElementById('fondo');
+    const subirFondoBoton = document.getElementById('subir-fondo-boton');
+    if (subirFondoInput && subirFondoBoton) {
+        const actualizarBotonFondo = () => {
+            subirFondoBoton.disabled = subirFondoInput.files.length === 0;
+        };
+        subirFondoInput.addEventListener('change', actualizarBotonFondo);
+        actualizarBotonFondo();
+    }
+
+    const subirLogoInput = document.getElementById('logo');
+    const subirLogoBoton = document.getElementById('subir-logo-boton');
+    if (subirLogoInput && subirLogoBoton) {
+        const actualizarBotonLogo = () => {
+            subirLogoBoton.disabled = subirLogoInput.files.length === 0;
+        };
+        subirLogoInput.addEventListener('change', actualizarBotonLogo);
+        actualizarBotonLogo();
+    }
+
+    document.querySelectorAll('[data-fuente-option]').forEach((option) => {
+        const radio = option.querySelector('input[type="radio"]');
+        radio.addEventListener('change', () => {
+            document.querySelectorAll('[data-fuente-option]').forEach((other) => {
+                other.classList.remove('is-selected');
+                other.classList.remove('text-white');
+                other.style.backgroundColor = '';
+                other.style.borderColor = '';
+                other.style.color = '';
+            });
+            option.classList.add('is-selected', 'text-white');
+        });
+    });
+
+    document.querySelectorAll('[data-notificacion-option]').forEach((option) => {
+        const checkbox = option.querySelector('input[type="checkbox"]');
+        const actualizar = () => {
+            option.classList.toggle('is-selected', checkbox.checked);
+            option.classList.remove('text-white');
+        };
+        checkbox.addEventListener('change', actualizar);
+        actualizar();
+    });
+
+    const confirmarEliminacion = async (mensaje) => {
+        if (!window.resmapConfirm) return window.confirm(mensaje);
+        return window.resmapConfirm(mensaje, {
+            title: 'Eliminar elemento',
+            confirmText: 'Sí, eliminar',
+        });
+    };
+
+    document.querySelectorAll('[data-eliminar-fondo]').forEach((button) => {
+        button.addEventListener('click', async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!await confirmarEliminacion(button.dataset.confirmMessage)) return;
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = @json(route('configuracion.fondos.eliminar', ['id' => '__ID__']));
+            form.action = form.action.replace('__ID__', encodeURIComponent(button.dataset.eliminarFondo));
+            form.innerHTML = '@csrf<div></div>';
+            form.querySelector('div').insertAdjacentHTML('beforebegin', '@method("DELETE")');
+            document.body.appendChild(form);
+            form.submit();
+        });
+    });
+
+    document.querySelectorAll('[data-eliminar-logo]').forEach((button) => {
+        button.addEventListener('click', async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!await confirmarEliminacion(button.dataset.confirmMessage)) return;
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = @json(route('configuracion.logos.eliminar', ['id' => '__ID__']));
+            form.action = form.action.replace('__ID__', encodeURIComponent(button.dataset.eliminarLogo));
+            form.innerHTML = '@csrf @method("DELETE")';
+            document.body.appendChild(form);
+            form.submit();
+        });
+    });
+
     document.querySelectorAll('[data-fondo-option]').forEach((option) => {
         const radio = option.querySelector('input[type="radio"]');
         const badge = option.querySelector('[data-fondo-badge]');

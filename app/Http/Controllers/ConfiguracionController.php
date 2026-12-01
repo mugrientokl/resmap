@@ -157,23 +157,86 @@ class ConfiguracionController extends Controller
 
     public function eliminarFondo(string $id): RedirectResponse
     {
-        abort_unless(preg_match('/^[a-f0-9-]{36}$/i', $id), 404);
+        if (str_starts_with($id, 'personalizado:')) {
+            $uuid = substr($id, strlen('personalizado:'));
+        } elseif (preg_match('/^[a-f0-9-]{36}$/i', $id)) {
+            $uuid = $id;
+        } else {
+            $uuid = null;
+        }
 
-        $clave = 'fondo_personalizado:'.$id;
-        $ruta = DB::table('configuraciones')->where('clave', $clave)->value('valor');
-        abort_if(! is_string($ruta), 404);
+        if ($uuid !== null) {
+            abort_unless(preg_match('/^[a-f0-9-]{36}$/i', $uuid), 404);
 
-        if (DB::table('configuraciones')->where('clave', 'fondo_sistema')->value('valor') === 'personalizado:'.$id) {
+            $clave = 'fondo_personalizado:'.$uuid;
+            $ruta = DB::table('configuraciones')->where('clave', $clave)->value('valor');
+            abort_if(! is_string($ruta), 404);
+
+            $valorSeleccionado = 'personalizado:'.$uuid;
+            DB::table('configuraciones')->where('clave', 'fondo_sistema')->where('valor', $valorSeleccionado)->delete();
+            DB::table('configuraciones')->where('clave', $clave)->delete();
+            Storage::disk('public')->delete($ruta);
+        } else {
+            abort_unless(in_array($id, ['fondo-1', 'fondo-2', 'fondo-3', 'fondo-4'], true), 404);
+            DB::table('configuraciones')->updateOrInsert(
+                ['clave' => 'fondo_oculto:'.$id],
+                ['valor' => '1'],
+            );
+            DB::table('configuraciones')->where('clave', 'fondo_sistema')->where('valor', $id)->delete();
+        }
+
+        $activo = DB::table('configuraciones')->where('clave', 'fondo_sistema')->value('valor');
+        if (! is_string($activo) || ! collect($this->fondos())->contains('id', $activo)) {
+            $visible = collect($this->fondos())->first();
             DB::table('configuraciones')->updateOrInsert(
                 ['clave' => 'fondo_sistema'],
-                ['valor' => 'fondo-1'],
+                ['valor' => $visible['id'] ?? 'fondo-1'],
             );
         }
 
-        DB::table('configuraciones')->where('clave', $clave)->delete();
-        Storage::disk('public')->delete($ruta);
-
         return back()->with('success', 'El fondo personalizado fue eliminado.');
+    }
+
+    public function eliminarLogo(string $id): RedirectResponse
+    {
+        if (str_starts_with($id, 'personalizado:')) {
+            $uuid = substr($id, strlen('personalizado:'));
+        } elseif (preg_match('/^[a-f0-9-]{36}$/i', $id)) {
+            $uuid = $id;
+        } else {
+            $uuid = null;
+        }
+
+        if ($uuid !== null) {
+            abort_unless(preg_match('/^[a-f0-9-]{36}$/i', $uuid), 404);
+
+            $clave = 'logo_personalizado:'.$uuid;
+            $ruta = DB::table('configuraciones')->where('clave', $clave)->value('valor');
+            abort_if(! is_string($ruta), 404);
+
+            $valorSeleccionado = 'personalizado:'.$uuid;
+            DB::table('configuraciones')->where('clave', 'logo_sistema')->where('valor', $valorSeleccionado)->delete();
+            DB::table('configuraciones')->where('clave', $clave)->delete();
+            Storage::disk('public')->delete($ruta);
+        } else {
+            abort_unless(in_array($id, ['logo-renovado', 'logo-sin-fondo', 'logo-resmap-2', 'logo-repuestos-electricos'], true), 404);
+            DB::table('configuraciones')->updateOrInsert(
+                ['clave' => 'logo_oculto:'.$id],
+                ['valor' => '1'],
+            );
+            DB::table('configuraciones')->where('clave', 'logo_sistema')->where('valor', $id)->delete();
+        }
+
+        $activo = DB::table('configuraciones')->where('clave', 'logo_sistema')->value('valor');
+        if (! is_string($activo) || ! collect($this->logos())->contains('id', $activo)) {
+            $visible = collect($this->logos())->first();
+            DB::table('configuraciones')->updateOrInsert(
+                ['clave' => 'logo_sistema'],
+                ['valor' => $visible['id'] ?? 'logo-renovado'],
+            );
+        }
+
+        return back()->with('success', 'El logo personalizado fue eliminado.');
     }
 
     private function fondos(): array
@@ -184,6 +247,8 @@ class ConfiguracionController extends Controller
             ['id' => 'fondo-3', 'nombre' => 'Fondo 3', 'url' => asset('images/fondo-3.webp')],
             ['id' => 'fondo-4', 'nombre' => 'Fondo 4', 'url' => asset('images/fondo-4.webp')],
         ];
+        $fondos = array_values(array_filter($fondos, fn (array $fondo): bool => DB::table('configuraciones')->where('clave', 'fondo_oculto:'.$fondo['id'])->value('valor') !== '1'
+        ));
 
         $personalizados = DB::table('configuraciones')
             ->where('clave', 'like', 'fondo_personalizado:%')
@@ -196,7 +261,7 @@ class ConfiguracionController extends Controller
             $fondos[] = [
                 'id' => 'personalizado:'.$id,
                 'nombre' => 'Fondo personalizado '.$numero,
-                'url' => Storage::disk('public')->url($personalizado->valor),
+                'url' => url('/storage/'.$personalizado->valor),
             ];
             $numero++;
         }
@@ -221,6 +286,8 @@ class ConfiguracionController extends Controller
             ['id' => 'logo-resmap-2', 'nombre' => 'RESMAP Logo 2', 'url' => asset('images/resmap-logo-2.png')],
             ['id' => 'logo-repuestos-electricos', 'nombre' => 'RESMAP Repuestos Eléctricos', 'url' => asset('images/resmap-repuestos-electricos.png')],
         ];
+        $logos = array_values(array_filter($logos, fn (array $logo): bool => DB::table('configuraciones')->where('clave', 'logo_oculto:'.$logo['id'])->value('valor') !== '1'
+        ));
 
         $personalizados = DB::table('configuraciones')
             ->where('clave', 'like', 'logo_personalizado:%')
@@ -232,7 +299,7 @@ class ConfiguracionController extends Controller
             $logos[] = [
                 'id' => 'personalizado:'.$id,
                 'nombre' => 'Logo personalizado',
-                'url' => Storage::disk('public')->url($personalizado->valor),
+                'url' => url('/storage/'.$personalizado->valor),
             ];
         }
 

@@ -8,6 +8,7 @@ use App\Models\InventarioMovimiento;
 use App\Models\Producto;
 use App\Models\ReservaInventario;
 use App\Services\RegistroActividad;
+use App\Support\ConfiguracionSistema;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -18,6 +19,15 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Color;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ProductoController extends Controller
 {
@@ -56,53 +66,121 @@ class ProductoController extends Controller
         app(RegistroActividad::class)->evento('exportacion', 'exportado', 'Exportó el inventario (Excel)', 'Producto', nuevos: ['cantidad' => $productos->count()]);
 
         return response()->streamDownload(function () use ($productos, $filtros, $fechaGeneracion): void {
-            $handle = fopen('php://output', 'w');
+            $spreadsheet = new Spreadsheet;
+            $hoja = $spreadsheet->getActiveSheet();
+            $hoja->setTitle('Inventario');
 
-            fwrite($handle, "\xEF\xBB\xBF");
+            $spreadsheet->getProperties()
+                ->setCreator('RESMAP')
+                ->setTitle('Inventario RESMAP')
+                ->setSubject('Reporte de inventario')
+                ->setDescription('Inventario generado desde RESMAP.');
 
-            fputcsv($handle, ['REPORTE DE INVENTARIO'], ';');
-            fputcsv($handle, ['Fecha de generación', $fechaGeneracion->format('d/m/Y H:i')], ';');
+            $hoja->mergeCells('D1:H1');
+            $hoja->setCellValue('D1', 'Inventario RESMAP');
+            $hoja->getStyle('D1')->getFont()->setBold(true)->setSize(20)->getColor()->setARGB('FF8F241D');
+            $hoja->getStyle('D1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
+            $hoja->mergeCells('D2:H2');
+            $hoja->setCellValue('D2', 'Fecha de generación: '.$fechaGeneracion->format('d/m/Y H:i'));
+            $hoja->getStyle('D2')->getFont()->setColor(new Color('FF65504C'));
+            $hoja->getStyle('D2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+            $rutaLogo = ConfiguracionSistema::logoRutaFisica();
+            if ($rutaLogo !== null && is_file($rutaLogo)) {
+                $tipoLogo = mime_content_type($rutaLogo) ?: '';
+                if (in_array($tipoLogo, ['image/png', 'image/jpeg'], true)) {
+                    $imagen = new Drawing;
+                    $imagen->setName('Logo RESMAP');
+                    $imagen->setDescription('Logo RESMAP');
+                    $imagen->setPath($rutaLogo);
+                    $imagen->setHeight(48);
+                    $imagen->setCoordinates('A1');
+                    $imagen->setWorksheet($hoja);
+                }
+            }
+
+            $fila = 4;
             foreach ($filtros as $nombre => $valor) {
-                fputcsv($handle, [$nombre, $valor], ';');
+                $hoja->setCellValue('A'.$fila, $nombre);
+                $hoja->setCellValue('B'.$fila, $valor);
+                $hoja->getStyle('A'.$fila)->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
+                $hoja->getStyle('A'.$fila)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
+                $hoja->getStyle('A'.$fila.':B'.$fila)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+                $fila++;
+            }
+            $hoja->setCellValue('A'.$fila, 'Total de productos');
+            $hoja->setCellValue('B'.$fila, $productos->count());
+            $hoja->getStyle('A'.$fila)->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
+            $hoja->getStyle('A'.$fila)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
+            $hoja->getStyle('A'.$fila.':B'.$fila)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+
+            $filaTituloTabla = 9;
+            $filaEncabezados = 10;
+            $hoja->mergeCells('A'.$filaTituloTabla.':H'.$filaTituloTabla);
+            $hoja->setCellValue('A'.$filaTituloTabla, 'Productos del inventario');
+            $hoja->getStyle('A'.$filaTituloTabla)->getFont()->setBold(true)->setSize(13)->getColor()->setARGB('FF8F241D');
+
+            $columnas = ['Código', 'Nombre', 'Categoría', 'Unidad', 'Estado catálogo', 'Precio', 'Stock actual', 'Stock crítico'];
+            foreach ($columnas as $indice => $columna) {
+                $hoja->setCellValue([$indice + 1, $filaEncabezados], $columna);
             }
 
-            fputcsv($handle, ['Total de productos', $productos->count()], ';');
-            fputcsv($handle, [], ';');
+            $hoja->getStyle('A'.$filaEncabezados.':H'.$filaEncabezados)
+                ->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
+            $hoja->getStyle('A'.$filaEncabezados.':H'.$filaEncabezados)
+                ->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFB52F25');
+            $hoja->getStyle('A'.$filaEncabezados.':H'.$filaEncabezados)
+                ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
 
-            fputcsv($handle, [
-                'Código de barra',
-                'Código origen',
-                'Nombre',
-                'Categoría',
-                'Precio',
-                'Stock actual',
-                'Stock crítico',
-                'Estado del stock',
-                'Ubicación',
-                'Unidad',
-                'Estado catálogo',
-            ], ';');
-
+            $filaDatos = $filaEncabezados + 1;
             foreach ($productos as $producto) {
-                fputcsv($handle, [
-                    $producto->codigo_barra,
-                    $producto->codigo_origen,
-                    $producto->nombre,
-                    $producto->categoria?->nombre_categoria,
-                    $producto->precioVigente(),
-                    $producto->stock,
-                    $producto->stock_critico,
-                    $this->estadoStock($producto),
-                    $producto->ubicacion,
-                    $producto->unidad,
-                    $producto->activo ? 'Activo' : 'Inactivo',
-                ], ';');
+                $codigo = $producto->codigo_origen ?: $producto->codigo_barra;
+                $hoja->setCellValue('A'.$filaDatos, $this->neutralizarFormula($codigo));
+                $hoja->setCellValue('B'.$filaDatos, $this->neutralizarFormula($producto->nombre));
+                $hoja->setCellValue('C'.$filaDatos, $producto->categoria?->nombre_categoria ?? 'Sin categoría');
+                $hoja->setCellValue('D'.$filaDatos, ucfirst((string) $producto->unidad));
+                $hoja->setCellValue('E'.$filaDatos, $producto->activo ? 'Activo' : 'Inactivo');
+                $hoja->setCellValue('F'.$filaDatos, (float) $producto->precio);
+                $hoja->setCellValue('G'.$filaDatos, (int) $producto->stock);
+                $hoja->setCellValue('H'.$filaDatos, (int) $producto->stock_critico);
+                $hoja->getStyle('F'.$filaDatos)->getNumberFormat()->setFormatCode('$ #,##0');
+                $hoja->getStyle('F'.$filaDatos.':H'.$filaDatos)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $filaDatos++;
             }
 
-            fclose($handle);
-        }, 'inventario-'.now()->format('Y-m-d').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            $ultimaFila = max($filaEncabezados, $filaDatos - 1);
+            $hoja->getStyle('A'.$filaEncabezados.':H'.$ultimaFila)
+                ->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+            $hoja->setAutoFilter('A'.$filaEncabezados.':H'.$ultimaFila);
+            $hoja->freezePane('A11');
+
+            $tabla = new Table('A'.$filaEncabezados.':H'.$ultimaFila, 'InventarioRESMAP');
+            $tabla->setShowHeaderRow(true);
+            $tabla->setAllowFilter(true);
+            $tabla->getStyle()->setTheme(TableStyle::TABLE_STYLE_LIGHT1);
+            $hoja->addTable($tabla);
+
+            foreach ([
+                'A' => 16,
+                'B' => 42,
+                'C' => 18,
+                'D' => 12,
+                'E' => 18,
+                'F' => 14,
+                'G' => 14,
+                'H' => 14,
+            ] as $columna => $ancho) {
+                $hoja->getColumnDimension($columna)->setWidth($ancho);
+            }
+            $hoja->getRowDimension($filaEncabezados)->setRowHeight(26);
+            $hoja->getSheetView()->setZoomScale(90);
+
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, 'inventario-'.now()->format('Y-m-d').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -112,6 +190,7 @@ class ProductoController extends Controller
             'id_producto',
             'id_categoria',
             'codigo_barra',
+            'codigo_origen',
             'nombre',
             'unidad',
             'activo',
@@ -121,13 +200,15 @@ class ProductoController extends Controller
         ]);
         $filtros = $this->filtrosInventario($request);
         $fechaGeneracion = now();
+        $logoDataUri = $this->logoDataUri();
 
         app(RegistroActividad::class)->evento('exportacion', 'exportado', 'Exportó el inventario (PDF)', 'Producto', nuevos: ['cantidad' => $productos->count()]);
 
         return Pdf::loadView('productos.export-pdf', compact(
             'productos',
             'filtros',
-            'fechaGeneracion'
+            'fechaGeneracion',
+            'logoDataUri'
         ))
             ->setPaper('a4', 'landscape')
             ->download('inventario-'.now()->format('Y-m-d').'.pdf');
@@ -203,6 +284,228 @@ class ProductoController extends Controller
         return 'Disponible';
     }
 
+    private function logoDataUri(): ?string
+    {
+        $rutaLogo = ConfiguracionSistema::logoRutaFisica();
+        if ($rutaLogo === null || ! is_file($rutaLogo)) {
+            return null;
+        }
+
+        $contenido = file_get_contents($rutaLogo);
+        if ($contenido === false) {
+            return null;
+        }
+
+        $tipo = mime_content_type($rutaLogo) ?: 'image/png';
+
+        return 'data:'.$tipo.';base64,'.base64_encode($contenido);
+    }
+
+    private function neutralizarFormula(mixed $valor): mixed
+    {
+        return is_string($valor) && preg_match('/^[=+\-@\t\r]/', $valor) ? "'".$valor : $valor;
+    }
+
+    private function generarExcelInventario($productos, array $filtros, Carbon $fechaGeneracion): string
+    {
+        $rutaArchivo = tempnam(sys_get_temp_dir(), 'resmap-inventario-');
+        if ($rutaArchivo === false) {
+            throw new RuntimeException('No se pudo crear el archivo Excel temporal.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($rutaArchivo, ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('No se pudo inicializar el archivo Excel.');
+        }
+
+        $columnas = ['Código', 'Nombre', 'Categoría', 'Unidad', 'Estado catálogo', 'Precio', 'Stock actual', 'Stock crítico'];
+        $headerRow = 10;
+        $lastRow = $headerRow + max(1, $productos->count());
+        $logo = $this->logoExcel();
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+'.($logo !== null ? '<Default Extension="'.$this->xmlExtension($logo['mime']).'" ContentType="'.$logo['mime'].'"/>' : '').'
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>
+'.($logo !== null ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '').'
+</Types>');
+
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>');
+
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<bookViews><workbookView/></bookViews>
+<sheets><sheet name="Inventario" sheetId="1" r:id="rId1"/></sheets>
+</workbook>');
+
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>');
+
+        $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="3">
+<font><sz val="11"/><color rgb="FF241817"/><name val="Calibri"/></font>
+<font><b/><sz val="20"/><color rgb="FF8F241D"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+</fonts>
+<fills count="4">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF7E8E6"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFB52F25"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left style="thin"><color rgb="FFD9AAA3"/></left><right style="thin"><color rgb="FFD9AAA3"/></right><top style="thin"><color rgb="FFD9AAA3"/></top><bottom style="thin"><color rgb="FFD9AAA3"/></bottom><diagonal/></border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="7">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="right"/></xf>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>');
+
+        $filas = [];
+        $filas[] = '<row r="1" ht="24" customHeight="1"><c r="D1" s="1" t="inlineStr"><is><t>Inventario RESMAP</t></is></c></row>';
+        $filas[] = '<row r="2" ht="18" customHeight="1"><c r="D2" s="2" t="inlineStr"><is><t>Fecha de generación: '.$this->xml($fechaGeneracion->format('d/m/Y H:i')).'</t></is></c></row>';
+        $filas[] = '<row r="3"></row>';
+
+        $fila = 4;
+        foreach ($filtros as $nombre => $valor) {
+            $filas[] = '<row r="'.$fila.'">'
+                .'<c r="A'.$fila.'" s="3" t="inlineStr"><is><t>'.$this->xml($nombre).'</t></is></c>'
+                .'<c r="B'.$fila.'" s="0" t="inlineStr"><is><t>'.$this->xml((string) $valor).'</t></is></c>'
+                .'</row>';
+            $fila++;
+        }
+        $filas[] = '<row r="'.$fila.'">'
+            .'<c r="A'.$fila.'" s="3" t="inlineStr"><is><t>Total de productos</t></is></c>'
+            .'<c r="B'.$fila.'" s="6"><v>'.$productos->count().'</v></c>'
+            .'</row>';
+
+        $filas[] = '<row r="'.($headerRow - 1).'"><c r="A'.($headerRow - 1).'" s="1" t="inlineStr"><is><t>Productos del inventario</t></is></c></row>';
+        $header = '<row r="'.$headerRow.'" ht="26" customHeight="1">';
+        foreach ($columnas as $indice => $columna) {
+            $letra = chr(ord('A') + $indice);
+            $header .= '<c r="'.$letra.$headerRow.'" s="4" t="inlineStr"><is><t>'.$this->xml($columna).'</t></is></c>';
+        }
+        $header .= '</row>';
+        $filas[] = $header;
+
+        $fila = $headerRow + 1;
+        foreach ($productos as $producto) {
+            $codigo = $producto->codigo_origen ?: $producto->codigo_barra;
+            $filas[] = '<row r="'.$fila.'" ht="20" customHeight="1">'
+                .'<c r="A'.$fila.'" s="5" t="inlineStr"><is><t>'.$this->xml((string) $this->neutralizarFormula($codigo)).'</t></is></c>'
+                .'<c r="B'.$fila.'" s="5" t="inlineStr"><is><t>'.$this->xml((string) $this->neutralizarFormula($producto->nombre)).'</t></is></c>'
+                .'<c r="C'.$fila.'" s="5" t="inlineStr"><is><t>'.$this->xml((string) ($producto->categoria?->nombre_categoria ?? 'Sin categoría')).'</t></is></c>'
+                .'<c r="D'.$fila.'" s="5" t="inlineStr"><is><t>'.$this->xml(ucfirst((string) $producto->unidad)).'</t></is></c>'
+                .'<c r="E'.$fila.'" s="5" t="inlineStr"><is><t>'.$this->xml($producto->activo ? 'Activo' : 'Inactivo').'</t></is></c>'
+                .'<c r="F'.$fila.'" s="6"><v>'.number_format((float) $producto->precio, 2, '.', '').'</v></c>'
+                .'<c r="G'.$fila.'" s="6"><v>'.$producto->stock.'</v></c>'
+                .'<c r="H'.$fila.'" s="6"><v>'.$producto->stock_critico.'</v></c>'
+                .'</row>';
+            $fila++;
+        }
+
+        $drawing = $logo !== null
+            ? '<drawing r:id="rId1"/>'
+            : '';
+        $sheetRels = $logo !== null
+            ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>'
+            : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>';
+
+        $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<dimension ref="A1:H'.$lastRow.'"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="10" topLeftCell="A11" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="42" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="8" width="14" customWidth="1"/></cols>
+<sheetData>'.implode('', $filas).'</sheetData>
+<mergeCells count="1"><mergeCell ref="D1:H2"/></mergeCells>
+<tableParts count="1"><tablePart r:id="rId2"/></tableParts>
+'.$drawing.'
+</worksheet>';
+
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+        $zip->addFromString('xl/worksheets/_rels/sheet1.xml.rels', $sheetRels);
+
+        $zip->addFromString('xl/tables/table1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="InventarioRESMAP" displayName="InventarioRESMAP" ref="A'.$headerRow.':H'.$lastRow.'" totalsRowShown="0">
+<autoFilter ref="A'.$headerRow.':H'.$lastRow.'"/>
+<tableColumns count="8">'
+            .collect($columnas)->values()->map(function (string $columna, int $indice): string {
+                $id = $indice + 1;
+
+                return '<tableColumn id="'.$id.'" name="'.$this->xml($columna).'"/>';
+            })->implode('')
+            .'</tableColumns>
+<tableStyleInfo name="TableStyleLight1" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/>
+</table>');
+
+        if ($logo !== null) {
+            $zip->addFromString('xl/media/logo.'.$this->xmlExtension($logo['mime']), $logo['contenido']);
+            $zip->addFromString('xl/drawings/drawing1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="1800000" cy="900000"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="Logo RESMAP"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="900000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>
+</xdr:wsDr>');
+            $zip->addFromString('xl/drawings/_rels/drawing1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.'.$this->xmlExtension($logo['mime']).'"/>
+</Relationships>');
+        }
+
+        $zip->close();
+
+        return $rutaArchivo;
+    }
+
+    private function logoExcel(): ?array
+    {
+        $ruta = ConfiguracionSistema::logoRutaFisica();
+        if ($ruta === null || ! is_file($ruta)) {
+            return null;
+        }
+
+        $contenido = file_get_contents($ruta);
+        if ($contenido === false) {
+            return null;
+        }
+
+        $mime = mime_content_type($ruta) ?: 'image/png';
+        if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
+            return null;
+        }
+
+        return ['contenido' => $contenido, 'mime' => $mime];
+    }
+
+    private function xmlExtension(string $mime): string
+    {
+        return $mime === 'image/jpeg' ? 'jpeg' : 'png';
+    }
+
+    private function xml(string $valor): string
+    {
+        return htmlspecialchars($valor, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
     public function buscarParaPos(Request $request)
     {
         $datos = $request->validate(['buscar' => ['required', 'string', 'max:100']]);
@@ -257,6 +560,7 @@ class ProductoController extends Controller
         return response()->json([
             'id_producto' => $producto->id_producto,
             'nombre' => $producto->nombre,
+            'codigo' => $producto->codigo_origen ?: $producto->codigo_barra,
             'precio' => $producto->precioVigente(),
             'stock' => $producto->stock_disponible,
         ]);
@@ -599,7 +903,7 @@ class ProductoController extends Controller
                     ->sum('cantidad');
 
                 if ($stockNuevo < $stockReservado) {
-                    throw new \RuntimeException('El stock no puede quedar por debajo de las reservas de cotizaciones vigentes.');
+                    throw new RuntimeException('El stock no puede quedar por debajo de las reservas de cotizaciones vigentes.');
                 }
 
                 $productoDesactivado = $producto->activo && ! (bool) $datos['activo'];
@@ -635,7 +939,7 @@ class ProductoController extends Controller
                 return redirect()->back()->withInput()->withErrors(['nombre' => 'Ya existe un repuesto con ese nombre.']);
             }
             throw $exception;
-        } catch (\RuntimeException $exception) {
+        } catch (RuntimeException $exception) {
             if ($imagenNueva !== null) {
                 Storage::disk('public')->delete($imagenNueva);
             }

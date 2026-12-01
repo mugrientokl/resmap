@@ -3,14 +3,15 @@
 @section('title', 'Mi perfil')
 
 @section('content')
-<div class="mx-auto max-w-4xl">
+<div class="mx-auto max-w-[72rem] rounded-2xl border border-[#e8c8c3] bg-white p-5 shadow-sm sm:p-8">
     <header class="border-b border-[#e8c8c3] pb-5">
         <p class="text-xs font-bold uppercase tracking-[.2em] text-[#9f2f25]">Cuenta RESMAP</p>
         <h1 class="mt-2 text-3xl font-black text-[#241817]">Mi perfil</h1>
         <p class="mt-2 text-gray-600">{{ auth()->user()->name }} · {{ auth()->user()->rol }}</p>
     </header>
 
-    <section class="mt-7 rounded-xl border border-[#e8c8c3] bg-white p-5 shadow-sm sm:p-7" aria-labelledby="name-settings-title">
+    <div class="mt-7 grid gap-6 lg:grid-cols-2">
+    <section class="min-w-0 rounded-xl border border-[#e8c8c3] p-5 sm:p-7" aria-labelledby="name-settings-title">
         <h2 id="name-settings-title" class="text-xl font-black">Cambiar nombre de usuario</h2>
         <form method="POST" action="{{ route('perfil.nombre.update') }}" class="mt-5 space-y-4">
             @csrf
@@ -34,7 +35,7 @@
         </form>
     </section>
 
-    <section class="mt-7 rounded-xl border border-[#e8c8c3] bg-white p-5 shadow-sm sm:p-7" aria-labelledby="password-settings-title">
+    <section class="min-w-0 rounded-xl border border-[#e8c8c3] p-5 sm:p-7" aria-labelledby="password-settings-title">
         <h2 id="password-settings-title" class="text-xl font-black">Cambiar contraseña</h2>
         <form method="POST" action="{{ route('perfil.contrasena.update') }}" class="mt-5 space-y-4">
             @csrf
@@ -57,6 +58,6 @@
             <button type="submit" class="bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Cambiar contraseña</button>
         </form>
     </section>
-
+    </div>
 </div>
 @endsection

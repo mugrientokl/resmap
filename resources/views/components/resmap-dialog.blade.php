@@ -321,6 +321,7 @@
         }).then(confirmed => {
             if (confirmed) {
                 form.dispatchEvent(new CustomEvent('resmap:confirmed'));
+                window.resmapLoading?.iniciarFormulario(form, event.submitter);
                 HTMLFormElement.prototype.submit.call(form);
             } else {
                 form.dispatchEvent(new CustomEvent('resmap:confirmation-cancelled'));

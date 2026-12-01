@@ -25,9 +25,21 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class VentaController extends Controller
 {
+    public function index(): View
+    {
+        $productosDisponibles = Producto::query()
+            ->where('activo', true)
+            ->select(['id_producto', 'nombre', 'codigo_origen', 'codigo_barra', 'precio', 'stock'])
+            ->orderBy('nombre')
+            ->get();
+
+        return view('pos.index', compact('productosDisponibles'));
+    }
+
     public function store(Request $request): JsonResponse
     {
         $request->merge(['rut' => Rut::normalizar((string) $request->input('rut'))]);

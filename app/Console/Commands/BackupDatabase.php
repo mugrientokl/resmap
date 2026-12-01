@@ -15,7 +15,7 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 use ZipArchive;
 
-#[Signature('app:backup-database {--baseline : Conserva este backup fuera de la rotación diaria}')]
+#[Signature('app:backup-database {--baseline : Conserva este backup fuera de la rotación diaria} {--manual : Marca este backup como creado manualmente}')]
 #[Description('Crea y verifica un backup completo de la base de datos y archivos subidos')]
 class BackupDatabase extends Command
 {
@@ -36,7 +36,10 @@ class BackupDatabase extends Command
             $this->createDatabaseSnapshot($driver, $databasePath);
 
             $timestamp = now()->format('Y-m-d_H-i-s-u');
-            $filename = 'database-'.($this->option('baseline') ? 'baseline-' : '').$timestamp.'.zip';
+            $filename = 'database-'
+                .($this->option('baseline') ? 'baseline-' : '')
+                .($this->option('manual') ? 'manual-' : '')
+                .$timestamp.'.zip';
             $archivePath = $workDirectory.DIRECTORY_SEPARATOR.$filename;
             $manifest = [
                 'format_version' => 1,

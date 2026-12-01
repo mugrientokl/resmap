@@ -5,39 +5,45 @@
     <meta charset="utf-8">
     <title>Reporte de ventas RESMAP</title>
     <style>
-        @page { margin: 25px 30px; }
+        @page { margin: 24px 28px; }
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 10px;
+            font-size: 8.5px;
             color: #241817;
         }
         h1, h2 { color: #8f241d; }
-        h1 { margin-bottom: 5px; }
-        h2 { font-size: 13px; margin-bottom: 7px; }
+        h1 { margin: 0 0 4px; font-size: 20px; }
+        h2 { font-size: 13px; margin: 12px 0 7px; }
         p { margin: 5px 0; }
         table {
             width: 100%;
             border-collapse: collapse;
         }
-        th {
-            background: #f7e8e6;
-            color: #8f241d;
-        }
-        th, td {
-            border: 1px solid #d9aaa3;
-            padding: 6px;
-            text-align: left;
-        }
-        .filtros { margin: 12px 0 18px; }
+        .header { border-bottom: 3px solid #b52f25; margin-bottom: 14px; padding-bottom: 10px; }
+        .header td { border: 0; }
+        .logo { height: 58px; width: auto; }
+        .header-right { text-align: right; }
+        .muted { color: #65504c; }
+        .filtros { margin: 8px 0 14px; }
+        .filtros td,
+        .datos th,
+        .datos td { border: 1px solid #d9aaa3; padding: 5px; }
         .filtros td:first-child {
-            width: 35%;
+            width: 28%;
             font-weight: bold;
-            background: #fcf4f3;
+            color: #8f241d;
+            background: #f7e8e6;
         }
         .datos th {
-            background: #8f241d;
-            color: white;
+            background: #b52f25;
+            color: #fff;
+            text-align: center;
+            font-size: 8px;
         }
+        .datos { table-layout: fixed; }
+        .datos tr:nth-child(even) td { background: #fff8f7; }
+        .datos td { overflow-wrap: break-word; }
+        .datos td.right { text-align: right; }
         .vacio {
             text-align: center;
             padding: 12px;
@@ -45,12 +51,19 @@
     </style>
 </head>
 <body>
-    <h1>Reporte de ventas RESMAP</h1>
-
-    <p>
-        <strong>Fecha de generación:</strong>
-        {{ $fechaGeneracion->format('d/m/Y H:i') }}
-    </p>
+    <table class="header">
+        <tr>
+            <td>
+                @if($logoDataUri)
+                    <img class="logo" src="{{ $logoDataUri }}" alt="RESMAP">
+                @endif
+            </td>
+            <td class="header-right">
+                <h1>Reporte de ventas RESMAP</h1>
+                <p class="muted"><strong>Fecha de generación:</strong> {{ $fechaGeneracion->format('d/m/Y H:i') }}</p>
+            </td>
+        </tr>
+    </table>
 
     <h2>Filtros aplicados</h2>
 

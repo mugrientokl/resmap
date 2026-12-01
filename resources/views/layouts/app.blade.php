@@ -8,9 +8,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RESMAP - Sistema de Gestión</title>
     @vite('resources/css/app.css')
-    <link rel="stylesheet" href="{{ asset('css/global-controls.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/global-controls.css') }}?v=20261130-1749">
+    <link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}?v=20261130-2022">
     <script defer src="{{ asset('js/notifications.js') }}"></script>
+    <script defer src="{{ asset('js/submission-loading.js') }}"></script>
     <style>
         [x-cloak] { display: none !important; }
 
@@ -44,7 +45,9 @@
 
         .home-footer-info {
             border-top: 1px solid rgba(214, 107, 96, .6);
-            background: linear-gradient(120deg, rgba(255, 255, 255, .96), rgba(255, 235, 231, .94));
+            background: var(--resmap-glass-background);
+            -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+            backdrop-filter: var(--resmap-glass-backdrop);
             color: #382723;
         }
         .contact-footer .home-contact-content { grid-template-columns: minmax(0, 1fr); }
@@ -159,10 +162,12 @@
         .nav-icon { display: none; }
 
         #home-navigation { transition: background-color .3s ease, box-shadow .3s ease; }
-        #home-navigation.is-scrolled { background-color: #b52f25; box-shadow: 0 4px 16px rgba(36, 24, 23, .2); }
+        #home-navigation.is-scrolled { box-shadow: 0 4px 16px rgba(36, 24, 23, .2); }
 
         body.navegacion-superior #main-navigation {
-            background: #b52f25;
+            background: var(--resmap-glass-background);
+            -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+            backdrop-filter: var(--resmap-glass-backdrop);
             box-shadow: 0 5px 18px rgba(55, 16, 13, .2);
         }
         body.navegacion-superior > nav > div {
@@ -186,7 +191,7 @@
             padding: .6rem .45rem;
             border: 1px solid transparent;
             border-radius: .65rem;
-            color: #fff7f5;
+            color: #721d18;
             font-size: 1.0625rem;
             font-weight: 600;
             line-height: 1.25;
@@ -294,11 +299,11 @@
                 overflow-x: hidden;
                 overflow-y: auto;
                 border-right: 1px solid rgba(214, 107, 96, .24);
-                background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 250, 248, .78));
+                background: var(--resmap-glass-background);
                 color: #5a302b;
                 box-shadow: 8px 0 28px rgba(100, 40, 35, .14);
-                -webkit-backdrop-filter: blur(22px) saturate(125%);
-                backdrop-filter: blur(22px) saturate(125%);
+                -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+                backdrop-filter: var(--resmap-glass-backdrop);
                 transition: width .22s ease, box-shadow .22s ease;
             }
             body.navegacion-izquierda > nav > div {
@@ -409,16 +414,41 @@
                 padding: .6rem .75rem;
                 border: 1px solid rgba(214, 107, 96, .22);
                 border-radius: .65rem;
-                background-color: rgba(255, 255, 255, .58);
+                background: transparent !important;
                 color: #493733;
                 font-size: 1rem;
+                -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+                backdrop-filter: var(--resmap-glass-backdrop);
             }
-            body.navegacion-izquierda #profile-menu-button:hover { background-color: rgba(255, 255, 255, .82); }
+            body.navegacion-izquierda #profile-menu-button:hover,
+            body.navegacion-izquierda #profile-menu-button[aria-expanded="true"] {
+                border-color: #b52f25;
+                background: rgba(181, 47, 37, .10) !important;
+                box-shadow: 0 0 0 3px rgba(181, 47, 37, .12);
+            }
             body.navegacion-izquierda #profile-menu-button > svg { margin-left: auto; flex: none; }
             body.navegacion-izquierda #profile-menu {
                 position: static;
                 margin-top: .25rem;
+                z-index: 9999;
+                border: 1px solid rgba(192, 106, 96, .32);
+                border-radius: .65rem;
+                background: transparent !important;
+                box-shadow: none;
                 font-size: .9375rem;
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+            }
+            body.navegacion-izquierda #profile-menu a,
+            body.navegacion-izquierda #profile-menu button {
+                border-radius: .45rem;
+                margin: 3px 5px;
+                background: transparent;
+            }
+            body.navegacion-izquierda #profile-menu a:hover,
+            body.navegacion-izquierda #profile-menu button:hover {
+                background: rgba(181, 47, 37, .16);
+                color: #721d18;
             }
         }
         @media (min-width: 768px) {
@@ -432,6 +462,22 @@
             }
             body.navegacion-izquierda .brand-logo {
                 max-width: 14.5rem;
+            }
+            body.navegacion-izquierda.panel-colapsado { padding-left: 5.25rem; }
+            body.navegacion-izquierda.panel-colapsado > nav { width: 5.25rem; }
+            body.navegacion-izquierda.panel-colapsado > nav > div { padding: .85rem .65rem 1rem; }
+            body.navegacion-izquierda.panel-colapsado .brand-logo { max-width: 4rem; }
+            body.navegacion-izquierda.panel-colapsado #profile-menu-button,
+            body.navegacion-izquierda.panel-colapsado .nav-link {
+                justify-content: center;
+                padding-left: .75rem;
+                padding-right: .75rem;
+            }
+            body.navegacion-izquierda.panel-colapsado #profile-menu-button > span:nth-child(2),
+            body.navegacion-izquierda.panel-colapsado #profile-menu-button > svg,
+            body.navegacion-izquierda.panel-colapsado .nav-link > span,
+            body.navegacion-izquierda.panel-colapsado .profile-section #profile-menu {
+                display: none;
             }
         }
         @media (max-width: 767px) {
@@ -494,13 +540,14 @@
         }
 
         body.public-navigation .nav-link[aria-current="page"] {
-            border-color: rgba(246, 185, 65, .35);
-            background-color: rgba(255, 244, 235, .13);
+            border-color: rgba(255, 164, 151, .55);
+            background-color: #b52f25;
             color: #fff;
-            box-shadow: inset 3px 0 #f6b941;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .28);
         }
         body.public-navigation .nav-link[aria-current="page"] .nav-icon { color: #f6b941; }
         #public-menu-toggle { display: none; }
+        body.public-navigation #public-menu-toggle { color: #8f241d; }
         #public-menu-toggle:hover { background: rgba(255, 255, 255, .16); }
         #public-menu-toggle:focus-visible { outline: 3px solid #ffd5c9; outline-offset: 2px; }
         body.public-navigation.navegacion-superior #public-menu { gap: .25rem; }
@@ -527,10 +574,16 @@
                 align-items: stretch;
                 flex-direction: column;
                 padding: .75rem 1rem 1rem;
-                background: #b52f25;
+                background: var(--resmap-glass-background);
+                -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+                backdrop-filter: var(--resmap-glass-backdrop);
                 box-shadow: 0 8px 18px rgba(36, 24, 23, .2);
             }
             body.public-navigation.navegacion-superior #public-menu.is-open { display: flex; }
+            body.public-navigation > nav:has(#public-menu.is-open) {
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+            }
         }
 
         body.floating-public-navigation:not(.homepage) {
@@ -544,10 +597,10 @@
             transform: translateX(-50%);
             border: 1px solid rgba(205, 112, 105, .58);
             border-radius: 9999px;
-            background: linear-gradient(115deg, rgba(255, 255, 255, .96), rgba(255, 235, 231, .94));
+            background: var(--resmap-glass-background);
             box-shadow: 0 10px 30px rgba(100, 40, 35, .18);
-            -webkit-backdrop-filter: blur(14px);
-            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+            backdrop-filter: var(--resmap-glass-backdrop);
             transition: background-color .3s ease, box-shadow .3s ease, transform .3s ease;
         }
         body.floating-public-navigation :is(#home-navigation, #main-navigation).is-scrolled {
@@ -660,9 +713,9 @@
                 padding: .75rem;
                 border: 1px solid rgba(205, 112, 105, .58);
                 border-radius: 1rem;
-                background: linear-gradient(115deg, rgba(255, 255, 255, .98), rgba(255, 235, 231, .97));
-                -webkit-backdrop-filter: blur(14px);
-                backdrop-filter: blur(14px);
+                background: var(--resmap-glass-background);
+                -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+                backdrop-filter: var(--resmap-glass-backdrop);
             }
             body.floating-public-navigation #public-menu .nav-link {
                 justify-content: flex-start;
@@ -771,15 +824,15 @@
         }
         #barra-whatsapp a {
             display: inline-flex;
-            min-height: 3rem;
+            min-height: 3.75rem;
             align-items: center;
             gap: .65rem;
             border: 1px solid rgba(255, 255, 255, .6);
             border-radius: 9999px;
             background: #25d366;
-            padding: .75rem 1.15rem;
+            padding: .9rem 1.5rem;
             color: #fff;
-            font-size: .875rem;
+            font-size: 1rem;
             font-weight: 800;
             box-shadow: 0 8px 25px rgba(0, 0, 0, .28);
             transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
@@ -789,13 +842,13 @@
             background: #1ebe5b;
             box-shadow: 0 12px 28px rgba(37, 211, 102, .26);
         }
-        #barra-whatsapp svg { width: 1.35rem; height: 1.35rem; flex: none; }
+        #barra-whatsapp svg { width: 1.6rem; height: 1.6rem; flex: none; }
         #barra-whatsapp.en-contacto {
             bottom: calc(5.75rem + var(--whatsapp-limite, 0px));
         }
         #barra-whatsapp.en-contacto a {
-            width: 3.25rem;
-            height: 3.25rem;
+            width: 3.75rem;
+            height: 3.75rem;
             justify-content: center;
             padding: 0;
         }
@@ -812,8 +865,8 @@
             #barra-whatsapp { right: 1.25rem; bottom: calc(5.25rem + var(--whatsapp-limite, 0px)); }
             #barra-whatsapp.en-contacto { bottom: calc(5.25rem + var(--whatsapp-limite, 0px)); }
             #barra-whatsapp a {
-                width: 3.25rem;
-                height: 3.25rem;
+                width: 3.75rem;
+                height: 3.75rem;
                 justify-content: center;
                 padding: 0;
             }
@@ -840,7 +893,7 @@
     @endif
     <nav id="{{ $isHome ? 'home-navigation' : 'main-navigation' }}" class="fixed inset-x-0 top-0 z-40 text-white {{ $isHome ? 'bg-transparent' : 'bg-[#b52f25] shadow-lg' }}">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-            <a href="{{ route('home') }}" class="brand-link flex items-center" aria-label="Ir al inicio de Resmap">
+            <a href="{{ route('home') }}" id="admin-brand-link" class="brand-link flex items-center" aria-label="{{ $isStaff ? 'Plegar o desplegar el panel administrativo' : 'Ir al inicio de Resmap' }}">
                 <img src="{{ $resmapLogoUrl }}" alt="Resmap" class="brand-logo h-12 w-auto max-w-45 object-contain">
             </a>
             @if($isStaff)
@@ -849,11 +902,11 @@
                 <div id="main-menu" class="flex flex-col md:static md:items-center md:gap-1 md:bg-transparent md:p-0 md:shadow-none xl:gap-4">
                     <div class="profile-section relative">
                         <button type="button" id="profile-menu-button" class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-[#721d18]" aria-haspopup="true" aria-expanded="false">
-                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#ffd5c9] font-bold text-[#8f241d]">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                            <span class="admin-profile-avatar flex h-7 w-7 items-center justify-center rounded-full bg-[#b52f25] font-bold text-white">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                             <span>{{ auth()->user()->name }}</span>
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" /></svg>
                         </button>
-                        <div id="profile-menu" class="absolute right-0 mt-1 hidden min-w-48 rounded-md bg-white py-1 text-sm text-gray-700 shadow-xl">
+                        <div id="profile-menu" class="absolute right-0 mt-1 hidden min-w-48 rounded-md py-1 text-sm text-gray-700 shadow-xl">
                             <a href="{{ route('perfil.show') }}" class="block px-4 py-2 hover:bg-[#f7e8e6]">Mi perfil</a>
                             <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="block w-full px-4 py-2 text-left text-red-700 hover:bg-red-50">Cerrar sesión</button></form>
                         </div>
@@ -939,7 +992,7 @@
     @if(request()->routeIs('home', 'catalogo.index', 'servicios.index'))
         @include('servicios.formulario')
     @endif
-    @if(!$isStaff)
+    @if(!$isStaff && $isHome)
         <div id="barra-whatsapp" aria-label="Contacto directo por WhatsApp">
             <a href="https://wa.me/56976477124" target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp al +56 9 7647 7124">
                 <svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -949,8 +1002,8 @@
             </a>
         </div>
     @endif
-    <footer class="{{ $isHome ? 'contact-footer mt-0 overflow-hidden bg-transparent p-0 text-sm text-gray-600' : (request()->routeIs('catalogo.index') ? 'mt-8 border-t border-[#e8c8c3] bg-white/90 px-4 py-8 pb-24 text-sm text-gray-600 lg:pb-8' : 'mt-8 border-t border-[#e8c8c3] bg-white px-4 py-8 text-sm text-gray-600') }}">
-        @if($isHome)
+    <footer class="{{ $isStaff ? 'mt-8 px-4 pb-8 text-sm text-gray-800' : ($isHome ? 'contact-footer mt-0 overflow-hidden bg-transparent p-0 text-sm text-gray-600' : (request()->routeIs('catalogo.index') ? 'public-footer mt-8 border-t border-[#e8c8c3] px-4 py-8 pb-24 text-sm text-gray-600 lg:pb-8' : 'public-footer mt-8 border-t border-[#e8c8c3] px-4 py-8 text-sm text-gray-600')) }}">
+        @if($isHome && ! $isStaff)
             <section class="home-contact-section relative isolate overflow-hidden px-[var(--content-gutter)] py-10 sm:py-14 lg:py-16" aria-labelledby="contacto-titulo">
                 <div class="home-contact-content grid w-full gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-10 xl:gap-16">
                     <div class="home-contact-cards grid w-full max-w-[25rem] grid-rows-[auto_repeat(3,1fr)] justify-self-center gap-4">
@@ -1021,7 +1074,7 @@
                 </div>
             </section>
         @endif
-        <p class="{{ $isHome ? 'border-t border-[#e8c8c3] bg-[#fff4f1] px-4 pt-4 pb-24 text-center text-[#65504c] lg:pb-4' : (request()->routeIs('catalogo.index') ? 'text-center' : 'mt-8 border-t border-[#f0ddda] pt-5 text-center') }}">© RESMAP 2026. Todos Los Derechos Reservados.</p>
+        <p class="{{ $isStaff ? 'border-t border-[#f0ddda] pt-5 text-center' : ($isHome ? 'home-footer-copy border-t border-[#e8c8c3] px-4 pt-4 pb-24 text-center text-[#65504c] lg:pb-4' : (request()->routeIs('catalogo.index') ? 'text-center' : 'mt-8 border-t border-[#f0ddda] pt-5 text-center')) }}">© RESMAP 2026. Todos Los Derechos Reservados.</p>
     </footer>
     @include('components.resmap-dialog')
     <script>
@@ -1029,6 +1082,33 @@
         const staffNavigation = mobileMenuButton && document.getElementById(mobileMenuButton.getAttribute('aria-controls'));
         const profileMenuButton = document.getElementById('profile-menu-button');
         const profileMenu = document.getElementById('profile-menu');
+        const adminBrandLink = document.getElementById('admin-brand-link');
+        const adminNavigationKey = 'resmap-admin-panel-collapsed';
+        const isAdminDesktop = document.body.classList.contains('navegacion-izquierda') && window.matchMedia('(min-width: 768px)').matches;
+
+        if (isAdminDesktop && localStorage.getItem(adminNavigationKey) === 'true') {
+            document.body.classList.add('panel-colapsado');
+            adminBrandLink?.setAttribute('aria-expanded', 'false');
+        } else {
+            adminBrandLink?.setAttribute('aria-expanded', 'true');
+        }
+
+        adminBrandLink?.addEventListener('click', event => {
+            if (!document.body.classList.contains('navegacion-izquierda')) {
+                return;
+            }
+            if (!window.matchMedia('(min-width: 768px)').matches) {
+                return;
+            }
+            event.preventDefault();
+            const collapsed = document.body.classList.toggle('panel-colapsado');
+            localStorage.setItem(adminNavigationKey, String(collapsed));
+            adminBrandLink.setAttribute('aria-expanded', String(!collapsed));
+            if (collapsed && profileMenu && profileMenuButton) {
+                profileMenu.classList.add('hidden');
+                profileMenuButton.setAttribute('aria-expanded', 'false');
+            }
+        });
         const homeNavigation = document.getElementById('home-navigation');
         const heroBanner = document.querySelector('.hero-bleed');
         const publicMenu = document.getElementById('public-menu');
@@ -1111,6 +1191,11 @@
             }
         });
         document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && profileMenu && !profileMenu.classList.contains('hidden')) {
+                profileMenu.classList.add('hidden');
+                profileMenuButton.setAttribute('aria-expanded', 'false');
+                profileMenuButton.focus();
+            }
             if (event.key === 'Escape' && staffNavigation?.classList.contains('is-open')) {
                 staffNavigation.classList.remove('is-open');
                 mobileMenuButton.setAttribute('aria-expanded', 'false');

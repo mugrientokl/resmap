@@ -34,19 +34,7 @@
             .hero-feature:hover,
             .hero-feature:focus-within { transform: none; }
         }
-        .kits-all-button {
-            border-radius: 9999px !important;
-            max-width: 100%;
-            min-height: 4.25rem;
-            padding: 1rem 3rem;
-            font-size: 1.125rem;
-        }
-        .kits-card input[type="number"] {
-            background-color: #fff;
-        }
-        .offer-heading-panel,
-        .offer-card-copy,
-        .offer-card-price {
+        .offer-heading-panel {
             border: 1px solid rgba(192, 106, 96, .22);
             background: rgba(255, 255, 255, .58);
             -webkit-backdrop-filter: blur(16px) saturate(125%);
@@ -57,15 +45,6 @@
             max-width: 48rem;
             border-radius: 1.25rem;
             padding: 1.25rem;
-        }
-        .offer-card-copy {
-            min-height: 7.25rem;
-            border-radius: 1rem;
-            padding: .9rem 1rem;
-        }
-        .offer-card-price {
-            border-radius: 9999px;
-            padding: .7rem 1rem;
         }
         #ofertas-track {
             max-width: 100%;
@@ -79,24 +58,6 @@
             flex: 0 0 min(23rem, 85%);
             max-width: 23rem;
         }
-        .offer-track-card {
-            width: 100%;
-            max-width: 23rem;
-            padding: 1rem;
-        }
-        .offer-track-card .offer-card-image {
-            aspect-ratio: 4 / 3;
-            margin-bottom: .75rem;
-        }
-        .offer-track-card .offer-card-copy {
-            min-height: 0;
-        }
-        .offer-track-card .offer-card-copy h3 {
-            min-height: 3.5rem;
-        }
-        .offer-track-card .offer-card-footer {
-            padding-top: .875rem;
-        }
         @media (max-width: 639px) {
             .offer-heading-panel {
                 padding: 1rem;
@@ -105,9 +66,6 @@
                 font-size: 2.25rem;
                 line-height: 1.05;
                 overflow-wrap: anywhere;
-            }
-            .offer-card-copy {
-                min-height: 0;
             }
             .offer-track-item {
                 flex-basis: 78%;
@@ -156,33 +114,7 @@
                         <div id="ofertas-track" class="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
                         @foreach($productosOferta as $producto)
                             <div class="offer-track-item snap-start">
-                            <article class="resmap-glass kits-card offer-track-card group flex h-full min-w-0 flex-col rounded-[1.75rem] border text-[#241817] transition duration-300 hover:-translate-y-2 hover:border-[#f08c80] hover:shadow-[0_18px_40px_rgba(143,36,29,.35)]">
-                                <div class="flex flex-1 flex-col">
-                                    @if($producto->imagen)
-                                        <div class="offer-card-image relative w-full overflow-hidden rounded-2xl border border-[#e8c8c3]">
-                                            <img src="{{ asset('storage/'.$producto->imagen) }}" alt="{{ $producto->nombre }}" class="h-full w-full object-contain">
-                                            <span class="absolute left-3 top-3 rounded-full bg-[#b52f25] px-3 py-1 text-xs font-black text-white">-{{ number_format($producto->porcentaje_descuento, 0, ',', '.') }}%</span>
-                                        </div>
-                                    @else
-                                        <div class="offer-card-image mb-5 flex w-full items-center justify-center rounded-2xl border border-[#e8c8c3] bg-white/50">
-                                            <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#8f241d] text-white shadow-md" aria-hidden="true">
-                                                <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M7 7v10m10-10v10M5 17h14M9 11h6"/></svg>
-                                            </span>
-                                        </div>
-                                    @endif
-                                    <div class="offer-card-copy">
-                                        <p class="text-xs font-bold uppercase tracking-wider text-[#8f241d]">{{ $producto->categoria->nombre_categoria ?? 'Repuesto' }}</p>
-                                        <h3 class="mt-3 min-h-14 text-lg font-black leading-6">{{ $producto->nombre }}</h3>
-                                    </div>
-                                </div>
-                                <div class="offer-card-footer mt-auto flex flex-wrap items-center justify-between gap-3">
-                                    <div class="offer-card-price">
-                                        <p class="text-sm font-bold text-gray-400 line-through">$ {{ number_format($producto->precio, 0, ',', '.') }}</p>
-                                        <p class="text-xl font-black text-[#b52f25]">$ {{ number_format($producto->precioVigente(), 0, ',', '.') }} @if($producto->unidad === 'metro')<small class="text-sm font-semibold">/ metro</small>@endif</p>
-                                    </div>
-                                    <div id="selector-{{ $producto->id_producto }}" data-nombre="{{ $producto->nombre }}" data-stock="{{ $producto->stock_disponible }}"><button type="button" data-agregar-producto data-producto-id="{{ $producto->id_producto }}" data-producto-nombre="{{ $producto->nombre }}" data-producto-stock="{{ $producto->stock_disponible }}" class="rounded-full bg-[#b52f25] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#8f241d]">Agregar</button></div>
-                                </div>
-                            </article>
+                            @include('catalogo.tarjeta', ['producto' => $producto])
                             </div>
                         @endforeach
                         </div>
@@ -270,6 +202,9 @@
                         }
                     </script>
                 @endif
+                <div class="mt-8 text-center">
+                    <a href="{{ route('catalogo.index', ['tipo_precio' => 'oferta']) }}" class="inline-flex min-h-14 items-center justify-center rounded-xl bg-[#b52f25] px-8 py-3 text-lg font-bold text-white shadow-lg transition hover:bg-[#8f241d]">Ver todas las ofertas <span class="ml-3" aria-hidden="true">→</span></a>
+                </div>
             </section>
         </section>
     </div>

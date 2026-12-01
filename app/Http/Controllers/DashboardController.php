@@ -52,7 +52,12 @@ class DashboardController extends Controller
             'cotizacionesNoCompletadas' => $this->contarCotizacionesNoCompletadas($seleccion['desde'], $seleccion['hasta']),
             'porcentajeGanancia' => $this->obtenerPorcentajeGanancia($seleccion['desde'], $seleccion['hasta']),
             'rentabilidad' => $this->obtenerIndicadoresRentabilidad($seleccion['desde'], $seleccion['hasta']),
-            'cantidadStockCritico' => Producto::query()->whereColumn('stock', '<=', 'stock_critico')->count(),
+            'productosStockCritico' => Producto::query()
+                ->where('activo', true)
+                ->whereColumn('stock', '<=', 'stock_critico')
+                ->orderBy('nombre')
+                ->get(['nombre', 'stock', 'stock_critico']),
+            'cantidadStockCritico' => Producto::query()->where('activo', true)->whereColumn('stock', '<=', 'stock_critico')->count(),
         ];
     }
 

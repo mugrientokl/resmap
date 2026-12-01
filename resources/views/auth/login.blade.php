@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acceso interno | RESMAP</title>@vite('resources/css/app.css')<link rel="stylesheet" href="{{ asset('css/global-controls.css') }}"><link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}"><script defer src="{{ asset('js/notifications.js') }}"></script>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acceso interno | RESMAP</title>@vite('resources/css/app.css')<link rel="stylesheet" href="{{ asset('css/global-controls.css') }}?v=20261130-1842"><link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}?v=20261130-1842"><script defer src="{{ asset('js/notifications.js') }}"></script><script defer src="{{ asset('js/submission-loading.js') }}"></script>
 <style>
     .login-card {
         background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 250, 248, .58));
@@ -16,6 +16,30 @@
         margin: .6rem auto 0;
         border-radius: 9999px;
         background: #b52f25;
+    }
+
+    .login-field {
+        appearance: none;
+        -webkit-appearance: none;
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        color-scheme: light;
+    }
+
+    .login-field:focus {
+        background: transparent !important;
+    }
+
+    .login-field:-webkit-autofill,
+    .login-field:-webkit-autofill:hover,
+    .login-field:-webkit-autofill:focus {
+        -webkit-text-fill-color: #241817;
+        -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+        caret-color: #241817;
+        transition: background-color 9999s ease-out !important;
     }
 </style>
 </head>
@@ -40,12 +64,12 @@
             <form id="password-login-form" method="POST" action="{{ route('login.store') }}" class="mt-8 space-y-5">@csrf
                 <div>
                     <label for="login" class="block text-sm font-bold text-[#241817]">Nombre de usuario</label>
-                    <input id="login" name="login" value="{{ old('login') }}" required autofocus autocomplete="username" aria-invalid="{{ $errors->has('login') ? 'true' : 'false' }}" class="mt-2 w-full border border-[#b45e57]/60 bg-white p-3 text-[#241817] outline-none transition focus:border-[#b52f25] focus:ring-2 focus:ring-[#f0aaa2]/50">
+                    <input id="login" name="login" value="{{ old('login') }}" required autofocus autocomplete="username" aria-invalid="{{ $errors->has('login') ? 'true' : 'false' }}" class="login-field mt-2 w-full border border-[#b45e57]/60 p-3 text-[#241817] outline-none transition focus:border-[#b52f25] focus:ring-2 focus:ring-[#f0aaa2]/50">
                 </div>
                 <div>
                     <label for="password" class="block text-sm font-bold text-[#241817]">Contraseña</label>
                     <div class="relative mt-2">
-                        <input id="password" type="password" name="password" required autocomplete="current-password" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" class="w-full border border-[#b45e57]/60 bg-white p-3 pr-16 text-[#241817] outline-none transition focus:border-[#b52f25] focus:ring-2 focus:ring-[#f0aaa2]/50">
+                        <input id="password" type="password" name="password" required autocomplete="current-password" aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" class="login-field w-full border border-[#b45e57]/60 p-3 pr-16 text-[#241817] outline-none transition focus:border-[#b52f25] focus:ring-2 focus:ring-[#f0aaa2]/50">
                         <button
                             id="toggle-password"
                             type="button"
@@ -58,7 +82,7 @@
                         </button>
                     </div>
                 </div>
-                <button class="w-full border border-[#b52f25] bg-[#b52f25] p-3 font-bold text-white shadow-[0_8px_22px_rgba(181,47,37,.18)] transition hover:border-[#c7382f] hover:bg-[#c7382f] hover:shadow-[0_10px_28px_rgba(181,47,37,.32)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b52f25]" style="border-radius: 9999px">Ingresar</button>
+                <button data-loading-text="Iniciando sesión…" class="w-full border border-[#b52f25] bg-[#b52f25] p-3 font-bold text-white shadow-[0_8px_22px_rgba(181,47,37,.18)] transition hover:border-[#c7382f] hover:bg-[#c7382f] hover:shadow-[0_10px_28px_rgba(181,47,37,.32)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b52f25]" style="border-radius: 9999px">Ingresar</button>
             </form>
             <a href="{{ route('password.request') }}" class="mt-5 block text-center text-sm font-bold text-[#8f241d] hover:text-[#721d18] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8f241d]">¿Olvidaste tu contraseña?</a>
     </main>

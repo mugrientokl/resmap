@@ -1,11 +1,56 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    .backups-header-panel {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        box-shadow: 0 18px 45px rgba(100,40,35,.12), inset 0 1px 0 rgba(255,255,255,.82);
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+    .backup-action-primary,
+    .backup-action-secondary {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: .875rem;
+        font-weight: 800;
+        box-shadow: 0 6px 16px rgba(100,40,35,.12);
+    }
+    .backup-action-primary {
+        border: 1px solid #b52f25;
+        background: #b52f25;
+        color: #fff;
+    }
+    .backup-action-primary:hover { background: #8f241d; }
+    .backup-action-secondary {
+        border: 1px solid #d9aaa3;
+        background: transparent;
+        color: #9f2f25;
+    }
+    .backup-action-secondary:hover { background: rgba(181,47,37,.12); }
+    .backups-create-modal {
+        border: 1px solid rgba(192,106,96,.28);
+        border-radius: 16px;
+        background: var(--resmap-glass-background) !important;
+        -webkit-backdrop-filter: var(--resmap-glass-backdrop);
+        backdrop-filter: var(--resmap-glass-backdrop);
+    }
+</style>
 <div class="space-y-6">
-    <div>
-        <p class="text-sm font-bold uppercase tracking-wider text-[#9f2f25]">Seguridad</p>
-        <h1 class="text-3xl font-black">Backups de base de datos y archivos</h1>
-        <p class="mt-2 text-sm text-gray-500">Los ZIP incluyen la base de datos completa, archivos subidos y checksums de integridad. La ejecución automática requiere configurar el programador del servidor.</p>
+    <div class="backups-header-panel flex flex-wrap items-end justify-between gap-4 p-5">
+        <div>
+        <h1 class="text-3xl font-black">Backups</h1>
+        </div>
+        <form method="POST" action="{{ route('backups.create') }}">
+            @csrf
+            <button type="submit" class="backup-action-primary">Crear backup ahora</button>
+        </form>
     </div>
 
     @if ($errors->has('confirmation'))
@@ -14,7 +59,7 @@
         </div>
     @endif
 
-    <div class="overflow-x-auto rounded-lg bg-white shadow-md">
+    <div class="resmap-table-shell overflow-x-auto rounded-lg shadow-md">
         <table class="min-w-full text-left text-sm">
             <thead class="bg-[#f7e8e6] text-xs uppercase text-[#8f241d]">
                 <tr>
@@ -33,11 +78,11 @@
                         <td class="px-5 py-3">{{ number_format($backup['size'] / 1024, 1, ',', '.') }} KB</td>
                         <td class="px-5 py-3">
                             <div class="flex flex-wrap items-center gap-4">
-                                <a href="{{ route('backups.download', $backup['name']) }}" class="font-bold text-[#9f2f25] hover:text-[#721d18]">Descargar</a>
+                                <a href="{{ route('backups.download', $backup['name']) }}" class="backup-action-secondary">Descargar</a>
                                 @if ($isRestorable)
                                     <button
                                         type="button"
-                                        class="font-bold text-red-700 hover:text-red-900"
+                                        class="backup-action-primary"
                                         data-restore-url="{{ route('backups.restore', $backup['name']) }}"
                                         data-backup-filename="{{ $backup['name'] }}"
                                     >Restaurar</button>

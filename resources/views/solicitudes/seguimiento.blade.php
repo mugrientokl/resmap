@@ -17,32 +17,50 @@
     ];
     $espera = $datos['espera'];
     $esperaCliente = $espera['responsable'] === 'Cliente';
+    $esperaFinalizada = $espera['responsable'] === 'Nadie; proceso finalizado';
+    $estiloEstado = match ($espera['estado']) {
+        'completada' => 'border-green-600 bg-green-50 text-green-950',
+        'cerrada' => 'border-gray-500 bg-gray-100 text-gray-900',
+        'esperando_cliente', 'pendiente_entrega' => 'border-sky-500 bg-sky-50 text-sky-950',
+        'pendiente_pago', 'completada_pendiente_pago', 'pendiente_facturacion' => 'border-amber-500 bg-amber-50 text-amber-950',
+        'cambios_solicitados' => 'border-orange-500 bg-orange-50 text-orange-950',
+        'aceptada' => 'border-emerald-500 bg-emerald-50 text-emerald-950',
+        'servicio', 'pendiente_equipo' => 'border-violet-500 bg-violet-50 text-violet-950',
+        default => 'border-[#b52f25] bg-[#fff1ef] text-[#3d211d]',
+    };
+    $estiloEspera = match (true) {
+        $esperaFinalizada => 'border-green-600 bg-green-50 text-green-950',
+        $esperaCliente => 'border-sky-500 bg-sky-50 text-sky-950',
+        str_contains($espera['responsable'], 'Cliente;') => 'border-amber-500 bg-amber-50 text-amber-950',
+        $espera['estado'] === 'cerrada' => 'border-gray-500 bg-gray-100 text-gray-900',
+        default => 'border-[#b52f25] bg-[#fff1ef] text-[#3d211d]',
+    };
 @endphp
 <div class="mx-auto max-w-5xl">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <a href="{{ route('solicitudes.index') }}" class="text-sm font-bold text-[#9f2f25]">Volver a cotizaciones</a>
-        <a href="{{ route('solicitudes.show', $solicitud->id_solicitud) }}" class="text-sm font-bold text-[#9f2f25] underline">Abrir detalle de la cotización</a>
+        <a href="{{ route('solicitudes.index') }}" class="rounded-md bg-[#b52f25] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#8f241d]">Volver a cotizaciones</a>
+        <a href="{{ route('solicitudes.show', $solicitud->id_solicitud) }}" class="rounded-md border border-[#b52f25] px-4 py-2 text-sm font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">Abrir detalle de la cotización</a>
     </div>
 
-    <header class="mt-5 bg-white p-6 shadow-sm md:p-8">
+    <header class="resmap-glass mt-5 rounded-xl border p-6 shadow-sm md:p-8">
         <p class="text-xs font-black uppercase tracking-[0.2em] text-[#b52f25]">Seguimiento · Cotización #{{ $solicitud->id_solicitud }}</p>
         <h1 class="mt-2 text-3xl font-black text-[#241817]">{{ $cliente->nombre }}</h1>
         <p class="mt-1 text-sm text-gray-500">{{ $cliente->rut_formateado }} · Recibida el {{ $solicitud->fecha?->format('d/m/Y H:i') }}</p>
 
         <div class="mt-6 grid gap-4 md:grid-cols-[1.4fr_1fr]">
-            <div class="rounded-lg border-l-4 {{ $datos['cerrada'] ? 'border-gray-400 bg-gray-50' : 'border-amber-500 bg-amber-50' }} p-4">
+            <div class="rounded-lg border-l-4 p-4 {{ $estiloEstado }}">
                 <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Estado actual</p>
-                <p class="mt-1 text-lg font-black text-[#241817]">{{ $espera['titulo'] }}</p>
-                <p class="mt-1 text-sm text-gray-700">{{ $espera['detalle'] }}</p>
+                <p class="mt-1 text-lg font-black">{{ $espera['titulo'] }}</p>
+                <p class="mt-1 text-sm">{{ $espera['detalle'] }}</p>
             </div>
-            <div class="rounded-lg border-l-4 {{ $esperaCliente ? 'border-sky-500 bg-sky-50' : 'border-[#b52f25] bg-[#fff1ef]' }} p-4">
+            <div class="rounded-lg border-l-4 p-4 {{ $estiloEspera }}">
                 <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Esperando a</p>
-                <p class="mt-1 text-lg font-black text-[#241817]">{{ $espera['responsable'] }}</p>
+                <p class="mt-1 text-lg font-black">{{ $espera['responsable'] }}</p>
             </div>
         </div>
     </header>
 
-    <section class="mt-6 rounded-xl bg-white p-6 shadow-sm md:p-8" aria-label="Etapas del proceso">
+    <section class="resmap-glass mt-6 rounded-xl border p-6 shadow-sm md:p-8" aria-label="Etapas del proceso">
         <h2 class="text-lg font-black">Etapas del proceso</h2>
         <ol class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-2">
             @foreach($datos['etapas'] as $indice => $etapa)
@@ -60,7 +78,7 @@
         </ol>
     </section>
 
-    <section class="mt-6 rounded-xl bg-white p-6 shadow-sm md:p-8" aria-label="Línea de tiempo">
+    <section class="resmap-glass mt-6 rounded-xl border p-6 shadow-sm md:p-8" aria-label="Línea de tiempo">
         <h2 class="text-lg font-black">Línea de tiempo</h2>
         <ol class="relative mt-6 ml-3 border-l-2 border-[#ead8d5]">
             @foreach($datos['eventos'] as $evento)

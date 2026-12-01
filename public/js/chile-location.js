@@ -52,16 +52,21 @@ window.inicializarSelectorTelefono = function (selectorId, inputId) {
 
     const boton = document.createElement('button');
     boton.type = 'button';
-    boton.className = 'flex h-full w-full items-center gap-1 border border-gray-300 bg-white px-2 text-left text-sm font-medium';
+    boton.className = 'flex h-full w-full items-center gap-1 border border-[#d9aaa3] bg-transparent px-2 text-left text-sm font-medium text-[#241817]';
     boton.style.height = `${input.offsetHeight || 46}px`;
     boton.style.borderRadius = '0.375rem 0 0 0.375rem';
+    boton.style.background = 'transparent';
+    boton.style.boxShadow = 'none';
     boton.setAttribute('aria-label', 'Seleccionar código de país');
     boton.setAttribute('aria-expanded', 'false');
 
     const menu = document.createElement('div');
-    menu.className = 'absolute left-0 top-full z-50 hidden overflow-y-auto border border-gray-300 bg-white shadow-lg';
+    menu.className = 'absolute left-0 top-full z-50 hidden overflow-y-auto border border-[#d9aaa3] shadow-lg';
     menu.style.maxHeight = '240px';
     menu.style.width = '260px';
+    menu.style.background = 'rgba(255, 250, 248, .94)';
+    menu.style.webkitBackdropFilter = 'blur(18px) saturate(125%)';
+    menu.style.backdropFilter = 'blur(18px) saturate(125%)';
 
     const codigoBandera = bandera => [...bandera].map(caracter => String.fromCodePoint(caracter.codePointAt(0) - 127397).toLowerCase()).join('');
     const mostrarSeleccion = (paisSeleccionado, prefijoSeleccionado) => {
@@ -78,7 +83,14 @@ window.inicializarSelectorTelefono = function (selectorId, inputId) {
     window.paisesTelefono.forEach(pais => {
         const opcion = document.createElement('button');
         opcion.type = 'button';
-        opcion.className = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-gray-100';
+        opcion.className = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm';
+        opcion.style.background = 'transparent';
+        opcion.addEventListener('mouseenter', () => {
+            opcion.style.background = 'rgba(181, 47, 37, .16)';
+        });
+        opcion.addEventListener('mouseleave', () => {
+            opcion.style.background = 'transparent';
+        });
         const imagen = document.createElement('img');
         imagen.src = `https://flagcdn.com/w20/${codigoBandera(pais[0])}.png`;
         imagen.alt = '';
