@@ -11,7 +11,7 @@
             'Reparación' => 'Diagnóstico y corrección de averías mecánicas o técnicas.',
             'Soldadura' => 'Refuerzo y reparación de estructuras y piezas metálicas.',
         ] as $tipo => $descripcion)
-            <article class="rounded-[1.25rem] border border-[#e8c8c3] bg-white/55 p-5 backdrop-blur-xl">
+            <article class="resmap-theme-surface rounded-[1.25rem] border border-[#e8c8c3] bg-white/55 p-5 backdrop-blur-xl">
                 <h2 class="text-xl font-black text-[#8f241d]">{{ $tipo }}</h2>
                 <p class="mt-2 text-sm leading-6 text-[#65504c]">{{ $descripcion }}</p>
             </article>

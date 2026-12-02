@@ -121,6 +121,46 @@ class AdministracionTest extends TestCase
             ->assertSee(asset('images/resmap sin fondo.png'), false);
     }
 
+    public function test_admin_can_switch_system_style_and_backgrounds_follow_modern_style(): void
+    {
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+
+        $this->actingAs($admin)
+            ->get(route('configuracion.index', ['seccion' => 'ajustes-visuales']))
+            ->assertOk()
+            ->assertSee('Estilo del sistema')
+            ->assertSee('Moderno')
+            ->assertSee('Clásico')
+            ->assertSee('Fondo del sistema');
+
+        $this->actingAs($admin)
+            ->put(route('configuracion.estilo.actualizar'), ['estilo' => 'clasico'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'estilo_sistema', 'valor' => 'clasico']);
+
+        $this->actingAs($admin)
+            ->get(route('configuracion.index', ['seccion' => 'ajustes-visuales']))
+            ->assertOk()
+            ->assertDontSee('Fondo del sistema');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('estilo-clasico', false)
+            ->assertSee('navegacion-izquierda', false);
+
+        $this->actingAs($admin)
+            ->put(route('configuracion.estilo.actualizar'), ['estilo' => 'moderno'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'estilo_sistema', 'valor' => 'moderno']);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('estilo-moderno', false)
+            ->assertDontSee('estilo-clasico', false);
+    }
+
     public function test_admin_can_disable_notification_types(): void
     {
         $admin = User::factory()->create(['rol' => 'Administrador']);

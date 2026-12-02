@@ -371,7 +371,7 @@ function agregar(id, nombre, stock) {
 
     if (stock <= 0) {
         mostrarErrorStock(`Sin stock disponible para ${nombre}.`);
-        return;
+        return false;
     }
 
     seleccion[id] = seleccion[id] || {
@@ -387,7 +387,7 @@ function agregar(id, nombre, stock) {
         mostrarErrorStock(
             stock <= 99 ? `Stock insuficiente para ${nombre}: disponibles ${stock}.` : `El límite por producto es 99 unidades.`
         );
-        return;
+        return false;
     }
 
     seleccion[id].cantidad += 1;
@@ -398,6 +398,7 @@ function agregar(id, nombre, stock) {
     botonCarrito.classList.remove('carrito-confirmacion');
     void botonCarrito.offsetWidth;
     botonCarrito.classList.add('carrito-confirmacion');
+    return true;
 }
 
 function cambiarCantidad(id, cambio) {
@@ -587,11 +588,28 @@ document.addEventListener('click', event => {
     const boton = event.target.closest('[data-agregar-producto]');
 
     if (boton && !boton.disabled) {
-        agregar(
+        const esDetalle = boton.hasAttribute('data-producto-detalle-agregar');
+        if (esDetalle) {
+            document.getElementById('producto-detalle').close();
+            const aviso = document.getElementById('producto-agregado-aviso');
+            window.clearTimeout(aviso.dismissTimer);
+            aviso.classList.add('hidden');
+            aviso.textContent = '';
+        }
+        const agregado = agregar(
             Number(boton.dataset.productoId),
             boton.dataset.productoNombre,
             boton.dataset.productoStock || 0
         );
+        if (esDetalle && agregado) {
+            const aviso = document.getElementById('producto-agregado-aviso');
+            aviso.classList.remove('hidden');
+            aviso.textContent = 'Producto agregado a la cotización.';
+            aviso.dismissTimer = window.setTimeout(() => {
+                aviso.classList.add('hidden');
+                aviso.textContent = '';
+            }, 4000);
+        }
     }
 });
 

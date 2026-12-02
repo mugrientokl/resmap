@@ -12,6 +12,20 @@ use Illuminate\Support\Str;
 
 class ConfiguracionController extends Controller
 {
+    public function actualizarEstilo(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'estilo' => ['required', 'string', 'in:moderno,clasico'],
+        ]);
+
+        DB::table('configuraciones')->updateOrInsert(
+            ['clave' => 'estilo_sistema'],
+            ['valor' => $validated['estilo']],
+        );
+
+        return back()->with('success', 'El estilo visual del sistema fue actualizado.');
+    }
+
     public function index(): View
     {
         $seccion = request('seccion', 'ajustes-visuales');
@@ -20,6 +34,7 @@ class ConfiguracionController extends Controller
         }
 
         return view('configuracion.index', [
+            'estiloActivo' => $this->estiloActivo(),
             'fondos' => $this->fondos(),
             'fondoActivo' => $this->fondoActivo(),
             'logos' => $this->logos(),
@@ -276,6 +291,13 @@ class ConfiguracionController extends Controller
         return is_string($id) && collect($this->fondos())->contains('id', $id)
             ? $id
             : 'fondo-1';
+    }
+
+    private function estiloActivo(): string
+    {
+        $valor = DB::table('configuraciones')->where('clave', 'estilo_sistema')->value('valor');
+
+        return in_array($valor, ['moderno', 'clasico'], true) ? (string) $valor : 'moderno';
     }
 
     private function logos(): array

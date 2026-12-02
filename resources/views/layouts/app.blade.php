@@ -8,8 +8,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RESMAP - Sistema de Gestión</title>
     @vite('resources/css/app.css')
-    <link rel="stylesheet" href="{{ asset('css/global-controls.css') }}?v=20261130-1749">
-    <link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}?v=20261130-2022">
     <script defer src="{{ asset('js/notifications.js') }}"></script>
     <script defer src="{{ asset('js/submission-loading.js') }}"></script>
     <style>
@@ -84,6 +82,10 @@
             background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 239, 236, .68));
             -webkit-backdrop-filter: blur(18px) saturate(125%);
             backdrop-filter: blur(18px) saturate(125%);
+        }
+        body.estilo-clasico.homepage .home-contact-address {
+            border: 0;
+            box-shadow: none;
         }
         @media (max-width: 639px) {
             .home-contact-heading-panel {
@@ -885,7 +887,7 @@
         }
     </style>
 </head>
-<body class="resmap-background bg-[#f7f3f0] font-sans antialiased text-[#241817] {{ $isHome ? 'homepage' : '' }} {{ $isStaff ? 'navegacion-izquierda' : 'navegacion-superior public-navigation' }}{{ $floatingPublicNavigation ? ' floating-public-navigation' : '' }}{{ request()->routeIs('catalogo.index') ? ' catalogo-page' : '' }}{{ request()->routeIs('servicios.index') ? ' servicios-page' : '' }}" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
+<body class="resmap-background estilo-{{ $resmapEstilo }} bg-[#f7f3f0] font-sans antialiased text-[#241817] {{ $isHome ? 'homepage' : '' }} {{ $isStaff ? 'navegacion-izquierda' : 'navegacion-superior public-navigation' }}{{ $floatingPublicNavigation ? ' floating-public-navigation' : '' }}{{ request()->routeIs('catalogo.index') ? ' catalogo-page' : '' }}{{ request()->routeIs('servicios.index') ? ' servicios-page' : '' }}" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
     @if($isStaff)
         <button type="button" id="mobile-menu-button" class="rounded-md p-2 text-white hover:bg-[#721d18] md:hidden" aria-controls="{{ $isHome ? 'home-navigation' : 'main-navigation' }}" aria-expanded="false" aria-label="Abrir menú">
             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -960,7 +962,7 @@
                 </div>
             @endif
         </div>
-        @if($floatingPublicNavigation)
+        @if($floatingPublicNavigation && $resmapEstilo === 'moderno')
             <span class="navigation-progress" aria-hidden="true"></span>
         @endif
     </nav>
@@ -1020,7 +1022,7 @@
                             <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#d66b60]/30 bg-[#8f241d] text-white" aria-hidden="true">
                                 <svg class="h-9 w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
                             </span>
-                            <span><strong class="block text-xl font-medium sm:text-2xl">Horarios de atención</strong><span class="mt-1 block text-lg font-medium leading-tight sm:text-xl">Lunes a viernes<br>09:00 AM - 05:00 PM</span></span>
+                            <span><strong class="block text-xl font-medium sm:text-2xl">Horarios de atención</strong><span class="mt-1 block text-lg font-medium leading-tight sm:text-xl">Lunes a viernes<br>09:00 - 17:00</span></span>
                         </div>
                         <div class="resmap-glass flex min-h-28 items-center gap-4 rounded-full border px-4 py-4 text-[#382723] transition duration-300 hover:-translate-y-1 hover:border-[#f08c80]">
                             <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#d66b60]/30 bg-[#8f241d] text-white" aria-hidden="true">
@@ -1044,7 +1046,9 @@
                     </div>
                 </div>
             </section>
+        @endif
 
+        @if(! $isStaff && ($isHome || ($resmapEstilo === 'clasico' && request()->routeIs('catalogo.index'))))
             <section class="home-footer-info px-[var(--content-gutter)] py-8 sm:py-10" aria-label="Información de RESMAP">
                 <div class="home-footer-grid">
                     <div class="home-footer-brand">
@@ -1074,7 +1078,7 @@
                 </div>
             </section>
         @endif
-        <p class="{{ $isStaff ? 'border-t border-[#f0ddda] pt-5 text-center' : ($isHome ? 'home-footer-copy border-t border-[#e8c8c3] px-4 pt-4 pb-24 text-center text-[#65504c] lg:pb-4' : (request()->routeIs('catalogo.index') ? 'text-center' : 'mt-8 border-t border-[#f0ddda] pt-5 text-center')) }}">© RESMAP 2026. Todos Los Derechos Reservados.</p>
+        <p class="{{ $isStaff ? 'border-t border-[#f0ddda] pt-5 text-center' : ($isHome ? 'home-footer-copy border-t border-[#e8c8c3] px-4 pt-4 text-center text-[#65504c] '.($resmapEstilo === 'clasico' ? 'pb-0' : 'pb-24 lg:pb-4') : (request()->routeIs('catalogo.index') ? ($resmapEstilo === 'clasico' ? 'home-footer-copy px-4 text-center' : 'text-center') : 'mt-8 border-t border-[#f0ddda] pt-5 text-center')) }}">© RESMAP 2026. Todos Los Derechos Reservados.</p>
     </footer>
     @include('components.resmap-dialog')
     <script>
@@ -1110,7 +1114,17 @@
             }
         });
         const homeNavigation = document.getElementById('home-navigation');
-        const heroBanner = document.querySelector('.hero-bleed');
+        const catalogNavigation = document.body.classList.contains('estilo-clasico')
+            && document.body.classList.contains('catalogo-page')
+            && document.body.classList.contains('public-navigation')
+            ? document.getElementById('main-navigation')
+            : null;
+        const heroBanner = document.querySelector('.home-banner-frame');
+        const classicNavigationBanner = document.body.classList.contains('estilo-clasico')
+            && document.body.classList.contains('public-navigation')
+            ? document.querySelector('.home-banner-frame')
+            : null;
+        const serviceNavigationBanner = classicNavigationBanner ? document.querySelector('.home-service-frame') : null;
         const publicMenu = document.getElementById('public-menu');
         const publicMenuToggle = document.getElementById('public-menu-toggle');
         const barraWhatsapp = document.getElementById('barra-whatsapp');
@@ -1142,16 +1156,61 @@
         }
 
         const updateHomeNavigation = () => {
+            catalogNavigation?.classList.toggle('is-compact', window.scrollY > 80);
+
             if (!homeNavigation || !heroBanner) {
                 return;
             }
 
             homeNavigation.classList.toggle('is-scrolled', window.scrollY >= heroBanner.offsetHeight - homeNavigation.offsetHeight);
+            homeNavigation.classList.toggle('is-compact', window.scrollY > 80);
+
+            if (classicNavigationBanner) {
+                const navigationBounds = homeNavigation.getBoundingClientRect();
+                if (navigationBounds.height > 0) {
+                    const bannerBottom = classicNavigationBanner.getBoundingClientRect().bottom;
+                    const serviceBounds = serviceNavigationBanner?.getBoundingClientRect();
+                    let fill = Math.min(1, Math.max(0, (navigationBounds.bottom - bannerBottom) / navigationBounds.height));
+                    let direction = 'to top';
+                    if (serviceBounds && serviceBounds.top < navigationBounds.bottom && serviceBounds.bottom > navigationBounds.top) {
+                        if (serviceBounds.top > navigationBounds.top) {
+                            fill = Math.min(1, (serviceBounds.top - navigationBounds.top) / navigationBounds.height);
+                            direction = 'to bottom';
+                        } else {
+                            fill = Math.min(1, Math.max(0, (navigationBounds.bottom - serviceBounds.bottom) / navigationBounds.height));
+                        }
+                    }
+                    homeNavigation.style.setProperty('--navigation-fill', `${fill * 100}%`);
+                    homeNavigation.style.setProperty('--navigation-fill-direction', direction);
+                    homeNavigation.classList.add('has-banner-fill');
+                    const boundary = direction === 'to top'
+                        ? navigationBounds.bottom - fill * navigationBounds.height
+                        : navigationBounds.top + fill * navigationBounds.height;
+                    homeNavigation.querySelectorAll('#public-menu .nav-link, #public-menu .nav-link span, #public-menu-toggle').forEach((element) => {
+                        const bounds = element.getBoundingClientRect();
+                        if (bounds.height === 0) {
+                            return;
+                        }
+                        const covered = direction === 'to top'
+                            ? (bounds.bottom - boundary) / bounds.height
+                            : (boundary - bounds.top) / bounds.height;
+                        element.style.setProperty('--button-fill', `${Math.min(1, Math.max(0, covered)) * 100}%`);
+                    });
+                }
+            }
         };
 
         window.addEventListener('scroll', updateHomeNavigation, { passive: true });
         window.addEventListener('resize', updateHomeNavigation);
         updateHomeNavigation();
+        if (homeNavigation && classicNavigationBanner && 'ResizeObserver' in window) {
+            const navigationResizeObserver = new ResizeObserver(updateHomeNavigation);
+            navigationResizeObserver.observe(homeNavigation);
+            navigationResizeObserver.observe(classicNavigationBanner);
+            if (serviceNavigationBanner) {
+                navigationResizeObserver.observe(serviceNavigationBanner);
+            }
+        }
 
         const navigationProgress = document.querySelector('.navigation-progress');
         if (navigationProgress) {
@@ -1162,11 +1221,45 @@
                 navigationProgress.style.setProperty('--scroll-progress', progress);
                 floatingNavigation.classList.toggle('is-compact', window.scrollY > 80);
             };
-
             window.addEventListener('scroll', updateNavigationProgress, { passive: true });
             window.addEventListener('resize', updateNavigationProgress);
             updateNavigationProgress();
         }
+
+        if (document.body.classList.contains('public-navigation')
+            && (document.body.classList.contains('homepage') || document.body.classList.contains('catalogo-page'))
+            && 'IntersectionObserver' in window
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const revealObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('resmap-reveal');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            const revealSelectors = document.body.classList.contains('homepage')
+                ? '.home-banner-frame > img, .offer-heading-panel, .offer-track-item, .home-categories h2, .home-category, .home-categories > div:last-child, .home-service-frame > img, .home-service-card, .home-contact-heading-panel, .home-contact-cards > a, .home-contact-cards > div:not(.home-contact-heading-panel), .home-contact-address, .home-footer-grid > div, .home-footer-grid > nav, .home-footer-copy'
+                : '.catalogo-heading, .catalogo-master-shell aside, .catalogo-results-toolbar, #catalogo-resultados .catalogo-card, #catalogo-resultados .inventario-pagination, .home-footer-grid > div, .home-footer-grid > nav, .home-footer-copy';
+            document.querySelectorAll(revealSelectors).forEach((element) => revealObserver.observe(element));
+
+            const catalogResults = document.getElementById('catalogo-resultados');
+            if (catalogResults && 'MutationObserver' in window) {
+                const resultSelectors = '.catalogo-card, .inventario-pagination';
+                const updateResultAnimations = (node, observe) => {
+                    if (!(node instanceof Element)) return;
+                    if (node.matches(resultSelectors)) observe(node);
+                    node.querySelectorAll(resultSelectors).forEach(observe);
+                };
+                new MutationObserver((mutations) => {
+                    mutations.forEach((mutation) => {
+                        mutation.removedNodes.forEach((node) => updateResultAnimations(node, (element) => revealObserver.unobserve(element)));
+                        mutation.addedNodes.forEach((node) => updateResultAnimations(node, (element) => revealObserver.observe(element)));
+                    });
+                }).observe(catalogResults, { childList: true });
+            }
+        }
+
 
         mobileMenuButton?.addEventListener('click', () => {
             const isOpen = staffNavigation.classList.toggle('is-open');

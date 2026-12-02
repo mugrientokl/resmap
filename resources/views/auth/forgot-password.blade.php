@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recuperar contraseña | RESMAP</title>@vite('resources/css/app.css')<link rel="stylesheet" href="{{ asset('css/global-controls.css') }}?v=20261130-1846"><link rel="stylesheet" href="{{ asset('css/fondo-sistema.css') }}?v=20261130-1846"><script defer src="{{ asset('js/notifications.js') }}"></script><script defer src="{{ asset('js/submission-loading.js') }}"></script>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recuperar contraseña | RESMAP</title>@vite('resources/css/app.css')<script defer src="{{ asset('js/notifications.js') }}"></script><script defer src="{{ asset('js/submission-loading.js') }}"></script>
 <style>
     .password-recovery-card {
         background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 250, 248, .58));
@@ -27,7 +27,7 @@
     }
 </style>
 </head>
-<body class="resmap-background flex min-h-screen items-center justify-center px-6 text-[#241817]" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
+<body class="resmap-background estilo-{{ $resmapEstilo }} flex min-h-screen items-center justify-center px-6 text-[#241817]" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
 <main class="password-recovery-card w-full max-w-md border border-white/70 p-8 shadow-2xl sm:p-12">
     <a href="{{ route('login') }}" class="text-sm font-bold text-[#9f2f25]">← Volver al acceso</a>
     <h1 class="mt-10 text-3xl font-black">Recuperar contraseña</h1>

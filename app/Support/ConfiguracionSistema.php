@@ -7,6 +7,18 @@ use Illuminate\Support\Facades\Storage;
 
 class ConfiguracionSistema
 {
+    public static function estiloActivo(): string
+    {
+        $valor = DB::table('configuraciones')->where('clave', 'estilo_sistema')->value('valor');
+
+        return in_array($valor, ['moderno', 'clasico'], true) ? (string) $valor : 'moderno';
+    }
+
+    public static function esEstiloModerno(): bool
+    {
+        return self::estiloActivo() === 'moderno';
+    }
+
     public static function fondoActivo(): string
     {
         $valor = DB::table('configuraciones')->where('clave', 'fondo_sistema')->value('valor');

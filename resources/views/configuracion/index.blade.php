@@ -2,6 +2,13 @@
 
 @section('content')
 <style>
+    [data-estilo-option] {
+        transition: border-color .2s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    [data-estilo-option]:hover,
+    [data-estilo-option]:focus-within {
+        transform: translateY(-1px);
+    }
     [data-configuracion-cabecera] {
         border: 1px solid rgba(214, 107, 96, .28);
         border-radius: 1.25rem;
@@ -103,7 +110,38 @@
     @endif
 
     @if ($seccion === 'ajustes-visuales')
-        <section class="rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+            <h2 class="text-xl font-black text-gray-900">Estilo del sistema</h2>
+            <p class="mt-1 text-sm text-gray-600">Elige el estilo visual y los fondos que estarán disponibles.</p>
+            <form method="POST" action="{{ route('configuracion.estilo.actualizar') }}" class="mt-5">
+                @csrf
+                @method('PUT')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label data-estilo-option class="cursor-pointer rounded-xl border-2 p-4 transition {{ $estiloActivo === 'moderno' ? 'is-selected border-[#b52f25] bg-[#b52f25] text-white shadow-[0_8px_24px_rgba(143,36,29,.18)]' : 'border-[#ead8d5] bg-white hover:border-[#d9aaa3]' }}">
+                        <span class="flex items-center gap-3">
+                            <input type="radio" name="estilo" value="moderno" @checked($estiloActivo === 'moderno') class="accent-[#b52f25]">
+                            <span>
+                                <span class="block font-bold {{ $estiloActivo === 'moderno' ? 'text-white' : 'text-gray-900' }}">Moderno</span>
+                                <span class="mt-1 block text-sm {{ $estiloActivo === 'moderno' ? 'text-white/90' : 'text-gray-600' }}">Contenedores transparentes y fondos personalizables.</span>
+                            </span>
+                        </span>
+                    </label>
+                    <label data-estilo-option class="cursor-pointer rounded-xl border-2 p-4 transition {{ $estiloActivo === 'clasico' ? 'is-selected border-[#b52f25] bg-[#b52f25] text-white shadow-[0_8px_24px_rgba(143,36,29,.18)]' : 'border-[#ead8d5] bg-white hover:border-[#d9aaa3]' }}">
+                        <span class="flex items-center gap-3">
+                            <input type="radio" name="estilo" value="clasico" @checked($estiloActivo === 'clasico') class="accent-[#b52f25]">
+                            <span>
+                                <span class="block font-bold {{ $estiloActivo === 'clasico' ? 'text-white' : 'text-gray-900' }}">Clásico</span>
+                                <span class="mt-1 block text-sm {{ $estiloActivo === 'clasico' ? 'text-white/90' : 'text-gray-600' }}">Fondo blanco, sin transparencias ni difuminados.</span>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+                <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar estilo</button>
+            </form>
+        </section>
+
+        @if ($estiloActivo === 'moderno')
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Fondo del sistema</h2>
             <form method="POST" action="{{ route('configuracion.fondo.actualizar') }}" class="mt-5">
                 @csrf
@@ -134,7 +172,7 @@
                         </div>
                     @endforeach
                 </div>
-                <button type="submit" class="mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar fondo</button>
+                <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar fondo</button>
             </form>
             <form id="subir-fondo-form" method="POST" action="{{ route('configuracion.fondos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
                 @csrf
@@ -144,7 +182,9 @@
             </form>
         </section>
 
-        <section class="rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+        @endif
+
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Logo del sistema</h2>
             <p class="mt-1 text-sm text-gray-600">El logo seleccionado se usa en el panel, la navegación, correos y documentos.</p>
             <form method="POST" action="{{ route('configuracion.logo.actualizar') }}" class="mt-5">
@@ -176,7 +216,7 @@
                         </div>
                     @endforeach
                 </div>
-                <button type="submit" class="mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar logo</button>
+                <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar logo</button>
             </form>
             <form id="subir-logo-form" method="POST" action="{{ route('configuracion.logos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
                 @csrf
@@ -186,7 +226,7 @@
             </form>
         </section>
 
-        <section class="rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Tamaño de fuente</h2>
             <p class="mt-1 text-sm text-gray-600">Esta preferencia solo afecta tu vista dentro del acceso interno. Los visitantes externos mantienen el tamaño normal.</p>
             <form method="POST" action="{{ route('configuracion.fuente.actualizar') }}" class="mt-4">
@@ -200,11 +240,11 @@
                         </label>
                     @endforeach
                 </div>
-                <button type="submit" class="mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar tamaño</button>
+                <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar tamaño</button>
             </form>
         </section>
     @else
-        <section class="rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Tipos de notificación</h2>
             <p class="mt-1 text-sm text-gray-600">Activa o desactiva los avisos operativos del sistema.</p>
             <form method="POST" action="{{ route('configuracion.notificaciones.actualizar') }}" class="mt-5 space-y-3">
@@ -216,7 +256,7 @@
                         <input type="checkbox" name="notificaciones[]" value="{{ $tipo }}" @checked($configuracion['activo']) class="h-5 w-10 accent-[#b52f25]">
                     </label>
                 @endforeach
-                <button type="submit" class="mt-3 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar notificaciones</button>
+                <button type="submit" class="resmap-button resmap-button--primary mt-3 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar notificaciones</button>
             </form>
         </section>
     @endif

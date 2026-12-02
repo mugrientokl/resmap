@@ -34,6 +34,17 @@ class ServicioFlowTest extends TestCase
         }
     }
 
+    public function test_service_links_open_the_form_with_the_selected_type(): void
+    {
+        foreach (['Mantención', 'Reparación', 'Soldadura'] as $tipo) {
+            $response = $this->get(route('servicios.index', ['tipo_servicio' => $tipo]))
+                ->assertOk()
+                ->assertSee('name="tipo_servicio" value="'.$tipo.'"', false);
+
+            $this->assertMatchesRegularExpression('/id="servicio-modal" class="[^"]*(?<!hidden)"/', $response->getContent());
+        }
+    }
+
     public function test_service_validation_errors_reopen_the_service_form_on_the_catalogue(): void
     {
         $response = $this->followingRedirects()->from(route('catalogo.index'))->post(route('servicios.store'), [
@@ -78,7 +89,7 @@ class ServicioFlowTest extends TestCase
         foreach ([$admin, $vendedor] as $usuario) {
             $aviso = $usuario->notifications()->firstOrFail();
             $this->assertSame('Nuevo servicio solicitado', $aviso->data['titulo']);
-            $this->assertSame(route('solicitudes.show', SolicitudWeb::firstOrFail()), $aviso->data['url']);
+            $this->assertSame(route('solicitudes.show', SolicitudWeb::firstOrFail(), false), $aviso->data['url']);
         }
     }
 

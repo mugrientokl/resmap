@@ -17,6 +17,25 @@
         border-color: rgba(240,140,128,.95) !important;
         box-shadow: 0 20px 45px rgba(143,36,29,.20) !important;
     }
+    body.estilo-clasico #servicio-seleccion-modal .servicio-seleccion-panel {
+        background: #fff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        opacity: 1;
+    }
+    body.estilo-clasico #servicio-seleccion-modal .servicio-opcion {
+        background: var(--resmap-classic-surface) !important;
+        border-color: var(--resmap-classic-border) !important;
+        color: var(--resmap-classic-text) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        opacity: 1;
+    }
+    body.estilo-clasico #servicio-seleccion-modal .servicio-opcion:hover,
+    body.estilo-clasico #servicio-seleccion-modal .servicio-opcion:focus-visible {
+        background: var(--resmap-classic-surface-secondary) !important;
+        border-color: var(--resmap-classic-primary-hover) !important;
+    }
     #servicio-seleccion-modal .servicio-seleccion-cerrar,
     #servicio-modal .solicitud-close {
         display: inline-grid !important;
@@ -219,15 +238,17 @@
     };
     const abrirFormulario = (elemento) => {
         origen = elemento;
+        const seleccionAbierta = !seleccionModal.classList.contains('hidden');
         seleccionModal.classList.add('hidden');
-        guardarYBloquearFondo();
+        if (!seleccionAbierta) guardarYBloquearFondo();
         modal.classList.remove('hidden');
         cerrar.focus();
     };
     const abrirSeleccion = (elemento) => {
         origenSeleccion = elemento;
+        const formularioAbierto = !modal.classList.contains('hidden');
         modal.classList.add('hidden');
-        guardarYBloquearFondo();
+        if (!formularioAbierto) guardarYBloquearFondo();
         seleccionModal.classList.remove('hidden');
         seleccionModal.querySelector('[data-seleccionar-servicio]')?.focus();
     };
@@ -251,7 +272,14 @@
         menu?.classList.remove('is-open');
         toggle?.setAttribute('aria-expanded', 'false');
         toggle?.setAttribute('aria-label', 'Abrir menú');
-        abrirSeleccion(menuAbierto && menu.contains(enlace) ? toggle : enlace);
+        const origenEnlace = menuAbierto && menu.contains(enlace) ? toggle : enlace;
+        if (enlace.dataset.tipoServicio) {
+            tipoSeleccionado.value = enlace.dataset.tipoServicio;
+            tipoTitulo.textContent = enlace.dataset.tipoServicio;
+            abrirFormulario(origenEnlace);
+        } else {
+            abrirSeleccion(origenEnlace);
+        }
     });
     seleccionModal.querySelectorAll('[data-seleccionar-servicio]').forEach((opcion) => {
         opcion.addEventListener('click', () => {

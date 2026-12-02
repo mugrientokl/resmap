@@ -493,7 +493,14 @@
                         </td>
 
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {{ $producto->nombre }}
+                            <button type="button" data-producto-detalle data-abrir-producto-detalle
+                                data-producto-nombre="{{ $producto->nombre }}"
+                                data-producto-imagen="{{ $producto->imagen ? asset('storage/'.$producto->imagen) : '' }}"
+                                data-producto-stock="{{ $producto->stock_disponible }}"
+                                data-producto-stock-critico="{{ $producto->stock_critico }}"
+                                class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
+                                {{ $producto->nombre }}
+                            </button>
                         </td>
 
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -749,6 +756,8 @@
     </div>
 
 </div>
+
+<x-producto-detalle :inventario="true" />
 
 <script>
     (function () {

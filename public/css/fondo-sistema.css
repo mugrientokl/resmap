@@ -1,4 +1,4 @@
-body.resmap-background {
+body.resmap-background:where(.estilo-moderno) {
     background-color: #f7f3f0;
     background-image: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)), var(--resmap-background-url, url('../images/fondo-1.webp'));
     background-attachment: fixed;
@@ -9,12 +9,15 @@ body.resmap-background {
 
 :root {
     --resmap-primary: #b52f25;
+}
+
+body.resmap-background:where(.estilo-moderno) {
     --resmap-glass-background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 239, 236, .58));
     --resmap-glass-backdrop: blur(18px) saturate(125%);
 }
 
 /* Contenedores comerciales: misma transparencia que el panel administrativo y el dashboard. */
-body.resmap-background :is(.cotizacion-resumen-panel, .cotizacion-version-panel) {
+body.resmap-background:where(.estilo-moderno) :is(.cotizacion-resumen-panel, .cotizacion-version-panel) {
     border: 1px solid rgba(192, 106, 96, .28);
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
@@ -22,10 +25,10 @@ body.resmap-background :is(.cotizacion-resumen-panel, .cotizacion-version-panel)
     box-shadow: none !important;
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     div, section, article, aside, form, main, header
 ):is(.bg-white, .bg-gray-50, [class~="bg-white/50"], [class~="bg-white/55"], [class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-[#fffaf9]"], [class~="bg-[#fff7f5]"], [class~="bg-[#f7eeec]"]):where(:not(.border-l-4):not([role="alert"]):not([role="status"])),
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     .resmap-glass,
     .login-card,
     .dashboard-header,
@@ -54,16 +57,16 @@ body.resmap-background :is(
     backdrop-filter: var(--resmap-glass-backdrop);
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     div, section, article, aside, form, main, header
 ):is(.bg-white, .bg-gray-50, [class~="bg-white/50"], [class~="bg-white/55"], [class~="bg-white/60"], [class~="bg-white/70"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-[#fffaf9]"], [class~="bg-[#fff7f5]"], [class~="bg-[#f7eeec]"]):has(.fixed, dialog[open]),
-body.resmap-background :is(.resmap-glass, .dashboard-header, .period-bar, .stat-card, .chart-card, .pos-header, .pos-panel, .report-filters):has(.fixed, dialog[open]) {
+body.resmap-background:where(.estilo-moderno) :is(.resmap-glass, .dashboard-header, .period-bar, .stat-card, .chart-card, .pos-header, .pos-panel, .report-filters):has(.fixed, dialog[open]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
 
 /* Diseño uniforme de tablas administrativas, alineado con inventario. */
-body.resmap-background .resmap-table-shell {
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell {
     border: 1px solid rgba(192, 106, 96, .28);
     border-radius: 1.25rem;
     overflow: hidden;
@@ -73,20 +76,20 @@ body.resmap-background .resmap-table-shell {
     backdrop-filter: var(--resmap-glass-backdrop);
 }
 
-body.resmap-background .resmap-table-shell table,
-body.resmap-background .resmap-table-shell tbody,
-body.resmap-background .resmap-table-shell tbody tr,
-body.resmap-background .resmap-table-shell tbody td {
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell table,
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell tbody,
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell tbody tr,
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell tbody td {
     background: transparent !important;
 }
 
-body.resmap-background .resmap-table-shell thead,
-body.resmap-background .resmap-table-shell thead tr,
-body.resmap-background .resmap-table-shell thead th {
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell thead,
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell thead tr,
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell thead th {
     background: #b52f25 !important;
 }
 
-body.resmap-background .resmap-table-shell thead th {
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell thead th {
     border-bottom: 1px solid #8f241d;
     color: #fff !important;
     font-size: .75rem;
@@ -94,11 +97,11 @@ body.resmap-background .resmap-table-shell thead th {
     text-transform: uppercase;
 }
 
-body.resmap-background .resmap-table-shell tbody tr:hover {
+body.resmap-background:where(.estilo-moderno) .resmap-table-shell tbody tr:hover {
     background: rgba(181, 47, 37, .18) !important;
 }
 
-body.resmap-background .movement-table-shell {
+body.resmap-background:where(.estilo-moderno) .movement-table-shell {
     overflow: hidden;
     border: 1px solid rgba(192, 106, 96, .18);
     border-radius: 1.25rem;
@@ -108,8 +111,8 @@ body.resmap-background .movement-table-shell {
     backdrop-filter: none;
 }
 
-.resmap-glass,
-body.navegacion-izquierda > main :is(
+:where(body.estilo-moderno) .resmap-glass,
+body.navegacion-izquierda:where(.estilo-moderno) > main :is(
     div.bg-white.shadow-sm,
     div.bg-white.shadow-md,
     section.bg-white.shadow-sm,
@@ -138,7 +141,7 @@ body :is(
     color: #b52f25;
 }
 
-body.navegacion-izquierda > nav {
+body.navegacion-izquierda:where(.estilo-moderno) > nav {
     border-right: 1px solid rgba(214, 107, 96, .24);
     background: var(--resmap-glass-background);
     color: #493733;
@@ -146,38 +149,38 @@ body.navegacion-izquierda > nav {
     backdrop-filter: var(--resmap-glass-backdrop);
 }
 
-body.navegacion-izquierda > nav .nav-link,
-body.navegacion-izquierda > nav #profile-menu-button {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link,
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu-button {
     color: #5a302b;
 }
 
-body.navegacion-izquierda > nav .nav-icon {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-icon {
     color: #a84a40;
 }
 
-body.navegacion-izquierda #profile-menu-button .admin-profile-avatar {
+body.navegacion-izquierda:where(.estilo-moderno) #profile-menu-button .admin-profile-avatar {
     background: #b52f25 !important;
     color: #fff !important;
 }
 
-body.navegacion-izquierda > nav .nav-link:hover,
-body.navegacion-izquierda > nav #profile-menu-button:hover {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link:hover,
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu-button:hover {
     border-color: rgba(181, 47, 37, .48);
     background: rgba(181, 47, 37, .14) !important;
     color: #721d18;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
 }
 
-body.navegacion-izquierda > nav #profile-menu-button,
-body.navegacion-izquierda > nav #profile-menu-button:hover,
-body.navegacion-izquierda > nav #profile-menu-button[aria-expanded="true"] {
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu-button,
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu-button:hover,
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu-button[aria-expanded="true"] {
     background: transparent !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
 }
 
-body.navegacion-izquierda > nav #profile-menu {
+body.navegacion-izquierda:where(.estilo-moderno) > nav #profile-menu {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -217,76 +220,75 @@ body.navegacion-izquierda > nav #profile-menu {
 
 *::-webkit-scrollbar-thumb:hover {
     background: #b52f25;
-    background-clip: padding-box;
 }
 
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:hover,
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:focus-visible {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:hover,
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:focus-visible {
     border-color: rgba(181, 47, 37, .42);
     background: rgba(255, 255, 255, .92);
     color: #b52f25;
 }
 
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:hover .nav-icon,
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:focus-visible .nav-icon,
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:hover .nav-badge,
-body.navegacion-izquierda > nav .nav-link[aria-current="page"]:focus-visible .nav-badge {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:hover .nav-icon,
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:focus-visible .nav-icon,
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:hover .nav-badge,
+body.navegacion-izquierda:where(.estilo-moderno) > nav .nav-link[aria-current="page"]:focus-visible .nav-badge {
     color: #b52f25;
 }
 
-body.navegacion-izquierda > nav .profile-section {
+body.navegacion-izquierda:where(.estilo-moderno) > nav .profile-section {
     border-color: rgba(192, 106, 96, .22);
 }
 
-body.navegacion-izquierda > main table thead {
+body.navegacion-izquierda:where(.estilo-moderno) > main table thead {
     background: rgba(247, 224, 220, .88);
     color: #721d18;
 }
 
-body.navegacion-izquierda > main table thead th {
+body.navegacion-izquierda:where(.estilo-moderno) > main table thead th {
     color: #721d18;
 }
 
-body.navegacion-izquierda > main .pos-cart-table th {
+body.navegacion-izquierda:where(.estilo-moderno) > main .pos-cart-table th {
     background: #b52f25 !important;
     color: #fff !important;
 }
 
-body.navegacion-izquierda > main table tbody.bg-white {
+body.navegacion-izquierda:where(.estilo-moderno) > main table tbody.bg-white {
     background: transparent;
 }
 
-body.navegacion-izquierda > main .inventario-table-shell,
-body.navegacion-izquierda > main .inventario-table-shell table,
-body.navegacion-izquierda > main .inventario-table-shell tbody,
-body.navegacion-izquierda > main .inventario-table-shell tbody tr,
-body.navegacion-izquierda > main .inventario-table-shell tbody td {
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell,
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell table,
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell tbody,
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell tbody tr,
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell tbody td {
     background: transparent !important;
 }
 
-body.navegacion-izquierda > main .inventario-table-shell tbody tr {
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell tbody tr {
     background: transparent !important;
 }
 
-body.navegacion-izquierda > main .inventario-table-shell tbody tr:hover {
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-table-shell tbody tr:hover {
     background: rgba(181, 47, 37, .18) !important;
 }
 
-body.navegacion-izquierda > main .inventario-pagination .report-sales-page {
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-pagination .report-sales-page {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none;
 }
 
-body.navegacion-izquierda > main .inventario-pagination .report-sales-page-current {
+body.navegacion-izquierda:where(.estilo-moderno) > main .inventario-pagination .report-sales-page-current {
     border-color: #b52f25 !important;
     background: #b52f25 !important;
     color: #fff !important;
 }
 
 
-body.navegacion-izquierda :is(
+body.navegacion-izquierda:where(.estilo-moderno) :is(
     p, small, label, legend, dt, dd,
     .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600,
     .text-slate-400, .text-slate-500, .text-slate-600
@@ -294,7 +296,7 @@ body.navegacion-izquierda :is(
     color: #111827;
 }
 
-body.navegacion-izquierda :is(
+body.navegacion-izquierda:where(.estilo-moderno) :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
@@ -304,31 +306,31 @@ body.navegacion-izquierda :is(
     box-shadow: none;
 }
 
-body.navegacion-izquierda .inventario-filtros input[type="search"] {
+body.navegacion-izquierda:where(.estilo-moderno) .inventario-filtros input[type="search"] {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
 }
 
-body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente,
-body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente:focus,
-body.navegacion-izquierda #modal-datos-cliente #prefijo_telefono_cliente:active {
+body.navegacion-izquierda:where(.estilo-moderno) #modal-datos-cliente #prefijo_telefono_cliente,
+body.navegacion-izquierda:where(.estilo-moderno) #modal-datos-cliente #prefijo_telefono_cliente:focus,
+body.navegacion-izquierda:where(.estilo-moderno) #modal-datos-cliente #prefijo_telefono_cliente:active {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
 }
 
-body.navegacion-izquierda .pos-page #lector-codigo,
-body.navegacion-izquierda .pos-page #buscar-producto {
+body.navegacion-izquierda:where(.estilo-moderno) .pos-page #lector-codigo,
+body.navegacion-izquierda:where(.estilo-moderno) .pos-page #buscar-producto {
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
@@ -338,7 +340,7 @@ body.resmap-background :is(
     backdrop-filter: var(--resmap-glass-backdrop);
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
@@ -347,7 +349,7 @@ body.resmap-background :is(
     opacity: 1;
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
@@ -355,7 +357,7 @@ body.resmap-background :is(
     border-color: rgba(181, 47, 37, .58) !important;
 }
 
-body.resmap-background :is(
+body.resmap-background:where(.estilo-moderno) :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
     select,
     textarea
@@ -364,36 +366,36 @@ body.resmap-background :is(
     box-shadow: 0 0 0 3px rgba(181, 47, 37, .12) !important;
 }
 
-body.resmap-background select option {
+body.resmap-background:where(.estilo-moderno) select option {
     background-color: #fff;
     color: #241817;
 }
 
 /* Paginación uniforme del sistema administrativo. */
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 1rem;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) nav {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav p {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) nav p {
     display: none;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-paginator-pages {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-paginator-pages {
     display: flex;
     align-items: center;
     gap: .35rem;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page {
     display: inline-grid;
     min-width: 2.5rem;
     height: 2.5rem;
@@ -410,17 +412,17 @@ body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination
     backdrop-filter: none !important;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
     background: rgba(181,47,37,.18) !important;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page-current {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page-current {
     border-color: #b52f25;
     background: #b52f25 !important;
     color: #fff !important;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
     grid-column: 1;
     grid-row: 1;
     justify-self: start;
@@ -430,22 +432,22 @@ body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination
     font-weight: 600;
 }
 
-body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) span {
+body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) span {
     color: #8f241d;
     font-weight: 800;
 }
 
 @media (max-width: 639px) {
-    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) {
+    body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) {
         grid-template-columns: minmax(0, 1fr);
     }
-    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav,
-    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+    body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) nav,
+    body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
         grid-column: 1;
         justify-self: center;
     }
-    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) nav { grid-row: 1; }
-    body.resmap-background :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+    body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) nav { grid-row: 1; }
+    body.resmap-background:where(.estilo-moderno) :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
         grid-row: 2;
         text-align: center;
     }

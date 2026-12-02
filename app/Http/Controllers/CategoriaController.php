@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Categoria;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class CategoriaController extends Controller
@@ -66,7 +67,17 @@ class CategoriaController extends Controller
                 ->with('validation_error', $validator->errors()->first());
         }
 
-        $categoria->update($request->only(['nombre_categoria', 'descripcion']));
+        DB::transaction(function () use ($categoria, $request): void {
+            $configuracion = $categoria->claveConfiguracionDestacada();
+            $guardada = DB::table('configuraciones')->where('clave', $configuracion)->value('valor');
+            $clave = $categoria->claveDestacada($guardada);
+
+            $categoria->update($request->only(['nombre_categoria', 'descripcion']));
+
+            if ($clave !== null && $guardada === null) {
+                DB::table('configuraciones')->insert(['clave' => $configuracion, 'valor' => $clave]);
+            }
+        });
 
         return redirect()->route('categorias.index')->with('success', 'Categoría actualizada con éxito.');
     }
@@ -74,7 +85,10 @@ class CategoriaController extends Controller
     public function destroy($id)
     {
         $categoria = Categoria::findOrFail($id);
-        $categoria->delete();
+        DB::transaction(function () use ($categoria): void {
+            $categoria->delete();
+            DB::table('configuraciones')->where('clave', $categoria->claveConfiguracionDestacada())->delete();
+        });
 
         return redirect()->route('categorias.index')->with('success', 'Categoría eliminada con éxito.');
     }

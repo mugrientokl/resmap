@@ -19,6 +19,7 @@ use App\Support\TextoPersona;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +27,11 @@ class CatalogoController extends Controller
 {
     public function home()
     {
+        $asociacionesDestacadas = DB::table('configuraciones')
+            ->where('clave', 'like', 'categoria_destacada:%')
+            ->pluck('valor', 'clave');
+        $ordenDestacadas = array_flip(array_keys(Categoria::DESTACADAS));
+
         return view('welcome', [
             'productosOferta' => Producto::with('categoria')
                 ->withSum('reservasActivas as stock_reservado', 'cantidad')
@@ -34,6 +40,22 @@ class CatalogoController extends Controller
                 ->orderByDesc('porcentaje_descuento')
                 ->limit(12)
                 ->get(),
+            'categorias' => Categoria::query()
+                ->select('id_categoria', 'nombre_categoria')
+                ->orderBy('nombre_categoria')
+                ->get()
+                ->each(fn (Categoria $categoria) => $categoria->setAttribute(
+                    'clave_destacada',
+                    $categoria->claveDestacada($asociacionesDestacadas->get($categoria->claveConfiguracionDestacada()))
+                ))
+                ->filter(fn (Categoria $categoria) => $categoria->clave_destacada !== null)
+                ->sortBy(fn (Categoria $categoria) => $ordenDestacadas[$categoria->clave_destacada] * 3
+                    + ($asociacionesDestacadas->has($categoria->claveConfiguracionDestacada())
+                        ? 0
+                        : (Str::lower(Str::ascii(trim($categoria->nombre_categoria))) === $categoria->clave_destacada ? 1 : 2)))
+                ->unique('clave_destacada')
+                ->take(10)
+                ->values(),
             'productosStock' => Producto::query()
                 ->where('activo', true)
                 ->select('id_producto', 'stock', 'precio', 'precio_oferta', 'porcentaje_descuento', 'oferta_inicio_at', 'oferta_fin_at', 'unidad')

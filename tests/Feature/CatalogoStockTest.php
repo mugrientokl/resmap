@@ -524,7 +524,7 @@ class CatalogoStockTest extends TestCase
         }
 
         $home = $this->get(route('home'))->assertOk()
-            ->assertSee('Servicio técnico de confianza')
+            ->assertSee('Servicios en terreno de mantención, reparación y soldadura')
             ->assertSee('Ofertas destacadas')
             ->assertSee('Kit disponible')
             ->assertDontSee('Kit reservado')
@@ -544,13 +544,39 @@ class CatalogoStockTest extends TestCase
         ])->assertSessionHasErrors('detalles_productos');
     }
 
+    public function test_product_detail_shows_reserved_stock_only_in_inventory(): void
+    {
+        $productId = $this->createProductWithStock(3);
+
+        $this->post(route('catalogo.solicitudes.store'), [
+            ...$this->validCustomerData(),
+            'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $catalog = $this->get(route('catalogo.index'))->assertOk()
+            ->assertSee('data-producto-detalle', false)
+            ->assertSee('data-abrir-producto-detalle', false);
+        $catalogDialog = explode('</dialog>', explode('<dialog id="producto-detalle"', $catalog->getContent())[1])[0];
+        $this->assertStringContainsString('Agregar a la cotización', $catalogDialog);
+        $this->assertStringNotContainsString('Stock disponible', $catalogDialog);
+        $this->assertStringNotContainsString('Stock crítico', $catalogDialog);
+
+        $inventory = $this->actingAs(User::factory()->create(['rol' => 'Administrador']))
+            ->get(route('productos.index'))->assertOk()
+            ->assertSee('data-producto-stock="2"', false)
+            ->assertSee('data-producto-stock-critico="1"', false);
+        $inventoryDialog = explode('</dialog>', explode('<dialog id="producto-detalle"', $inventory->getContent())[1])[0];
+        $this->assertStringContainsString('Stock disponible', $inventoryDialog);
+        $this->assertStringContainsString('Stock crítico', $inventoryDialog);
+        $this->assertStringNotContainsString('Agregar a la cotización', $inventoryDialog);
+    }
+
     public function test_home_escapes_product_names_before_client_side_rendering(): void
     {
         $productId = $this->createProductWithStock(1);
         $maliciousName = 'Kit <img src=x onerror=alert(1)>';
         DB::table('productos')->where('id_producto', $productId)->update([
             'nombre' => $maliciousName,
-            'id_categoria' => DB::table('categorias')->where('nombre_categoria', 'KITS Y SETS')->value('id_categoria'),
         ]);
 
         $this->get(route('home'))
@@ -737,6 +763,142 @@ class CatalogoStockTest extends TestCase
         $product = Producto::findOrFail($productId);
         $this->assertFalse($product->estaEnOferta());
         $this->assertSame(1000.0, $product->precioVigente());
+    }
+
+    public function test_home_shows_offers_only_when_available_in_both_themes(): void
+    {
+        $productId = $this->createProductWithStock(3);
+        $offer = [
+            'precio_oferta' => 800,
+            'porcentaje_descuento' => 20,
+            'oferta_inicio_at' => now()->subDay(),
+            'oferta_fin_at' => now()->addDay(),
+        ];
+
+        foreach (['clasico', 'moderno'] as $theme) {
+            DB::table('configuraciones')->updateOrInsert(['clave' => 'estilo_sistema'], ['valor' => $theme]);
+            DB::table('productos')->where('id_producto', $productId)->update([
+                ...$offer,
+                'oferta_fin_at' => now()->subHour(),
+            ]);
+
+            $this->get(route('home'))->assertOk()
+                ->assertDontSee('Ofertas destacadas')
+                ->assertDontSee('Ver todas las ofertas')
+                ->assertSeeInOrder([
+                    'banner-principal-repuestos.png',
+                    'Cotiza nuestro productos',
+                    'banner-servicios-seccion.png',
+                    'Contáctanos',
+                ]);
+
+            DB::table('productos')->where('id_producto', $productId)->update($offer);
+
+            $this->get(route('home'))->assertOk()
+                ->assertSeeInOrder([
+                    'banner-principal-repuestos.png',
+                    'Ofertas destacadas',
+                    'Cotiza nuestro productos',
+                    'banner-servicios-seccion.png',
+                    'Contáctanos',
+                ]);
+
+            DB::table('productos')->where('id_producto', $productId)->update(['stock' => 0]);
+
+            $this->get(route('home'))->assertOk()->assertDontSee('Ofertas destacadas');
+            DB::table('productos')->where('id_producto', $productId)->update(['stock' => 3]);
+        }
+    }
+
+    public function test_home_categories_link_to_filtered_catalog_and_use_their_images(): void
+    {
+        $firstId = $this->createProductWithStock(3);
+        $secondId = $this->createProductWithStock(3);
+        $firstCategory = DB::table('productos')->where('id_producto', $firstId)->value('id_categoria');
+        $secondCategory = DB::table('productos')->where('id_producto', $secondId)->value('id_categoria');
+        DB::table('categorias')->where('id_categoria', $firstCategory)->update(['nombre_categoria' => 'Focos LED']);
+        DB::table('categorias')->where('id_categoria', $secondCategory)->update(['nombre_categoria' => 'Bocinas']);
+        foreach (['clasico', 'moderno'] as $theme) {
+            DB::table('configuraciones')->updateOrInsert(['clave' => 'estilo_sistema'], ['valor' => $theme]);
+
+            $this->get(route('home'))->assertOk()
+                ->assertSee('href="'.route('catalogo.index', ['categoria' => $firstCategory]).'"', false)
+                ->assertSee('href="'.route('catalogo.index', ['categoria' => $secondCategory]).'"', false)
+                ->assertSee(asset('images/categoria-foco.png'), false)
+                ->assertSee(asset('images/categoria-bocina.png'), false)
+                ->assertSee('href="'.route('catalogo.index').'#catalogo-filtros"', false)
+                ->assertSee('Ver todas las categorías')
+                ->assertSee('Focos LED')
+                ->assertSee('Bocinas');
+
+            $catalog = $this->get(route('catalogo.index', ['categoria' => $firstCategory]))->assertOk();
+            $this->assertSame([$firstId], $catalog->viewData('productos')->pluck('id_producto')->all());
+            $this->assertContains((string) $firstCategory, $catalog->viewData('categoriasSeleccionadas'));
+        }
+
+    }
+
+    public function test_home_displays_only_the_requested_categories_and_banner_order(): void
+    {
+        $names = ['bocina', 'plumillas', 'baliza', 'cable', 'terminales', 'interruptor', 'relay', 'deutsch', 'foco', 'ampolleta', 'Filtros'];
+        foreach ($names as $name) {
+            DB::table('categorias')->insert([
+                'nombre_categoria' => $name,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        foreach (['clasico', 'moderno'] as $theme) {
+            DB::table('configuraciones')->updateOrInsert(['clave' => 'estilo_sistema'], ['valor' => $theme]);
+            $home = $this->get(route('home'))->assertOk()
+                ->assertSeeInOrder([
+                    'banner-principal-repuestos.png',
+                    'Cotiza nuestro productos',
+                    'banner-servicios-seccion.png',
+                ])
+                ->assertSee('href="'.route('catalogo.index').'" class="home-promo-action home-promo-action--catalog', false)
+                ->assertSee('href="'.route('servicios.index').'" data-open-servicio class="home-promo-action home-promo-action--service" aria-label="Solicitar servicio"></a>', false)
+                ->assertDontSee('aria-roledescription="carrusel"', false)
+                ->assertDontSee('Soluciones para mantenerte trabajando');
+
+            foreach (['Mantención', 'Reparación', 'Soldadura'] as $tipo) {
+                $home->assertSee('href="'.e(route('servicios.index', ['tipo_servicio' => $tipo])).'" data-open-servicio data-tipo-servicio="'.$tipo.'"', false);
+            }
+
+            $this->assertSame(
+                array_reverse(array_slice($names, 0, 10)),
+                $home->viewData('categorias')->pluck('nombre_categoria')->all(),
+            );
+            foreach (array_reverse(array_slice($names, 0, 10)) as $name) {
+                $home->assertSee(asset("images/categoria-{$name}.png"), false);
+            }
+        }
+    }
+
+    public function test_featured_category_keeps_its_image_when_renamed_and_cleans_up_when_deleted(): void
+    {
+        $id = DB::table('categorias')->insertGetId([
+            'nombre_categoria' => 'ampolleta',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+
+        foreach (['Luces principales', 'Lámparas para maquinaria'] as $name) {
+            $this->actingAs($admin)->put(route('categorias.update', $id), [
+                'nombre_categoria' => $name,
+            ])->assertSessionHasNoErrors();
+
+            $this->get(route('home'))->assertOk()
+                ->assertSee($name)
+                ->assertSee(asset('images/categoria-ampolleta.png'), false)
+                ->assertSee('href="'.route('catalogo.index', ['categoria' => $id]).'"', false);
+        }
+
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'categoria_destacada:'.$id, 'valor' => 'ampolleta']);
+        $this->delete(route('categorias.destroy', $id))->assertRedirect(route('categorias.index'));
+        $this->assertDatabaseMissing('configuraciones', ['clave' => 'categoria_destacada:'.$id]);
     }
 
     private function createProductWithStock(int $stock): int

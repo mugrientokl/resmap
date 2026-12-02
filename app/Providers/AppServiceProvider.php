@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
             $usuario = auth()->user();
             $esAccesoInterno = $usuario !== null;
             $view->with([
+                'resmapEstilo' => ConfiguracionSistema::estiloActivo(),
                 'resmapBackgroundUrl' => ConfiguracionSistema::fondoUrl(),
                 'resmapLogoUrl' => ConfiguracionSistema::logoUrl(),
                 'resmapFontSizePx' => $esAccesoInterno

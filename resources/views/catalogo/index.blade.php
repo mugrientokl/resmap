@@ -103,9 +103,6 @@
         max-width: 48rem;
     }
     .catalogo-master-shell .catalogo-card {
-        background: transparent !important;
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
         transition:
             transform 160ms ease,
             border-color 160ms ease,
@@ -115,7 +112,12 @@
             backdrop-filter 120ms ease;
         will-change: transform, box-shadow;
     }
-    .catalogo-master-shell .catalogo-card:hover {
+    body.estilo-moderno .catalogo-master-shell .catalogo-card {
+        background: transparent !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    body.estilo-moderno .catalogo-master-shell .catalogo-card:hover {
         background: linear-gradient(135deg, rgba(255,255,255,.86), rgba(255,239,236,.70)) !important;
         -webkit-backdrop-filter: blur(10px) saturate(115%) !important;
         backdrop-filter: blur(10px) saturate(115%) !important;
@@ -125,15 +127,15 @@
     .catalogo-orden-trigger {
         min-height: 44px;
     }
-    .catalogo-master-shell aside,
-    .catalogo-master-shell #catalogo-sugerencias,
-    .catalogo-master-shell #catalogo-selector,
-    .catalogo-master-shell .catalogo-results-toolbar {
+    body.estilo-moderno .catalogo-master-shell aside,
+    body.estilo-moderno .catalogo-master-shell #catalogo-sugerencias,
+    body.estilo-moderno .catalogo-master-shell #catalogo-selector,
+    body.estilo-moderno .catalogo-master-shell .catalogo-results-toolbar {
         background: transparent !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }
-    .catalogo-master-shell #catalogo-sugerencias {
+    body.estilo-moderno .catalogo-master-shell #catalogo-sugerencias {
         background: rgba(255,250,248,.82) !important;
         -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
         backdrop-filter: blur(18px) saturate(125%) !important;
@@ -288,6 +290,8 @@
         </div>
     </form>
 </main>
+
+<x-producto-detalle />
 
 <script>
 (() => {

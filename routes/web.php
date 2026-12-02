@@ -404,6 +404,10 @@ Route::middleware([
         ->middleware(['auth', 'role:Administrador'])
         ->name('configuracion.index');
 
+    Route::put('/administracion/estilo', [ConfiguracionController::class, 'actualizarEstilo'])
+        ->middleware(['auth', 'role:Administrador'])
+        ->name('configuracion.estilo.actualizar');
+
     Route::put('/administracion/fondo', [ConfiguracionController::class, 'actualizarFondo'])
         ->middleware(['auth', 'role:Administrador'])
         ->name('configuracion.fondo.actualizar');

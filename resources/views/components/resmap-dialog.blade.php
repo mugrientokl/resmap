@@ -16,8 +16,8 @@
                 <select id="resmap-dialog-select" class="mt-2 w-full rounded-md border border-gray-300 p-2.5 text-sm shadow-sm"></select>
             </div>
             <div class="mt-6 flex justify-end gap-3">
-                <button id="resmap-dialog-cancel" type="button" class="hidden rounded-md border border-[#d9aaa3] px-5 py-2.5 font-bold text-[#8f241d] hover:bg-[#fffaf9]">Cancelar</button>
-                <button id="resmap-dialog-confirm" type="button" class="rounded-md bg-[#b52f25] px-5 py-2.5 font-bold text-white hover:bg-[#8f241d]">Entendido</button>
+                <button id="resmap-dialog-cancel" type="button" class="resmap-button resmap-button--secondary hidden rounded-md border border-[#d9aaa3] px-5 py-2.5 font-bold text-[#8f241d] hover:bg-[#fffaf9]">Cancelar</button>
+                <button id="resmap-dialog-confirm" type="button" class="resmap-button rounded-md bg-[#b52f25] px-5 py-2.5 font-bold text-white hover:bg-[#8f241d]">Entendido</button>
             </div>
         </div>
     </section>

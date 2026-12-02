@@ -1,0 +1,989 @@
+body.estilo-clasico {
+    --resmap-classic-primary: var(--resmap-primary);
+    --resmap-classic-primary-hover: #8f241d;
+    --resmap-classic-primary-deep: #721d18;
+    --resmap-classic-background: #fff;
+    --resmap-classic-surface: #fff;
+    --resmap-classic-surface-secondary: #f7e8e6;
+    --resmap-classic-border: #e8c8c3;
+    --resmap-classic-text: #241817;
+    --resmap-classic-text-secondary: #65504c;
+    --resmap-classic-radius: .75rem;
+    --resmap-classic-shadow: 0 8px 24px rgba(100, 40, 35, .10);
+    --resmap-glass-background: var(--resmap-classic-surface);
+    --resmap-glass-backdrop: none;
+    color: var(--resmap-classic-text);
+    background: var(--resmap-classic-background) !important;
+    background-image: none !important;
+    background-attachment: scroll;
+}
+
+html:has(body.estilo-clasico) {
+    background: #fff !important;
+}
+
+body.estilo-clasico [class*="backdrop-blur"],
+body.estilo-clasico :is(
+    .resmap-glass,
+    .dashboard-header,
+    .period-bar,
+    .stat-card,
+    .chart-card,
+    .pos-header,
+    .pos-panel,
+    .report-filters,
+    .report-filter-toggle,
+    .report-filters-header,
+    .report-filter-section,
+    .report-filters-footer,
+    .offer-heading-panel,
+    .home-contact-heading-panel,
+    .home-contact-address,
+    .home-footer-copy,
+    .public-footer,
+    .resmap-public-header,
+    .servicio-seleccion-panel,
+    .servicio-opcion,
+    .solicitud-panel,
+    .login-card,
+    .login-field,
+    .password-recovery-card,
+    .password-recovery-field,
+    [data-configuracion-cabecera],
+    [data-configuracion-secciones],
+    [data-estilo-option],
+    [data-fondo-option],
+    [data-logo-option],
+    [data-fuente-option],
+    [data-notificacion-option]
+) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.estilo-clasico :is(
+    .resmap-glass,
+    .dashboard-header,
+    .period-bar,
+    .stat-card,
+    .chart-card,
+    .pos-header,
+    .pos-panel,
+    .report-filters,
+    .report-filter-toggle,
+    .report-filters-header,
+    .report-filter-section,
+    .report-filters-footer,
+    .offer-heading-panel,
+    .home-contact-heading-panel,
+    .home-contact-address,
+    .home-footer-copy,
+    .public-footer,
+    .resmap-public-header,
+    .servicio-seleccion-panel,
+    .servicio-opcion,
+    .solicitud-panel,
+    .login-card,
+    .login-field,
+    .password-recovery-card,
+    .password-recovery-field,
+    .resmap-table-shell,
+    .movement-table-shell,
+    .inventario-table-shell,
+    .catalogo-filtros,
+    .catalogo-filtros-panel,
+    .catalogo-buscador,
+    .tarjeta-producto,
+    .product-card,
+    [data-configuracion-cabecera],
+    [data-configuracion-secciones],
+    [data-estilo-option],
+    [data-fondo-option],
+    [data-logo-option],
+    [data-fuente-option],
+    [data-notificacion-option]
+) {
+    border-color: var(--resmap-classic-border);
+    border-radius: var(--resmap-classic-radius);
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: var(--resmap-classic-shadow);
+}
+
+body.estilo-clasico .catalogo-card {
+    border-color: var(--resmap-classic-border);
+    border-radius: var(--resmap-classic-radius);
+    background: var(--resmap-classic-surface);
+    box-shadow: var(--resmap-classic-shadow);
+}
+
+body.estilo-clasico .catalogo-card:hover {
+    background: var(--resmap-classic-surface-secondary);
+    background-image: none;
+}
+
+body.estilo-clasico .catalogo-master-shell.resmap-glass {
+    border-color: var(--resmap-classic-border);
+    background: var(--resmap-classic-surface) !important;
+}
+
+body.estilo-clasico.catalogo-page #catalogo-filtros {
+    margin-top: -1rem;
+}
+
+body.estilo-clasico.catalogo-page .catalogo-master-shell,
+body.estilo-clasico.catalogo-page .catalogo-master-shell * {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+body.estilo-clasico.catalogo-page #catalogo-filtros :is(input[type="text"], input[type="number"], select, .catalogo-orden-trigger) {
+    background: #f3edeb !important;
+}
+
+body.estilo-clasico .catalogo-master-shell #catalogo-sugerencias {
+    background: var(--resmap-classic-surface);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.estilo-clasico .resmap-theme-surface {
+    background: var(--resmap-classic-surface);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.estilo-clasico [data-eliminar-fondo]:not(:hover):not(:focus-visible),
+body.estilo-clasico [data-eliminar-logo]:not(:hover):not(:focus-visible) {
+    background: var(--resmap-classic-surface);
+}
+
+body.estilo-clasico :is(.login-card, .password-recovery-card) {
+    filter: none !important;
+}
+
+body.estilo-clasico:has(.login-card) {
+    position: relative;
+    isolation: isolate;
+    background: var(--resmap-classic-primary-hover) !important;
+    background-image: none !important;
+}
+
+body.estilo-clasico:has(.login-card)::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: var(--resmap-classic-primary);
+    clip-path: polygon(0 0, 73% 0, 42% 50%, 53% 50%, 24% 100%, 0 100%);
+    pointer-events: none;
+}
+
+body.estilo-clasico .login-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: #fff;
+    padding: 0 !important;
+}
+
+body.estilo-clasico .login-card a {
+    border: 0 !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico .login-card :is(h1, label) {
+    color: #fff !important;
+}
+
+body.estilo-clasico .login-card .login-field {
+    border: 1px solid var(--resmap-classic-primary-hover) !important;
+    background: rgba(255, 255, 255, .12) !important;
+    background-image: none !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico .login-card .login-field::placeholder {
+    color: rgba(255, 255, 255, .75);
+}
+
+body.estilo-clasico .login-card .login-field:-webkit-autofill,
+body.estilo-clasico .login-card .login-field:-webkit-autofill:hover,
+body.estilo-clasico .login-card .login-field:-webkit-autofill:focus {
+    -webkit-text-fill-color: #fff;
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    caret-color: #fff;
+}
+
+body.estilo-clasico .login-card #toggle-password {
+    color: #fff !important;
+}
+
+body.estilo-clasico .login-card a:is(:hover, :focus-visible) {
+    background: var(--resmap-classic-primary-hover) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico .login-card .resmap-button--primary {
+    border: 0 !important;
+    background: rgba(255, 255, 255, .12) !important;
+}
+
+body.estilo-clasico .login-card .resmap-button--primary:is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, .2) !important;
+}
+
+body.estilo-clasico .login-card :is(a, button) {
+    border-radius: .5rem !important;
+}
+
+body.estilo-clasico .login-field,
+body.estilo-clasico .password-recovery-field {
+    color-scheme: light;
+}
+
+body.estilo-clasico :is(#solicitud-modal, #servicio-modal) .solicitud-panel {
+    border-color: var(--resmap-classic-border) !important;
+    border-radius: var(--resmap-classic-radius) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: var(--resmap-classic-shadow) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.estilo-clasico :is(#solicitud-modal, #servicio-modal) form :is(input, select, textarea) {
+    border-color: var(--resmap-classic-border) !important;
+    background: #fff !important;
+    color: var(--resmap-classic-text) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.estilo-clasico #servicio-modal form input:not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+body.estilo-clasico #servicio-modal form select,
+body.estilo-clasico #servicio-modal form textarea {
+    border-color: var(--resmap-classic-border) !important;
+    background: #fff !important;
+    color: var(--resmap-classic-text) !important;
+}
+
+body.estilo-clasico :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not(.login-field),
+    select,
+    textarea
+) {
+    border-color: var(--resmap-classic-border) !important;
+    background: #fff !important;
+    color: var(--resmap-classic-text) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+body.estilo-clasico :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not(.login-field),
+    select,
+    textarea
+)::placeholder {
+    color: var(--resmap-classic-text-secondary);
+    opacity: 1;
+}
+
+body.estilo-clasico :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not(.login-field),
+    select,
+    textarea
+):focus-visible {
+    border-color: var(--resmap-classic-primary) !important;
+    outline: 3px solid var(--resmap-classic-primary);
+    outline-offset: 2px;
+}
+
+body.estilo-clasico :is(input, select, textarea):disabled {
+    background: #f3f4f6 !important;
+    color: #766a68 !important;
+    cursor: not-allowed;
+}
+
+body.estilo-clasico :is(input, select, textarea)[aria-invalid="true"],
+body.estilo-clasico :is(input, select, textarea).is-invalid {
+    border-color: #b42318 !important;
+}
+
+body.estilo-clasico :is(input, select, textarea)[aria-invalid="true"]:focus-visible,
+body.estilo-clasico :is(input, select, textarea).is-invalid:focus-visible {
+    outline-color: #b42318;
+}
+
+body.estilo-clasico select option {
+    background: #fff;
+    color: var(--resmap-classic-text);
+}
+
+body.estilo-clasico .resmap-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: .5rem !important;
+    font-weight: 700;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+body.estilo-clasico .resmap-button.hidden {
+    display: none;
+}
+
+body.estilo-clasico .resmap-button--primary {
+    border: 1px solid var(--resmap-classic-primary) !important;
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico .resmap-button--primary:is(:hover, :focus-visible) {
+    border-color: var(--resmap-classic-primary-hover) !important;
+    background: var(--resmap-classic-primary-hover) !important;
+}
+
+body.estilo-clasico .resmap-button--secondary {
+    border: 1px solid var(--resmap-classic-border) !important;
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep) !important;
+}
+
+body.estilo-clasico .resmap-button--secondary:is(:hover, :focus-visible) {
+    border-color: var(--resmap-classic-primary) !important;
+    background: var(--resmap-classic-surface-secondary) !important;
+}
+
+body.estilo-clasico :is(
+    .producto-select-menu,
+    .actividad-select-menu,
+    .actividad-date-menu,
+    .movement-select-menu,
+    .movement-date-menu,
+    .inventario-select-menu,
+    .period-select-menu,
+    .pos-select-menu,
+    .solicitud-select-menu,
+    .resumen-select-menu,
+    .solicitudes-select-menu,
+    .solicitudes-date-calendar,
+    .report-custom-menu,
+    .report-date-menu,
+    .catalogo-orden-menu,
+    #catalogo-sugerencias,
+    .servicio-select-menu,
+    #profile-menu
+) {
+    border-color: var(--resmap-classic-border) !important;
+    background: #fff !important;
+    background-image: none !important;
+    color: var(--resmap-classic-text);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--resmap-classic-shadow);
+}
+
+body.estilo-clasico :is(
+    .producto-select-menu,
+    .actividad-select-menu,
+    .movement-select-menu,
+    .inventario-select-menu,
+    .period-select-menu,
+    .pos-select-menu,
+    .solicitud-select-menu,
+    .resumen-select-menu,
+    .solicitudes-select-menu,
+    .servicio-select-menu
+) button:hover,
+body.estilo-clasico :is(
+    .producto-select-menu,
+    .actividad-select-menu,
+    .movement-select-menu,
+    .inventario-select-menu,
+    .period-select-menu,
+    .pos-select-menu,
+    .solicitud-select-menu,
+    .resumen-select-menu,
+    .solicitudes-select-menu,
+    .servicio-select-menu
+) button[aria-selected="true"],
+body.estilo-clasico :is(
+    .actividad-date-grid,
+    .movement-date-grid,
+    .report-date-grid,
+    .solicitudes-date-grid
+) button:hover {
+    background: var(--resmap-classic-surface-secondary) !important;
+    color: var(--resmap-classic-primary-deep) !important;
+}
+
+body.estilo-clasico :is(
+    .actividad-date-grid,
+    .movement-date-grid,
+    .report-date-grid,
+    .solicitudes-date-grid
+) button[aria-selected="true"] {
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > main :is(
+    .resmap-table-shell,
+    .movement-table-shell,
+    .inventario-table-shell
+) {
+    max-width: 100%;
+    overflow-x: auto;
+    background: #fff !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > main :is(.resmap-table-shell, .movement-table-shell, .inventario-table-shell) table {
+    border-collapse: collapse;
+}
+
+body.estilo-clasico.navegacion-izquierda > main table thead,
+body.estilo-clasico.navegacion-izquierda > main table thead tr,
+body.estilo-clasico.navegacion-izquierda > main table thead th,
+body.estilo-clasico.navegacion-izquierda > main .pos-cart-table th {
+    border-color: var(--resmap-classic-primary-deep);
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > main table tbody {
+    background: var(--resmap-classic-surface);
+}
+
+body.estilo-clasico.navegacion-izquierda > main table tbody tr:hover:not([aria-selected="true"]):not([data-state="selected"]):not(.selected):not(.is-selected):not([role="alert"]):not([role="status"]),
+body.estilo-clasico.navegacion-izquierda > main .inventario-table-shell tbody tr:hover:not([aria-selected="true"]):not([data-state="selected"]):not(.selected):not(.is-selected):not([role="alert"]):not([role="status"]) {
+    background: var(--resmap-classic-surface-secondary) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > main table tbody td {
+    border-bottom: 1px solid #eee1de;
+}
+
+body.estilo-clasico.navegacion-izquierda :is(
+    .text-gray-300,
+    .text-gray-400,
+    .text-gray-500,
+    .text-gray-600,
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600
+):not(th) {
+    color: var(--resmap-classic-text-secondary) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav {
+    border-right: 1px solid var(--resmap-classic-primary-hover);
+    background: var(--resmap-classic-primary) !important;
+    color: #fff;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 8px 0 24px rgba(36, 24, 23, .18);
+}
+
+body.estilo-clasico.navegacion-izquierda > nav :is(.nav-link, #profile-menu-button) {
+    border-color: transparent;
+    color: #fff;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav #profile-menu-button {
+    border-color: rgba(255, 255, 255, .7);
+    background: var(--resmap-classic-primary) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda #mobile-menu-button {
+    border: 1px solid rgba(255, 255, 255, .7);
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico.navegacion-izquierda #mobile-menu-button:is(:hover, :focus-visible) {
+    background: var(--resmap-classic-primary-hover) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav .nav-icon {
+    color: #fff;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav .nav-link[aria-current="page"],
+body.estilo-clasico.navegacion-izquierda > nav .nav-link[aria-current="page"]:is(:hover, :focus-visible) {
+    border-color: #fff;
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav .nav-link[aria-current="page"] :is(.nav-icon, .nav-badge) {
+    color: var(--resmap-classic-primary-deep) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav .nav-link:not([aria-current="page"]):is(:hover, :focus-visible),
+body.estilo-clasico.navegacion-izquierda > nav #profile-menu-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    border-color: #fff;
+    background: #8f241d !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav :is(.nav-link, #profile-menu-button):focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav .profile-section {
+    border-color: #8f241d;
+}
+
+body.estilo-clasico.navegacion-izquierda #profile-menu-button .admin-profile-avatar {
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep) !important;
+}
+
+body.estilo-clasico.navegacion-izquierda > nav #profile-menu {
+    border-color: var(--resmap-classic-border);
+    background: #fff !important;
+    color: var(--resmap-classic-text);
+}
+
+body.estilo-clasico.navegacion-izquierda > nav #profile-menu :is(a, button) {
+    color: var(--resmap-classic-text);
+}
+
+body.estilo-clasico.navegacion-izquierda > nav #profile-menu :is(a, button):hover {
+    background: var(--resmap-classic-surface-secondary);
+    color: var(--resmap-classic-primary-deep);
+}
+
+body.estilo-clasico.navegacion-izquierda #main-menu {
+    background: var(--resmap-classic-primary);
+}
+
+body.estilo-clasico.navegacion-superior:not(.public-navigation) #main-navigation {
+    background: var(--resmap-classic-primary) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.estilo-clasico.navegacion-superior:not(.public-navigation) .nav-link {
+    color: #fff;
+}
+
+body.estilo-clasico.navegacion-superior:not(.public-navigation) .nav-link[aria-current="page"] {
+    border-color: #fff;
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep);
+}
+
+body.estilo-clasico.navegacion-superior:not(.public-navigation) #profile-menu-button {
+    border-color: #fff;
+    background: var(--resmap-classic-primary);
+    color: #fff;
+}
+
+body.estilo-clasico.navegacion-superior:not(.public-navigation) #profile-menu {
+    background: #fff !important;
+    color: var(--resmap-classic-text);
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) {
+    border: 1px solid transparent;
+    border-radius: 1rem !important;
+    background: var(--resmap-classic-primary) !important;
+    color: #fff;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: 0 4px 16px rgba(36, 24, 23, .08);
+}
+
+body.estilo-clasico.public-navigation.homepage #home-navigation.has-banner-fill {
+    background: linear-gradient(
+        var(--navigation-fill-direction, to top),
+        var(--resmap-classic-primary) 0%,
+        var(--resmap-classic-primary) var(--navigation-fill),
+        transparent var(--navigation-fill),
+        transparent 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    backdrop-filter: blur(16px) !important;
+}
+
+@media (min-width: 1024px) {
+    body.estilo-clasico.public-navigation.homepage #home-navigation.has-banner-fill #public-menu {
+        background: transparent !important;
+        box-shadow: none;
+    }
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) :is(.nav-link, #profile-menu-button, #public-menu-toggle) {
+    border-color: transparent;
+    border-radius: .5rem;
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep);
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) .nav-link[aria-current="page"] {
+    position: relative;
+    border-color: transparent;
+    font-weight: 800;
+    box-shadow: none;
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) .nav-link[aria-current="page"]::after {
+    position: absolute;
+    bottom: .3rem;
+    left: 50%;
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 9999px;
+    background: currentColor;
+    content: '';
+    transform: translateX(-50%);
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) :is(.nav-link, #profile-menu-button, #public-menu-toggle):is(:hover, :focus-visible) {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) :is(.nav-link, #profile-menu-button, #public-menu-toggle)[aria-current="page"]:is(:hover, :focus-visible) {
+    box-shadow: none;
+}
+
+body.estilo-clasico.public-navigation :is(#home-navigation, #main-navigation) :is(.nav-link, #profile-menu-button, #public-menu-toggle):focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+body.estilo-clasico.public-navigation.homepage #home-navigation.has-banner-fill #public-menu-toggle {
+    background: linear-gradient(
+        var(--navigation-fill-direction, to top),
+        #fff 0%, #fff var(--button-fill, 0%),
+        var(--resmap-classic-primary) var(--button-fill, 0%), var(--resmap-classic-primary) 100%
+    ) !important;
+    color: color-mix(in srgb, var(--resmap-classic-primary-deep) var(--button-fill, 0%), white);
+}
+
+@media (min-width: 1024px) {
+    body.estilo-clasico.public-navigation.homepage #home-navigation.has-banner-fill #public-menu .nav-link {
+        background: linear-gradient(
+            var(--navigation-fill-direction, to top),
+            #fff 0%, #fff var(--button-fill, 0%),
+            var(--resmap-classic-primary) var(--button-fill, 0%), var(--resmap-classic-primary) 100%
+        ) !important;
+        color: color-mix(in srgb, var(--resmap-classic-primary-deep) var(--button-fill, 0%), white);
+    }
+
+    body.estilo-clasico.public-navigation.homepage #home-navigation.has-banner-fill #public-menu .nav-link span {
+        background: linear-gradient(
+            var(--navigation-fill-direction, to top),
+            var(--resmap-classic-primary-deep) 0%, var(--resmap-classic-primary-deep) var(--button-fill, 0%),
+            #fff var(--button-fill, 0%), #fff 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+body.estilo-clasico.public-navigation #public-menu {
+    background: var(--resmap-classic-primary) !important;
+    box-shadow: 0 8px 18px rgba(36, 24, 23, .12);
+}
+
+body.estilo-clasico .navigation-progress {
+    display: none !important;
+}
+
+body.estilo-clasico.homepage .hero-bleed,
+body.estilo-clasico.homepage .home-contact-section {
+    background: #fff !important;
+    background-image: none !important;
+}
+
+body.estilo-clasico.homepage .hero-feature {
+    border: 1px solid var(--resmap-classic-border);
+    border-radius: 1rem;
+    background: #fff !important;
+    color: var(--resmap-classic-text);
+    box-shadow: var(--resmap-classic-shadow);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transition: none;
+}
+
+body.estilo-clasico.homepage .hero-feature :is(p, h1, h2) {
+    color: var(--resmap-classic-text);
+}
+
+body.estilo-clasico.homepage .hero-feature :is(a, button) {
+    border: 1px solid var(--resmap-classic-primary);
+    border-radius: .5rem !important;
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico.homepage .hero-feature :is(a, button):is(:hover, :focus-visible) {
+    background: var(--resmap-classic-primary-hover) !important;
+}
+
+body.estilo-clasico.homepage .home-contact-cards .resmap-glass {
+    border: 1px solid var(--resmap-classic-primary);
+    border-radius: .75rem !important;
+    background: var(--resmap-classic-primary) !important;
+    color: #fff;
+}
+
+body.estilo-clasico.homepage .home-contact-cards .resmap-glass :is(strong, span) {
+    color: #fff;
+}
+
+body.estilo-clasico.homepage .home-contact-cards .resmap-glass > span:first-child {
+    border-color: rgba(255, 255, 255, .6);
+    background: transparent !important;
+    color: #fff;
+}
+
+body.estilo-clasico.homepage .home-contact-heading-panel {
+    border: 0;
+    border-radius: .75rem !important;
+    background: #fff !important;
+    box-shadow: none;
+}
+
+body.estilo-clasico.homepage .home-contact-heading-panel :is(h2, h3) {
+    color: var(--resmap-classic-primary);
+}
+
+body.estilo-clasico.homepage .home-categories {
+    background: #fff;
+}
+
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-info {
+    border-top: 0;
+    background: #fff !important;
+    color: #000;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-info :is(p, h2, span, a) {
+    color: #000;
+}
+
+body.estilo-clasico.catalogo-page .public-footer {
+    border: 0;
+    border-radius: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-left: 0;
+    background: #fff !important;
+    box-shadow: none;
+}
+
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-copy {
+    position: relative;
+    border: 0;
+    border-radius: 0;
+    padding-top: .75rem;
+    padding-bottom: 0;
+    background: #fff !important;
+    box-shadow: none;
+    color: #000;
+}
+
+body.estilo-clasico.homepage .home-footer-copy {
+    padding-bottom: 6rem;
+}
+
+@media (min-width: 1024px) {
+    body.estilo-clasico.homepage .home-footer-copy {
+        padding-bottom: 2rem;
+    }
+}
+
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-copy::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(22rem, calc(100% - 2rem));
+    height: 1px;
+    background: var(--resmap-classic-primary);
+    transform: translateX(-50%);
+}
+
+body.estilo-clasico #abrir-carrito-completo,
+body.estilo-clasico #barra-whatsapp a {
+    border-radius: .75rem !important;
+}
+
+body.estilo-clasico #barra-whatsapp a:hover {
+    transform: none;
+}
+
+@media (max-width: 639px), (max-height: 700px) {
+    body.estilo-clasico #servicio-seleccion-modal:not(.hidden) {
+        align-items: start;
+    }
+}
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-links a:hover,
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-credit a:hover,
+body.estilo-clasico:is(.homepage, .catalogo-page) .home-footer-info .home-footer-credit a:hover span {
+    color: #000;
+    text-decoration: underline;
+}
+
+body.estilo-clasico [role="dialog"] > :is(div, section),
+body.estilo-clasico [role="dialog"] :is(.solicitud-panel, .servicio-seleccion-panel, .pos-modal-panel, .servicio-opcion),
+body.estilo-clasico #resmap-dialog > section {
+    border-color: var(--resmap-classic-border);
+    background: #fff !important;
+    background-image: none !important;
+    color: var(--resmap-classic-text);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--resmap-classic-shadow);
+}
+
+body.estilo-clasico :is(.actividad-date-grid, .movement-date-grid, .report-date-grid, .solicitudes-date-grid) button:focus-visible,
+body.estilo-clasico [role="dialog"] :is(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid var(--resmap-classic-primary);
+    outline-offset: 2px;
+}
+
+body.estilo-clasico [role="dialog"]::backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.estilo-clasico [data-configuracion-secciones] a.is-selected,
+body.estilo-clasico [data-configuracion-secciones] a[aria-current="page"],
+body.estilo-clasico [data-estilo-option].is-selected,
+body.estilo-clasico [data-fondo-option].is-selected,
+body.estilo-clasico [data-logo-option].is-selected,
+body.estilo-clasico [data-fuente-option].is-selected {
+    border-color: var(--resmap-classic-primary) !important;
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico [data-estilo-option].is-selected :is(span, strong),
+body.estilo-clasico [data-fondo-option].is-selected :is(span, div),
+body.estilo-clasico [data-logo-option].is-selected :is(span, div),
+body.estilo-clasico [data-fuente-option].is-selected :is(span, strong) {
+    color: #fff !important;
+}
+
+body.estilo-clasico [data-notificacion-option]:has(input:checked) {
+    border-color: var(--resmap-classic-primary);
+    background: var(--resmap-classic-surface-secondary) !important;
+}
+
+body.estilo-clasico [data-estilo-option]:is(:hover, :focus-within),
+body.estilo-clasico [data-eliminar-fondo]:is(:hover, :focus-visible),
+body.estilo-clasico [data-eliminar-logo]:is(:hover, :focus-visible) {
+    transform: none;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) nav {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) nav p {
+    display: none;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-paginator-pages {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page {
+    display: inline-grid;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid var(--resmap-classic-border);
+    border-radius: .5rem;
+    background: #fff !important;
+    color: var(--resmap-classic-primary-deep) !important;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: none;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page:not(.report-sales-page-disabled):not(.report-sales-page-current):hover {
+    background: var(--resmap-classic-surface-secondary) !important;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) .report-sales-page-current {
+    border-color: var(--resmap-classic-primary);
+    background: var(--resmap-classic-primary) !important;
+    color: #fff !important;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+    color: var(--resmap-classic-text-secondary);
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) span {
+    color: var(--resmap-classic-primary-deep);
+    font-weight: 800;
+}
+
+@media (max-width: 639px) {
+    body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) nav,
+    body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+        grid-column: 1;
+        justify-self: center;
+    }
+
+    body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) nav {
+        grid-row: 1;
+    }
+
+    body.estilo-clasico :is(.inventario-pagination, .cliente-historial-pagination) :is(.inventario-resultados, .cliente-historial-resultados) {
+        grid-row: 2;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.estilo-clasico *,
+    body.estilo-clasico *::before,
+    body.estilo-clasico *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

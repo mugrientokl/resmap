@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
 class AuthSecurityTest extends TestCase
@@ -24,9 +25,9 @@ class AuthSecurityTest extends TestCase
         $this->assertSame('lax', config('session.same_site'));
     }
 
-    public function test_global_control_stylesheet_is_loaded_on_application_and_auth_pages(): void
+    public function test_vite_stylesheet_is_loaded_on_application_and_auth_pages(): void
     {
-        $stylesheet = asset('css/global-controls.css');
+        $stylesheet = Vite::asset('resources/css/app.css');
 
         foreach ([
             route('home'),
@@ -40,6 +41,12 @@ class AuthSecurityTest extends TestCase
         }
 
         $this->assertFileExists(public_path('css/global-controls.css'));
+        $entrypoint = file_get_contents(resource_path('css/app.css'));
+        $this->assertIsString($entrypoint);
+        $this->assertStringContainsString('../../public/css/global-controls.css', $entrypoint);
+        $this->assertStringContainsString('../../public/css/fondo-sistema.css', $entrypoint);
+        $this->assertStringContainsString('./themes/clasico.css', $entrypoint);
+
         $styles = file_get_contents(public_path('css/global-controls.css'));
 
         $this->assertIsString($styles);
