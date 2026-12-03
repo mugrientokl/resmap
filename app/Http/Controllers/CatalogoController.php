@@ -16,6 +16,7 @@ use App\Services\ActualizarDatosCliente;
 use App\Services\InventarioReservaService;
 use App\Support\Rut;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -58,7 +59,7 @@ class CatalogoController extends Controller
                 ->values(),
             'productosStock' => Producto::query()
                 ->where('activo', true)
-                ->select('id_producto', 'stock', 'precio', 'precio_oferta', 'porcentaje_descuento', 'oferta_inicio_at', 'oferta_fin_at', 'unidad')
+                ->select('id_producto', 'stock', 'activo', 'precio', 'precio_oferta', 'oferta_activa', 'unidad')
                 ->withSum('reservasActivas as stock_reservado', 'cantidad')
                 ->get(),
         ]);
@@ -81,8 +82,7 @@ class CatalogoController extends Controller
             $categoriasSeleccionadas[] = $filtros['categoria'];
         }
 
-        $fecha = now()->toDateTimeString();
-        $condicionOferta = 'precio_oferta IS NOT NULL AND oferta_inicio_at IS NOT NULL AND oferta_fin_at IS NOT NULL AND oferta_inicio_at <= ? AND oferta_fin_at >= ?';
+        $condicionOferta = 'oferta_activa = 1 AND precio_oferta IS NOT NULL';
         $precioVigente = "CASE WHEN {$condicionOferta} THEN precio_oferta ELSE precio END";
 
         $consulta = Producto::with('categoria')
@@ -90,21 +90,21 @@ class CatalogoController extends Controller
             ->where('activo', true)
             ->when(! empty($filtros['nombre']), fn ($query) => $query->buscarCoincidencias(trim($filtros['nombre'])))
             ->when($categoriasSeleccionadas, fn ($query) => $query->whereIn('id_categoria', $categoriasSeleccionadas))
-            ->when(isset($filtros['precio_min']), fn ($query) => $query->whereRaw("({$precioVigente}) >= CAST(? AS DECIMAL(12, 2))", [$fecha, $fecha, $filtros['precio_min']]))
-            ->when(isset($filtros['precio_max']), fn ($query) => $query->whereRaw("({$precioVigente}) <= CAST(? AS DECIMAL(12, 2))", [$fecha, $fecha, $filtros['precio_max']]));
+            ->when(isset($filtros['precio_min']), fn ($query) => $query->whereRaw("({$precioVigente}) >= CAST(? AS DECIMAL(12, 2))", [$filtros['precio_min']]))
+            ->when(isset($filtros['precio_max']), fn ($query) => $query->whereRaw("({$precioVigente}) <= CAST(? AS DECIMAL(12, 2))", [$filtros['precio_max']]));
 
         if (($filtros['tipo_precio'] ?? null) === 'oferta') {
             $consulta->enOferta();
         } elseif (($filtros['tipo_precio'] ?? null) === 'normal') {
-            $consulta->whereRaw("NOT ({$condicionOferta})", [$fecha, $fecha]);
+            $consulta->whereRaw("NOT ({$condicionOferta})");
         }
 
-        $consulta->orderByRaw("CASE WHEN {$condicionOferta} THEN 0 ELSE 1 END", [$fecha, $fecha]);
+        $consulta->orderByRaw("CASE WHEN {$condicionOferta} THEN 0 ELSE 1 END");
         match ($filtros['orden'] ?? 'populares') {
             'nombre_asc' => $consulta->orderBy('nombre'),
             'nombre_desc' => $consulta->orderByDesc('nombre'),
-            'precio_asc' => $consulta->orderByRaw("({$precioVigente}) ASC", [$fecha, $fecha]),
-            'precio_desc' => $consulta->orderByRaw("({$precioVigente}) DESC", [$fecha, $fecha]),
+            'precio_asc' => $consulta->orderByRaw("({$precioVigente}) ASC"),
+            'precio_desc' => $consulta->orderByRaw("({$precioVigente}) DESC"),
             default => $consulta
                 ->withSum(['detallesVenta as unidades_vendidas' => fn ($query) => $query->whereHas('venta', fn ($venta) => $venta->completadas())], 'cantidad')
                 ->orderByDesc('unidades_vendidas'),
@@ -123,7 +123,7 @@ class CatalogoController extends Controller
 
         $productosBuscador = Producto::query()
             ->where('activo', true)
-            ->select('id_producto', 'nombre', 'codigo_barra', 'codigo_origen', 'id_categoria', 'stock', 'precio', 'precio_oferta', 'porcentaje_descuento', 'oferta_inicio_at', 'oferta_fin_at', 'unidad')
+            ->select('id_producto', 'nombre', 'codigo_barra', 'codigo_origen', 'id_categoria', 'stock', 'activo', 'precio', 'precio_oferta', 'oferta_activa', 'unidad')
             ->withSum('reservasActivas as stock_reservado', 'cantidad')
             ->orderBy('nombre')
             ->get();
@@ -174,6 +174,7 @@ class CatalogoController extends Controller
             'direccion' => ['nullable', 'string', 'max:255'],
             'region' => ['required', 'string', 'max:100'],
             'comuna' => ['required', 'string', 'max:100'],
+            'ciudad' => ['required', 'string', 'max:100'],
             'detalles_productos' => ['required', 'array', 'min:1'],
             'detalles_productos.*.id_producto' => [
                 'required',
@@ -223,10 +224,16 @@ class CatalogoController extends Controller
             'correo.email' => 'Escribe un correo electrónico válido.',
             'telefono.required' => 'Escribe tu teléfono chileno.',
             'telefono.regex' => 'El teléfono debe contener los dígitos nacionales.',
+            'region.required' => 'Selecciona una región de atención.',
+            'comuna.required' => 'Selecciona una comuna de atención.',
+            'ciudad.required' => 'Selecciona una ciudad de atención.',
             'correo.required' => 'Escribe el correo donde recibirás tu cotización.',
             'detalles_productos.required' => 'Selecciona al menos un repuesto para cotizar.',
             'detalles_productos.min' => 'Selecciona al menos un repuesto para cotizar.',
         ]);
+
+        ZonasAtencion::validar($data, ['region', 'comuna', 'ciudad']);
+        ZonasAtencion::validar($data, ['direccion_region', 'direccion_comuna', 'direccion_ciudad']);
 
         $telefono = $data['prefijo_telefono'].$data['telefono'];
         validator(['telefono' => $telefono], [
@@ -307,7 +314,7 @@ class CatalogoController extends Controller
                 'direccion' => $data['direccion'] ?? null,
                 'region' => $data['region'],
                 'comuna' => $data['comuna'],
-                'ciudad' => $data['comuna'],
+                'ciudad' => $data['ciudad'],
             ];
 
             $clienteExistente = Cliente::query()->where('rut', $data['rut'])->lockForUpdate()->first();

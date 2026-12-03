@@ -151,8 +151,9 @@ class CotizacionAsincronaTest extends TestCase
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',
-            'region' => 'Metropolitana',
-            'comuna' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
             'detalles_productos' => [
                 ['id_producto' => $productoId, 'cantidad' => 1],
             ],

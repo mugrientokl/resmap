@@ -11,9 +11,11 @@ use App\Models\SolicitudWeb;
 use App\Models\Venta;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
+use App\Support\ConfiguracionSistema;
 use App\Support\Rut;
 use App\Support\TelefonoChileno;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -80,6 +82,8 @@ class PosServicioController extends Controller
                 return $this->respuestaRepetida($request, $ventaExistente);
             }
         }
+
+        ZonasAtencion::validar($datos, ['region_cliente', 'comuna_cliente', 'ciudad_cliente']);
 
         try {
             $resultado = DB::transaction(function () use ($request, $datos, $claveIdempotencia, $conDatosCliente): array {
@@ -167,7 +171,7 @@ class PosServicioController extends Controller
                 }
 
                 $total = $totalCentavos / 100;
-                $neto = round($total / 1.19, 2);
+                $neto = round($total / ConfiguracionSistema::factorIva(), 2);
                 $venta = Venta::create([
                     'clave_idempotencia' => $claveIdempotencia,
                     'fecha' => now(),

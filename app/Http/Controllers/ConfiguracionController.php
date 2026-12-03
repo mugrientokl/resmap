@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ConfiguracionSistema;
+use App\Support\ZonasAtencion;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -9,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ConfiguracionController extends Controller
 {
@@ -29,7 +32,7 @@ class ConfiguracionController extends Controller
     public function index(): View
     {
         $seccion = request('seccion', 'ajustes-visuales');
-        if (! in_array($seccion, ['ajustes-visuales', 'notificaciones'], true)) {
+        if (! in_array($seccion, ['ajustes-visuales', 'notificaciones', 'zonas', 'precios'], true)) {
             $seccion = 'ajustes-visuales';
         }
 
@@ -41,8 +44,70 @@ class ConfiguracionController extends Controller
             'logoActivo' => $this->logoActivo(),
             'tamanoFuente' => $this->tamanoFuente(),
             'notificaciones' => $this->configuracionNotificaciones(),
+            'zonas' => ZonasAtencion::disponibles(),
+            'porcentajeGanancia' => ConfiguracionSistema::porcentajeGanancia(),
+            'porcentajeIva' => ConfiguracionSistema::porcentajeIva(),
             'seccion' => $seccion,
         ]);
+    }
+
+    public function actualizarPrecios(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'porcentaje_ganancia' => ['required', 'numeric', 'min:0', 'max:999.99'],
+            'porcentaje_iva' => ['required', 'numeric', 'min:0', 'max:100'],
+        ], [
+            'porcentaje_ganancia.required' => 'Ingresa el porcentaje de ganancia.',
+            'porcentaje_ganancia.max' => 'La ganancia no puede superar 999,99%.',
+            'porcentaje_iva.required' => 'Ingresa el porcentaje de IVA.',
+            'porcentaje_iva.max' => 'El IVA no puede superar 100%.',
+        ]);
+
+        DB::table('configuraciones')->updateOrInsert(
+            ['clave' => 'precio_porcentaje_ganancia'],
+            ['valor' => number_format((float) $validated['porcentaje_ganancia'], 2, '.', '')],
+        );
+        DB::table('configuraciones')->updateOrInsert(
+            ['clave' => 'precio_porcentaje_iva'],
+            ['valor' => number_format((float) $validated['porcentaje_iva'], 2, '.', '')],
+        );
+
+        return redirect()->route('configuracion.index', ['seccion' => 'precios'])
+            ->with('success', 'La configuración de ganancia e IVA fue actualizada.');
+    }
+
+    public function agregarZona(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'region' => ['required', 'string', 'max:100'],
+            'comuna' => ['required', 'string', 'max:100'],
+            'ciudad' => ['required', 'string', 'max:100', Rule::unique('zonas_atencion')->where(fn ($query) => $query
+                ->where('region', $request->input('region'))
+                ->where('comuna', $request->input('comuna')))],
+        ], [
+            'region.required' => 'Selecciona una región.',
+            'comuna.required' => 'Selecciona una comuna.',
+            'ciudad.required' => 'Escribe una ciudad o localidad.',
+            'ciudad.unique' => 'Esta zona de atención ya está habilitada.',
+        ]);
+
+        DB::table('zonas_atencion')->insert($datos);
+
+        return redirect()->route('configuracion.index', ['seccion' => 'zonas'])->with('success', 'Zona de atención agregada.');
+    }
+
+    public function eliminarZona(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'region' => ['required', 'string'],
+            'comuna' => ['required', 'string'],
+            'ciudad' => ['required', 'string'],
+        ]);
+
+        $eliminadas = DB::table('zonas_atencion')->where($datos)->delete();
+        abort_if($eliminadas === 0, 404);
+
+        return redirect()->route('configuracion.index', ['seccion' => 'zonas'])->with('success', 'Zona de atención eliminada.');
     }
 
     public function actualizarLogo(Request $request): RedirectResponse

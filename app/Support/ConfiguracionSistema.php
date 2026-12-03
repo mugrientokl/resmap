@@ -7,6 +7,35 @@ use Illuminate\Support\Facades\Storage;
 
 class ConfiguracionSistema
 {
+    public const GANANCIA_PORCENTAJE_DEFAULT = 30.0;
+
+    public const IVA_PORCENTAJE_DEFAULT = 19.0;
+
+    public static function porcentajeGanancia(): float
+    {
+        $valor = DB::table('configuraciones')->where('clave', 'precio_porcentaje_ganancia')->value('valor');
+        $porcentaje = is_numeric($valor) ? (float) $valor : self::GANANCIA_PORCENTAJE_DEFAULT;
+
+        return $porcentaje >= 0 && $porcentaje <= 999.99
+            ? $porcentaje
+            : self::GANANCIA_PORCENTAJE_DEFAULT;
+    }
+
+    public static function porcentajeIva(): float
+    {
+        $valor = DB::table('configuraciones')->where('clave', 'precio_porcentaje_iva')->value('valor');
+        $porcentaje = is_numeric($valor) ? (float) $valor : self::IVA_PORCENTAJE_DEFAULT;
+
+        return $porcentaje >= 0 && $porcentaje <= 100
+            ? $porcentaje
+            : self::IVA_PORCENTAJE_DEFAULT;
+    }
+
+    public static function factorIva(): float
+    {
+        return 1 + self::porcentajeIva() / 100;
+    }
+
     public static function estiloActivo(): string
     {
         $valor = DB::table('configuraciones')->where('clave', 'estilo_sistema')->value('valor');

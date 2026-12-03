@@ -76,8 +76,8 @@
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-                <label for="margen_objetivo" class="block text-sm font-medium text-gray-700">Margen objetivo sobre precio neto (%)</label>
-                <input id="margen_objetivo" type="number" step="0.01" name="margen_objetivo" value="{{ old('margen_objetivo', '30') }}" min="0" max="999.99" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
+                <label for="margen_objetivo" class="block text-sm font-medium text-gray-700">Ganancia sobre costo (%)</label>
+                <input id="margen_objetivo" type="number" step="0.01" name="margen_objetivo" value="{{ old('margen_objetivo', number_format($porcentajeGanancia, 2, '.', '')) }}" min="0" max="999.99" class="mt-1 block w-full rounded-md border border-gray-300 p-2">
             </div>
             <div>
                 <label for="costo_neto_unitario" class="block text-sm font-medium text-gray-700">Costo neto unitario inicial</label>
@@ -111,17 +111,18 @@
     const margenObjetivo = document.getElementById('margen_objetivo');
     const precioVenta = document.getElementById('precio_venta');
     const precioRecomendado = document.getElementById('precio_recomendado');
+    const porcentajeIva = {{ json_encode((float) $porcentajeIva) }};
     let precioEditado = precioVenta.value !== '';
 
     function actualizarPrecioProducto() {
         const costo = Number(costoInicial.value || 0);
         const margen = Number(margenObjetivo.value || 0);
         if (costo > 0) {
-            const recomendado = Math.round(costo * (1 + margen / 100) * 1.19 * 100) / 100;
+            const recomendado = Math.round(costo * (1 + margen / 100) * (1 + porcentajeIva / 100) * 100) / 100;
             if (!precioEditado) {
                 precioVenta.value = recomendado.toFixed(2);
             }
-            precioRecomendado.textContent = `Recomendación con IVA referencial (19%): $${recomendado.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. El precio final es editable.`;
+            precioRecomendado.textContent = `Recomendación con IVA (${porcentajeIva.toLocaleString('es-CL')}%): $${recomendado.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. El precio final es editable.`;
         } else {
             precioRecomendado.textContent = 'Ingresa un costo neto para calcular una recomendación; el precio final se define manualmente.';
         }

@@ -68,6 +68,12 @@
         outline: none;
         box-shadow: 0 0 0 3px rgba(181,47,37,.12) !important;
     }
+    .movement-select-trigger:disabled {
+        background: #e5e7eb;
+        color: #6b7280;
+        cursor: not-allowed;
+        box-shadow: none !important;
+    }
     .movement-select-control {
         position: relative;
         z-index: 20;
@@ -145,6 +151,11 @@
     .movement-date-grid button:hover { background: rgba(181,47,37,.16); }
     .movement-date-grid button[aria-selected="true"] { background: #b52f25; color: #fff; }
     .movement-date-grid button.movement-date-outside { color: #9a8c88; }
+    .movement-date-grid button:disabled {
+        background: #e5e7eb;
+        color: #9a8c88;
+        cursor: not-allowed;
+    }
     #movement-modal > div,
     #movement-provider-modal > div,
     #movement-detail-modal > div {
@@ -199,9 +210,9 @@
                 </div>
             </div>
             <div class="movement-filter-field movement-select-control">
-                <label for="movement-filter-reason" class="mb-1 block text-sm font-medium text-gray-700">Motivo</label>
+                <label for="movement-filter-reason" class="mb-1 block text-sm font-medium text-gray-700">Movimiento</label>
                 <select id="movement-filter-reason" name="motivo" class="movement-native-select w-full">
-                    <option value="">Todos los motivos</option>
+                    <option value="">Todos los movimientos</option>
                     @foreach($motivos as $valor => $motivo)
                         <option value="{{ $valor }}" @selected(request('motivo') === $valor)>{{ $motivo }}</option>
                     @endforeach
@@ -236,7 +247,7 @@
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Tipo</th>
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Cantidad</th>
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Stock Resultante</th>
-                    <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Motivo</th>
+                    <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Movimiento</th>
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Proveedor</th>
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Usuario</th>
                     <th class="px-4 py-3 text-xs font-medium uppercase text-gray-500">Detalle</th>
@@ -323,20 +334,21 @@
             <div class="movement-modal-field movement-select-control">
                 <label for="movement-type" class="mb-1 block text-sm font-medium text-gray-700">Tipo de movimiento</label>
                 <select id="movement-type" name="tipo" class="movement-native-select w-full" required>
-                    <option value="ingreso" @selected(old('tipo', 'ingreso') === 'ingreso')>Ingreso (+)</option>
+                    <option value="" @selected(!old('tipo'))>Selecciona primero el tipo</option>
+                    <option value="ingreso" @selected(old('tipo') === 'ingreso')>Ingreso (+)</option>
                     <option value="egreso" @selected(old('tipo') === 'egreso')>Egreso (-)</option>
                     <option value="ajuste" @selected(old('tipo') === 'ajuste')>Ajuste de Stock</option>
                 </select>
             </div>
             <div class="movement-modal-field movement-select-control">
-                <label for="movement-reason" class="mb-1 block text-sm font-medium text-gray-700">Motivo</label>
-                <select id="movement-reason" name="motivo" class="movement-native-select w-full" required>
-                    <option value="">Seleccione motivo</option>
+                <label for="movement-reason" class="mb-1 block text-sm font-medium text-gray-700">Movimiento</label>
+                <select id="movement-reason" name="motivo" class="movement-native-select w-full" required @disabled(!old('tipo'))>
+                    <option value="">Selecciona un movimiento</option>
                     <option data-types="ingreso" value="Compra / Adquisición" @selected(old('motivo') === 'Compra / Adquisición')>Compra / Adquisición</option>
                     <option data-types="egreso" value="Merma / Daño" @selected(old('motivo') === 'Merma / Daño')>Merma / Daño</option>
                     <option data-types="egreso" value="Devolución" @selected(old('motivo') === 'Devolución')>Devolución al proveedor</option>
                     <option data-types="ajuste" value="Ajuste de inventario" @selected(old('motivo') === 'Ajuste de inventario')>Ajuste de inventario</option>
-                    <option data-types="ajuste" value="Uso interno" @selected(old('motivo') === 'Uso interno')>Uso interno</option>
+                    <option data-types="egreso" value="Uso interno" @selected(old('motivo') === 'Uso interno')>Uso interno</option>
                 </select>
             </div>
             <div id="movement-provider-field" class="movement-modal-field movement-select-control hidden">
@@ -354,7 +366,7 @@
             </div>
             <div>
                 <label for="movement-event-date" class="mb-1 block text-sm font-medium text-gray-700">Fecha del evento</label>
-                <input id="movement-event-date" type="date" name="fecha_evento" value="{{ old('fecha_evento', now()->toDateString()) }}" class="w-full rounded-md border border-gray-300 p-2 text-sm" required>
+                <input id="movement-event-date" type="date" name="fecha_evento" value="{{ old('fecha_evento', now()->toDateString()) }}" max="{{ now()->toDateString() }}" class="w-full rounded-md border border-gray-300 p-2 text-sm" required>
             </div>
             <div id="movement-document-field" class="hidden">
                 <label for="movement-document" class="mb-1 block text-sm font-medium text-gray-700">Número de folio / documento</label>
@@ -377,17 +389,15 @@
                         </div>
                         <div>
                             <label for="movement-product-{{ $index }}-quantity" class="movement-quantity-label mb-1 block text-sm font-medium text-gray-700">Cantidad</label>
-                            <input id="movement-product-{{ $index }}-quantity" type="number" name="productos[{{ $index }}][cantidad]" value="{{ $linea['cantidad'] ?? '' }}" min="1" max="2147483647" class="movement-quantity w-full rounded-md border border-gray-300 p-2 text-sm">
+                            <input id="movement-product-{{ $index }}-quantity" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" name="productos[{{ $index }}][cantidad]" value="{{ $linea['cantidad'] ?? '' }}" class="movement-quantity w-full rounded-md border border-gray-300 p-2 text-sm">
                         </div>
                         <div class="movement-price-field hidden">
                             <label for="movement-product-{{ $index }}-price" class="mb-1 block text-sm font-medium text-gray-700">Costo neto unitario de adquisición</label>
                             <input id="movement-product-{{ $index }}-price" type="number" name="productos[{{ $index }}][precio_entrada]" value="{{ $linea['precio_entrada'] ?? '' }}" min="0" max="99999999.99" step="0.01" class="movement-price w-full rounded-md border border-gray-300 p-2 text-sm">
                             <p class="movement-cost-preview mt-1 text-xs text-gray-600"></p>
                             <p class="movement-last-purchase mt-1 text-xs text-gray-600" aria-live="polite"></p>
-                            <label for="movement-product-{{ $index }}-sale-price" class="mb-1 mt-3 block text-sm font-medium text-gray-700">Precio final de venta (con IVA y margen de ganancia)</label>
-                            <input id="movement-product-{{ $index }}-sale-price" type="number" name="productos[{{ $index }}][precio_venta_manual]" value="" min="0" max="99999999.99" step="0.01" class="movement-sale-price w-full rounded-md border border-gray-300 p-2 text-sm">
-                            <p class="movement-sale-price-preview mt-1 text-xs text-gray-600" aria-live="polite"></p>
-                            <input type="hidden" name="productos[{{ $index }}][aplicar_precio_venta]" value="1" class="movement-apply-price">
+                            <input type="hidden" name="productos[{{ $index }}][aplicar_precio_venta]" value="0" class="movement-apply-price">
+                            <input type="hidden" name="productos[{{ $index }}][precio_venta_manual]" value="" class="movement-sale-price">
                         </div>
                         <button type="button" class="remove-movement-line justify-self-start text-sm font-medium text-red-700 underline">Quitar producto</button>
                     </div>
@@ -466,10 +476,11 @@
             control.appendChild(menu);
 
             const render = () => {
+                trigger.disabled = select.disabled;
                 trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
                 menu.replaceChildren();
                 Array.from(select.options).forEach(option => {
-                    if (option.hidden && !option.selected) return;
+                    if (option.hidden || option.disabled) return;
                     const item = document.createElement('button');
                     item.type = 'button';
                     item.setAttribute('role', 'option');
@@ -496,7 +507,7 @@
                 menu.hidden = abierto;
             });
             select.addEventListener('change', render);
-            new MutationObserver(render).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled', 'selected'] });
+            new MutationObserver(render).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected', 'hidden'] });
             render();
         };
 
@@ -550,6 +561,7 @@
                     boton.type = 'button';
                     boton.textContent = fecha.getDate();
                     boton.dataset.movementDate = iso(fecha);
+                    boton.disabled = Boolean(input.max && boton.dataset.movementDate > input.max);
                     boton.classList.toggle('movement-date-outside', fecha.getMonth() !== month);
                     boton.setAttribute('aria-selected', String(input.value === boton.dataset.movementDate));
                     boton.addEventListener('click', () => {
@@ -605,7 +617,7 @@
                 const detail = await response.json();
                 detailContent.replaceChildren();
                 const fields = {
-                    'Producto': detail.producto, 'Tipo': detail.tipo, 'Motivo': detail.motivo,
+                    'Producto': detail.producto, 'Tipo': detail.tipo, 'Movimiento': detail.motivo,
                     'Fecha del evento': detail.fecha_evento, 'Fecha de registro': detail.fecha,
                     'Cantidad': detail.cantidad, 'Stock anterior': detail.stock_anterior, 'Stock resultante': detail.stock_nuevo,
                     'Usuario': detail.usuario, 'Proveedor': detail.proveedor, 'Contacto': detail.contacto_proveedor,
@@ -804,6 +816,9 @@
         const movementForm = document.getElementById('movement-form');
         const movementType = document.getElementById('movement-type');
         const movementReason = document.getElementById('movement-reason');
+        const movementOptions = Array.from(movementReason.options).filter(option => option.value).map(option => option.cloneNode(true));
+        const porcentajeGanancia = {{ json_encode((float) $porcentajeGanancia) }};
+        const porcentajeIva = {{ json_encode((float) $porcentajeIva) }};
         const providerField = document.getElementById('movement-provider-field');
         const providerSelect = document.getElementById('movement-provider');
         const newProviderButton = document.getElementById('movement-new-provider');
@@ -831,12 +846,14 @@
                 const quantity = line.querySelector('.movement-quantity');
                 const price = line.querySelector('.movement-price');
                 const selected = Boolean(product.value);
-                search.required = true;
+                search.disabled = !movementType.value || !movementReason.value;
+                search.required = !search.disabled;
                 if (!selected) search.setCustomValidity(search.required || search.value.trim() ? 'Selecciona un repuesto de la lista de sugerencias.' : '');
                 product.disabled = !selected;
-                quantity.disabled = !selected;
-                quantity.required = selected;
-                quantity.min = movementType.value === 'ajuste' ? '0' : '1';
+                quantity.disabled = !selected || search.disabled;
+                quantity.required = !quantity.disabled;
+                quantity.setCustomValidity(movementType.value !== 'ajuste' && quantity.value !== '' && Number(quantity.value) < 1
+                    ? 'La cantidad debe ser mayor que cero.' : '');
                 line.querySelector('.movement-quantity-label').textContent = movementType.value === 'ajuste' ? 'Nuevo stock' : 'Cantidad';
                 line.querySelector('.movement-price-field').classList.toggle('hidden', !isPurchase || !selected);
                 price.disabled = !selected || !isPurchase;
@@ -845,60 +862,34 @@
                 const lastPurchaseMessage = line.querySelector('.movement-last-purchase');
                 if (!selected) {
                     lastPurchaseMessage.textContent = '';
-                } else if (!lastPurchase) {
-                    lastPurchaseMessage.textContent = 'Sin adquisiciones anteriores registradas.';
+                } else if (lastPurchase?.costo_unitario_neto == null) {
+                    lastPurchaseMessage.textContent = 'Último costo neto unitario adquirido: sin registrar.';
                 } else {
                     const money = (amount) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(amount)}`;
-                    const details = [lastPurchase.fecha ? `Fecha: ${lastPurchase.fecha}` : null];
-                    if (lastPurchase.cantidad !== null) details.push(`Cantidad: ${lastPurchase.cantidad}`);
-                    if (lastPurchase.costo_total !== null) {
-                        details.push(`Costo neto total: ${money(lastPurchase.costo_total)}`);
-                        if (lastPurchase.cantidad > 0) details.push(`Unitario: ${money(lastPurchase.costo_total / lastPurchase.cantidad)}`);
-                    } else {
-                        details.push('Costo no registrado');
-                    }
-                    if (lastPurchase.proveedor) details.push(`Proveedor: ${lastPurchase.proveedor}`);
-                    lastPurchaseMessage.textContent = `Última adquisición registrada: ${details.filter(Boolean).join(' · ')}`;
+                    lastPurchaseMessage.textContent = `Último costo neto unitario adquirido: ${money(lastPurchase.costo_unitario_neto)}`;
                 }
                 const catalogItem = productCatalog.find((item) => String(item.id) === product.value);
                 const applyPrice = line.querySelector('.movement-apply-price');
-                applyPrice.disabled = true;
-                applyPrice.value = selected && isPurchase ? '1' : '0';
                 const salePrice = line.querySelector('.movement-sale-price');
-                const salePricePreview = line.querySelector('.movement-sale-price-preview');
-                salePrice.disabled = !selected || !isPurchase;
-                salePrice.required = selected && isPurchase;
                 const costPreview = line.querySelector('.movement-cost-preview');
                 if (selected && catalogItem && isPurchase) {
                     const quantity = Number(line.querySelector('.movement-quantity').value || 0);
                     const unitCost = Number(price.value || 0);
-                    const previousCost = catalogItem.costo_promedio_neto;
-                    const newAverage = quantity > 0 && catalogItem.stock + quantity > 0
-                        ? Math.round((((catalogItem.stock * (previousCost || 0)) + (quantity * unitCost)) / (catalogItem.stock + quantity)) * 100) / 100
-                        : 0;
-                    const margin = Number(catalogItem.margen_objetivo || 30);
-                    const recommended = newAverage > 0
-                        ? Math.round(newAverage * (1 + margin / 100) * 1.19 * 100) / 100
-                        : 0;
                     const money = (amount) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(amount)}`;
-                    costPreview.textContent = quantity > 0 && unitCost > 0
-                        ? `Costo total: ${money(quantity * unitCost)} · Costo promedio nuevo: ${money(newAverage)} · Precio recomendado con IVA referencial: ${money(recommended)}`
-                        : `Costo promedio actual: ${previousCost !== null ? money(previousCost) : 'sin registrar'} · Precio actual: ${money(catalogItem.precio)}`;
+                    costPreview.textContent = `Precio de venta actual: ${money(catalogItem.precio)}`;
+                    const recommended = unitCost > 0
+                        ? Math.round(unitCost * (1 + porcentajeGanancia / 100) * (1 + porcentajeIva / 100) * 100) / 100
+                        : 0;
                     if (recommended > 0) {
-                        if (salePrice.dataset.editado !== 'true') {
-                            salePrice.value = recommended.toFixed(2);
-                        }
-                        salePricePreview.textContent = `Recomendación con IVA referencial (19%): ${money(recommended)}. El precio final es editable.`;
-                    } else {
-                        salePricePreview.textContent = 'Ingresa costo y cantidad para calcular una recomendación; el precio final se define manualmente.';
+                        salePrice.dataset.recommended = recommended.toFixed(2);
                     }
                 } else {
                     costPreview.textContent = '';
-                    salePricePreview.textContent = '';
+                    salePrice.dataset.recommended = '';
                 }
                 line.querySelector('.remove-movement-line').classList.toggle('hidden', lines.length === 1);
             });
-            addMovementLineButton.disabled = lines.length >= 100 || lines.some((line) => !line.querySelector('input[type="hidden"]').value);
+            addMovementLineButton.disabled = !movementType.value || !movementReason.value || lines.length >= 100 || lines.some((line) => !line.querySelector('input[type="hidden"]').value);
         };
 
         const addMovementLine = () => {
@@ -924,7 +915,7 @@
             });
             line.querySelector('.movement-apply-price').value = '0';
             line.querySelector('.movement-sale-price').value = '';
-            line.querySelector('.movement-sale-price').dataset.editado = 'false';
+            line.querySelector('.movement-sale-price').dataset.recommended = '';
             const lineSelect = line.querySelector('select');
             if (lineSelect) {
                 lineSelect.value = '';
@@ -941,11 +932,11 @@
         const setupMovementLine = (line) => {
             const picker = line.querySelector('.product-picker');
             picker.addEventListener('productchange', updateMovementLines);
-            line.querySelector('.movement-quantity').addEventListener('input', updateMovementLines);
-            line.querySelector('.movement-price').addEventListener('input', updateMovementLines);
-            line.querySelector('.movement-sale-price').addEventListener('input', (event) => {
-                event.currentTarget.dataset.editado = 'true';
+            line.querySelector('.movement-quantity').addEventListener('input', (event) => {
+                event.currentTarget.value = event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 5);
+                updateMovementLines();
             });
+            line.querySelector('.movement-price').addEventListener('input', updateMovementLines);
             line.querySelector('.remove-movement-line').addEventListener('click', () => {
                 line.remove();
                 updateMovementLines();
@@ -968,13 +959,12 @@
         };
 
         const updateReasons = () => {
-            Array.from(movementReason.options).forEach((option) => {
-                if (!option.value) return;
-                const allowed = option.dataset.types === movementType.value;
-                option.hidden = !allowed;
-                option.disabled = !allowed;
-                if (!allowed && option.selected) movementReason.value = '';
-            });
+            const selected = movementReason.value;
+            const allowed = movementOptions.filter(option => option.dataset.types === movementType.value);
+            movementReason.replaceChildren(new Option('Selecciona un movimiento', ''), ...allowed.map(option => option.cloneNode(true)));
+            movementReason.value = allowed.some(option => option.value === selected) ? selected : '';
+            movementReason.disabled = !movementType.value;
+            movementReason.dispatchEvent(new Event('change', { bubbles: true }));
             updateProviderField();
         };
 
@@ -987,7 +977,7 @@
             previousFocus = document.activeElement;
             movementModal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
-            movementModal.querySelector('[role="combobox"]')?.focus();
+            movementType.closest('.movement-select-control').querySelector('.movement-select-trigger')?.focus();
         };
 
         const closeProviderModal = () => {
@@ -1072,15 +1062,40 @@
                     .join('\n');
 
                 window.resmapConfirm(
-                    `Movimiento: ${movementType.selectedOptions[0].textContent.trim()}\nMotivo: ${movementReason.selectedOptions[0].textContent.trim()}\n\n${summary}\n\n¿Deseas registrar estos cambios?`,
+                    `Tipo: ${movementType.selectedOptions[0].textContent.trim()}\nMovimiento: ${movementReason.selectedOptions[0].textContent.trim()}\n\n${summary}\n\n¿Deseas registrar estos cambios?`,
                     {
                         title: 'Confirmar movimiento de inventario',
                         confirmText: 'Registrar movimiento',
                     },
                 ).then((confirmed) => {
                     if (confirmed) {
-                        window.resmapLoading?.iniciarFormulario(movementForm, event.submitter);
-                        movementForm.submit();
+                        (async () => {
+                            if (movementReason.value === 'Compra / Adquisición') {
+                                for (const line of Array.from(movementLines.querySelectorAll('.movement-line'))) {
+                                    const productId = line.querySelector('input[type="hidden"][name$="[id_producto]"]')?.value;
+                                    const product = productCatalog.find((item) => String(item.id) === productId);
+                                    const unitCost = Number(line.querySelector('.movement-price')?.value || 0);
+                                    if (!product || unitCost <= 0) continue;
+                                    const recommended = Math.round(unitCost * (1 + porcentajeGanancia / 100) * (1 + porcentajeIva / 100) * 100) / 100;
+                                    const money = (amount) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(amount)}`;
+                                    const decision = await window.resmapPriceDecision(
+                                        `${product.etiqueta}\n\nPrecio de venta anterior: ${money(product.precio)}\nPrecio recomendado nuevo: ${money(recommended)}\n\nGanancia configurada: ${porcentajeGanancia}% · IVA configurado: ${porcentajeIva}%`,
+                                        {
+                                            title: 'Confirmar precio de venta',
+                                            confirmText: 'Confirmar decisión',
+                                            currentPrice: product.precio,
+                                            recommendedPrice: recommended,
+                                        },
+                                    );
+                                    const applyPrice = line.querySelector('.movement-apply-price');
+                                    const manualPrice = line.querySelector('.movement-sale-price');
+                                    applyPrice.value = decision?.accion === 'cambiar' ? '1' : '0';
+                                    manualPrice.value = decision?.accion === 'cambiar' ? String(decision.precio) : '';
+                                }
+                            }
+                            window.resmapLoading?.iniciarFormulario(movementForm, event.submitter);
+                            movementForm.submit();
+                        })();
                     }
                 });
             }

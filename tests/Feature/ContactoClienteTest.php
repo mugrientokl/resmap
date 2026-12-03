@@ -60,9 +60,9 @@ class ContactoClienteTest extends TestCase
             'giro_cliente' => 'Comercio',
             'correo_cliente' => 'cliente@example.test',
             'direccion_cliente' => 'Calle 123',
-            'region_cliente' => 'Metropolitana',
-            'comuna_cliente' => 'Santiago',
-            'ciudad_cliente' => 'Santiago',
+            'region_cliente' => 'Biobío',
+            'comuna_cliente' => 'Los Ángeles',
+            'ciudad_cliente' => 'Los Ángeles',
             'acteco_emisor' => '475201',
             'tipo_venta' => 'del_giro',
             'tipo_compra' => 'del_giro',
@@ -164,7 +164,7 @@ class ContactoClienteTest extends TestCase
         $venta = [
             'rut' => '12345678-5', 'nombre_cliente' => 'Empresa', 'contacto' => 'Ana',
             'correo_cliente' => 'cliente@example.test', 'direccion_cliente' => 'Calle 123',
-            'region_cliente' => 'Metropolitana', 'comuna_cliente' => 'Santiago', 'ciudad_cliente' => 'Santiago',
+            'region_cliente' => 'Biobío', 'comuna_cliente' => 'Los Ángeles', 'ciudad_cliente' => 'Los Ángeles',
             'acteco_emisor' => '475201', 'tipo_venta' => 'del_giro', 'tipo_compra' => 'del_giro',
             'tipo_documento' => 'Boleta Electrónica', 'medio_pago' => 'Efectivo',
             'detalles' => [['id_producto' => $producto, 'cantidad' => 1]],
@@ -366,6 +366,7 @@ class ContactoClienteTest extends TestCase
             'telefono' => '12345678',
             'region' => 'Biobío',
             'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
         ];
     }
 

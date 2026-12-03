@@ -144,7 +144,7 @@ class SolicitudWebController extends Controller
         $productos = $this->productosDeSolicitud($solicitud);
         $totales = $this->totalesDeSolicitud($productos);
         $productosDisponibles = Producto::query()->where('activo', true)
-            ->select(['id_producto', 'nombre', 'codigo_origen', 'codigo_barra', 'precio', 'stock'])
+            ->select(['id_producto', 'nombre', 'codigo_origen', 'codigo_barra', 'activo', 'precio', 'precio_oferta', 'oferta_activa', 'stock'])
             ->withSum(['reservasActivas as stock_reservado' => function ($query) use ($solicitud): void {
                 if ($solicitud->cotizacion) {
                     $query->where('cotizacion_id', '!=', $solicitud->cotizacion->id_cotizacion);
@@ -229,7 +229,7 @@ class SolicitudWebController extends Controller
             $producto = $productos->get($detalle['id_producto']);
             $cantidad = (int) $detalle['cantidad'];
             $precioIva = (float) ($producto?->precioVigente() ?? 0);
-            $precioNeto = round($precioIva / 1.19);
+            $precioNeto = round($precioIva / ConfiguracionSistema::factorIva());
 
             return [
                 'producto' => $producto,
@@ -538,7 +538,7 @@ class SolicitudWebController extends Controller
                     $detallesVenta[] = compact('producto', 'cantidad', 'subtotal');
                 }
 
-                $neto = round($total / 1.19, 2);
+                $neto = round($total / ConfiguracionSistema::factorIva(), 2);
                 $venta = Venta::create([
                     'fecha' => now(),
                     'tipo_documento' => 'Boleta Electrónica',
@@ -652,7 +652,7 @@ class SolicitudWebController extends Controller
                 throw ValidationException::withMessages(['precio_servicio' => 'El total supera el máximo permitido para la venta.']);
             }
             $total = $totalCentavos / 100;
-            $neto = round($total / 1.19, 2);
+            $neto = round($total / ConfiguracionSistema::factorIva(), 2);
             $venta = Venta::create([
                 'fecha' => now(),
                 'tipo_documento' => 'Resumen interno',

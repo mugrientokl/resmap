@@ -192,9 +192,9 @@ class B2BQuotationFlowTest extends TestCase
             ->assertSee('Teléfono:')
             ->assertSee('+56912345678')
             ->assertSee('Región:')
-            ->assertSee('Metropolitana')
+            ->assertSee('Biobío')
             ->assertSee('Ciudad:')
-            ->assertSee('Santiago')
+            ->assertSee('Los Ángeles')
             ->assertSee('Esperando tener una buena acogida por parte de ustedes')
             ->assertDontSee('Empresa nueva')
             ->assertDontSee('Contacto nuevo')
@@ -299,8 +299,9 @@ class B2BQuotationFlowTest extends TestCase
             'correo' => 'nuevo@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '87654321',
-            'region' => 'Metropolitana',
-            'comuna' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
             'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
         ])->assertRedirect(route('catalogo.index'))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('clientes', ['rut' => '12345678-5', 'nombre' => 'Cliente de prueba']);
@@ -733,9 +734,9 @@ class B2BQuotationFlowTest extends TestCase
             'rut' => '12.345.678-5',
             'giro' => 'Comercio',
             'direccion' => 'Calle 123',
-            'region' => 'Metropolitana',
-            'comuna' => 'Santiago',
-            'ciudad' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
             'contacto' => 'Responsable receptor',
             'tipo_compra' => 'del_giro',
             'correo' => 'cliente@example.test',
@@ -1224,8 +1225,9 @@ class B2BQuotationFlowTest extends TestCase
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',
             'preferencia_cotizacion' => 'solo_correo',
-            'region' => 'Metropolitana',
-            'comuna' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
             'detalles_productos' => [
                 ['id_producto' => $productId, 'cantidad' => $cantidad],
             ],

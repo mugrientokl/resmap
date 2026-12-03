@@ -13,9 +13,11 @@ use App\Notifications\ProductoStockCritico;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
 use App\Services\ResumenInternoVentaPdf;
+use App\Support\ConfiguracionSistema;
 use App\Support\Rut;
 use App\Support\TelefonoChileno;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,11 +35,13 @@ class VentaController extends Controller
     {
         $productosDisponibles = Producto::query()
             ->where('activo', true)
-            ->select(['id_producto', 'nombre', 'codigo_origen', 'codigo_barra', 'precio', 'stock'])
+            ->select(['id_producto', 'nombre', 'codigo_origen', 'codigo_barra', 'activo', 'precio', 'precio_oferta', 'oferta_activa', 'stock'])
             ->orderBy('nombre')
             ->get();
 
-        return view('pos.index', compact('productosDisponibles'));
+        return view('pos.index', compact('productosDisponibles'))->with([
+            'porcentajeIva' => ConfiguracionSistema::porcentajeIva(),
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -140,6 +144,8 @@ class VentaController extends Controller
             }
         }
 
+        ZonasAtencion::validar($datos, ['region_cliente', 'comuna_cliente', 'ciudad_cliente']);
+
         try {
             $resultado = DB::transaction(function () use ($request, $datos, $claveIdempotencia) {
                 $actividades = config('services.cotizaciones.actividades_emisor');
@@ -234,7 +240,7 @@ class VentaController extends Controller
                 }
 
                 $totalBruto = $neto;
-                $montoNeto = round($totalBruto / 1.19, 2);
+                $montoNeto = round($totalBruto / ConfiguracionSistema::factorIva(), 2);
                 $montoIva = round($totalBruto - $montoNeto, 2);
 
                 $venta = Venta::create([
@@ -353,6 +359,7 @@ class VentaController extends Controller
     ): JsonResponse {
         $request->session()->flash('success', '¡Venta completada correctamente! El stock fue actualizado.');
         $request->session()->flash('resumen_venta_id', $venta->id_venta);
+        $request->session()->flash('resumen_venta_imprimible', $venta->id_cliente !== null);
 
         return response()->json([
             'message' => $repetida
@@ -371,6 +378,12 @@ class VentaController extends Controller
         $venta = Venta::completadas()->findOrFail($venta);
         if ($venta->cotizacion_version_id !== null) {
             abort_unless($request->user()->tienePermiso('cotizaciones.ver'), 403);
+        }
+
+        if ($request->boolean('imprimir')) {
+            abort_if($venta->cotizacion_version_id !== null || $venta->solicitudServicio !== null, 404);
+
+            return response($resumen->vista($venta, imprimir: true)->render());
         }
 
         return $resumen->descargar($venta);

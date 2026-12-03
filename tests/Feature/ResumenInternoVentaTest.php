@@ -104,7 +104,7 @@ class ResumenInternoVentaTest extends TestCase
             'direccion_cliente' => 'Av. Norte 123',
             'region_cliente' => 'Biobío',
             'comuna_cliente' => 'Los Ángeles',
-            'ciudad_cliente' => 'Concepción',
+            'ciudad_cliente' => 'Los Ángeles',
             'acteco_emisor' => '453000',
             'tipo_venta' => 'del_giro',
             'tipo_compra' => 'del_giro',
@@ -112,6 +112,12 @@ class ResumenInternoVentaTest extends TestCase
         ];
         $datosIncompletos = $datosVenta;
         unset($datosIncompletos['acteco_emisor']);
+
+        $this->actingAs($vendedor)
+            ->postJson('/ventas', [...$datosVenta, 'detalles' => []])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('detalles');
+        $this->assertDatabaseCount('clientes', 0);
 
         $this->actingAs($vendedor)
             ->postJson('/ventas', $datosIncompletos)
@@ -125,7 +131,7 @@ class ResumenInternoVentaTest extends TestCase
         $this->assertSame('Comercio de repuestos', $venta->datos_resumen['giro']);
         $this->assertSame('Los Ángeles', $venta->datos_resumen['comuna']);
         $this->assertSame('Contacto Pos', $venta->datos_resumen['contacto']);
-        $this->assertSame('Concepción', $venta->datos_resumen['ciudad']);
+        $this->assertSame('Los Ángeles', $venta->datos_resumen['ciudad']);
         $this->assertSame('del_giro', $venta->datos_resumen['tipo_venta']);
         $this->assertSame('del_giro', $venta->datos_resumen['tipo_compra']);
         $this->assertSame('Contado', $venta->datos_resumen['forma_pago']);
@@ -133,7 +139,7 @@ class ResumenInternoVentaTest extends TestCase
         $this->assertDatabaseHas('clientes', [
             'rut' => '12345678-5',
             'comuna' => 'Los Ángeles',
-            'ciudad' => 'Concepción',
+            'ciudad' => 'Los Ángeles',
         ]);
 
         $this->get('/pos')
@@ -148,7 +154,8 @@ class ResumenInternoVentaTest extends TestCase
             ->assertSee('id="tipo_venta"', false)
             ->assertDontSee('id="tipo_compra"', false)
             ->assertDontSee('Registrar venta e imprimir')
-            ->assertSee(route('ventas.resumen-interno', $venta->id_venta), false);
+            ->assertSee(route('ventas.resumen-interno', $venta->id_venta), false)
+            ->assertSee('Imprimir resumen interno de la venta');
 
         $this->view('reportes.venta-pdf', [
             'venta' => $venta->load(['user', 'detalles.producto']),
@@ -158,7 +165,7 @@ class ResumenInternoVentaTest extends TestCase
         ])
             ->assertSeeText('Giro: Comercio de repuestos')
             ->assertSeeText('Comuna: Los Ángeles')
-            ->assertSeeText('Ciudad: Concepción')
+            ->assertSeeText('Ciudad: Los Ángeles')
             ->assertSeeText('Atención / contacto: Contacto Pos')
             ->assertSeeText('Tipo de compra: Del giro')
             ->assertSeeInOrder(['Código', 'Producto'])
@@ -168,6 +175,11 @@ class ResumenInternoVentaTest extends TestCase
         $respuesta->assertOk();
         $this->assertStringContainsString('application/pdf', $respuesta->headers->get('content-type'));
         $this->assertStringStartsWith('%PDF', $respuesta->getContent());
+
+        $this->get(route('ventas.resumen-interno', ['venta' => $venta->id_venta, 'imprimir' => 1]))
+            ->assertOk()
+            ->assertSee('window.print()', false)
+            ->assertSeeText('Documento interno');
     }
 
     public function test_customer_giro_is_required_for_invoice_but_optional_for_boleta(): void

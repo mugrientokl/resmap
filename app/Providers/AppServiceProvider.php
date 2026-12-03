@@ -11,6 +11,7 @@ use App\Services\Facturacion\FacturacionSimulada;
 use App\Services\Facturacion\ProveedorFacturacion;
 use App\Services\RegistroActividad;
 use App\Support\ConfiguracionSistema;
+use App\Support\ZonasAtencion;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
@@ -29,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        View::composer('layouts.app', function ($view): void {
+            $view->with('zonasAtencion', ZonasAtencion::disponibles());
+        });
+
         View::composer('*', function ($view): void {
             $usuario = auth()->user();
             $esAccesoInterno = $usuario !== null;

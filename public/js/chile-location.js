@@ -117,6 +117,7 @@ window.inicializarSelectorTelefono = function (selectorId, inputId) {
         event.stopPropagation();
         menu.classList.toggle('hidden');
         boton.setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));
+        if (!menu.classList.contains('hidden')) window.posicionarMenuSelect(boton, menu);
     });
     document.addEventListener('click', () => {
         menu.classList.add('hidden');
@@ -158,6 +159,45 @@ window.inicializarUbicacionChile = function (regionId, comunaId, regionInicial =
     actualizarComunas();
 };
 
+window.inicializarZonaAtencion = function (regionId, comunaId, ciudadId, inicial = {}) {
+    const region = document.getElementById(regionId);
+    const comuna = document.getElementById(comunaId);
+    const ciudad = document.getElementById(ciudadId);
+    if (!region || !comuna || !ciudad) return;
+
+    const zonas = window.resmapZonasAtencion;
+    if (zonas.length === 1 && zonas[0].region === 'Biobío'
+        && zonas[0].comuna === 'Los Ángeles' && zonas[0].ciudad === 'Los Ángeles') {
+        [[region, 'region'], [comuna, 'comuna'], [ciudad, 'ciudad']].forEach(([select, campo]) => {
+            select.replaceChildren(new Option(zonas[0][campo], zonas[0][campo], true, true));
+            select.disabled = true;
+            select.dataset.zonaBloqueada = 'true';
+            select.form?.addEventListener('formdata', event => {
+                if (select.name) event.formData.set(select.name, zonas[0][campo]);
+            });
+        });
+        return;
+    }
+
+    const llenar = (select, etiqueta, valores, seleccionado) => {
+        select.replaceChildren(new Option(`Selecciona ${etiqueta}`, ''));
+        [...new Set(valores)].forEach(valor => select.add(new Option(valor, valor, false, valor === seleccionado)));
+        select.disabled = valores.length === 0;
+    };
+    const actualizarCiudades = seleccionado => {
+        llenar(ciudad, 'una ciudad', zonas.filter(z => z.region === region.value && z.comuna === comuna.value).map(z => z.ciudad), seleccionado);
+    };
+    const actualizarComunas = (comunaInicial, ciudadInicial) => {
+        llenar(comuna, 'una comuna', zonas.filter(z => z.region === region.value).map(z => z.comuna), comunaInicial);
+        actualizarCiudades(ciudadInicial);
+    };
+
+    llenar(region, 'una región', zonas.map(z => z.region), inicial.region);
+    actualizarComunas(inicial.comuna, inicial.ciudad);
+    region.addEventListener('change', () => actualizarComunas('', ''));
+    comuna.addEventListener('change', () => actualizarCiudades(''));
+};
+
 window.inicializarFormularioCatalogo = function () {
     const form = document.querySelector('#solicitud-modal form');
     const telefono = form?.querySelector('#telefono');
@@ -185,13 +225,15 @@ window.inicializarFormularioCatalogo = function () {
     regionWrapper.innerHTML = '<select id="region_solicitud" name="region" required class="w-full border border-[#d9aaa3] bg-white p-3 text-[#241817]"><option value="">Selecciona una región</option></select>';
     const comunaWrapper = document.createElement('div');
     comunaWrapper.innerHTML = '<select id="comuna_solicitud" name="comuna" required disabled class="w-full border border-[#d9aaa3] bg-white p-3 text-[#241817]"><option value="">Selecciona una comuna</option></select>';
-    form.querySelector('#aviso-whatsapp-solicitud').before(regionWrapper, comunaWrapper);
+    const ciudadWrapper = document.createElement('div');
+    ciudadWrapper.innerHTML = '<select id="ciudad_solicitud" name="ciudad" required disabled class="w-full border border-[#d9aaa3] bg-white p-3 text-[#241817]"><option value="">Selecciona una ciudad</option></select>';
+    form.querySelector('#aviso-whatsapp-solicitud').before(regionWrapper, comunaWrapper, ciudadWrapper);
     const regionInicial = form.dataset.regionInitial || '';
     const comunaInicial = form.dataset.comunaInitial || '';
-    inicializarUbicacionChile(
+    inicializarZonaAtencion(
         'region_solicitud',
         'comuna_solicitud',
-        regionInicial,
-        comunaInicial
+        'ciudad_solicitud',
+        { region: regionInicial, comuna: comunaInicial, ciudad: form.dataset.ciudadInitial || '' }
     );
 };

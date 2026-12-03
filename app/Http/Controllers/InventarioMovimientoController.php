@@ -7,6 +7,7 @@ use App\Models\InventarioMovimiento;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\ReservaInventario;
+use App\Support\ConfiguracionSistema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -14,6 +15,14 @@ use Illuminate\Validation\ValidationException;
 
 class InventarioMovimientoController extends Controller
 {
+    private const MOVIMIENTOS_POR_TIPO = [
+        'ingreso' => ['Compra / Adquisición'],
+        'egreso' => ['Merma / Daño', 'Devolución', 'Uso interno'],
+        'ajuste' => ['Ajuste de inventario'],
+        'adquisicion' => ['Compra / Adquisición'],
+        'merma' => ['Merma / Daño'],
+    ];
+
     private const MOTIVOS_FILTRO = [
         'grupo:compra' => 'Compra / Adquisición',
         'grupo:merma' => 'Merma / Daño',
@@ -88,11 +97,13 @@ class InventarioMovimientoController extends Controller
             'productoFiltrado' => isset($filters['producto'])
                 ? Producto::with('categoria')->find($filters['producto'])
                 : null,
+            'porcentajeGanancia' => ConfiguracionSistema::porcentajeGanancia(),
+            'porcentajeIva' => ConfiguracionSistema::porcentajeIva(),
         ]);
     }
 
     /**
-     * @return array<int, array{id: int, categoria: ?int, stock: int, busqueda: string, etiqueta: string, ultima_adquisicion: ?array{fecha: ?string, cantidad: ?int, costo_total: ?float, proveedor: ?string}}>
+     * @return array<int, array{id: int, categoria: ?int, stock: int, precio: float, costo_promedio_neto: ?float, margen_objetivo: float, busqueda: string, etiqueta: string, ultima_adquisicion: ?array{fecha: ?string, cantidad: ?int, costo_total: ?float, costo_unitario_neto: ?float, proveedor: ?string}}>
      */
     private function catalogoProductos(): array
     {
@@ -108,7 +119,7 @@ class InventarioMovimientoController extends Controller
                         });
                 })
                 ->groupBy('id_producto'))
-            ->get(['id_movimiento', 'id_producto', 'fecha_evento', 'created_at', 'cantidad_adquirida', 'precio_entrada', 'proveedor'])
+            ->get(['id_movimiento', 'id_producto', 'fecha_evento', 'created_at', 'cantidad_adquirida', 'precio_entrada', 'costo_unitario_neto', 'proveedor'])
             ->keyBy('id_producto');
 
         return DB::table('productos')
@@ -136,6 +147,11 @@ class InventarioMovimientoController extends Controller
                         'fecha' => ($adquisicion->fecha_evento ?? $adquisicion->created_at)?->format('d/m/Y'),
                         'cantidad' => $adquisicion->cantidad_adquirida !== null ? (int) $adquisicion->cantidad_adquirida : null,
                         'costo_total' => $adquisicion->precio_entrada !== null ? (float) $adquisicion->precio_entrada : null,
+                        'costo_unitario_neto' => $adquisicion->costo_unitario_neto !== null
+                            ? (float) $adquisicion->costo_unitario_neto
+                            : ($adquisicion->precio_entrada !== null && $adquisicion->cantidad_adquirida > 0
+                                ? round((float) $adquisicion->precio_entrada / $adquisicion->cantidad_adquirida, 2)
+                                : null),
                         'proveedor' => $adquisicion->proveedor,
                     ] : null,
                 ];
@@ -174,7 +190,8 @@ class InventarioMovimientoController extends Controller
             'precio_venta_recomendado' => $movimiento->costo_unitario_neto !== null
                 ? Producto::calcularPrecioVentaRecomendado(
                     (float) $movimiento->costo_unitario_neto,
-                    (float) ($movimiento->producto?->margen_objetivo ?? 30),
+                    ConfiguracionSistema::porcentajeGanancia(),
+                    ConfiguracionSistema::porcentajeIva(),
                 )
                 : null,
             'observaciones' => $movimiento->observaciones,
@@ -194,14 +211,17 @@ class InventarioMovimientoController extends Controller
 
     public function store(Request $request)
     {
+        if (\is_string($request->input('documento_proveedor'))) {
+            $request->merge(['documento_proveedor' => mb_strtoupper(trim($request->input('documento_proveedor')))]);
+        }
         $multiple = $request->has('productos');
         $requiereProveedor = $request->input('tipo') === 'adquisicion'
             || \in_array($request->input('motivo'), ['Compra / Adquisición', 'Devolución'], true);
 
         $rules = [
-            'tipo' => ['nullable', 'string', 'in:adquisicion,merma,ajuste,ingreso,egreso'],
+            'tipo' => ['required', 'string', Rule::in(array_keys(self::MOVIMIENTOS_POR_TIPO))],
             'motivo' => ['required', 'string', 'max:255'],
-            'fecha_evento' => ['required', 'date_format:Y-m-d'],
+            'fecha_evento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'proveedor_id' => [Rule::requiredIf($requiereProveedor), 'nullable', 'integer', 'exists:proveedores,id'],
             'documento_proveedor' => ['nullable', 'string', 'max:100'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
@@ -211,7 +231,7 @@ class InventarioMovimientoController extends Controller
             $rules += [
                 'productos' => ['required', 'array', 'min:1', 'max:100'],
                 'productos.*.id_producto' => ['required', 'integer', 'distinct', 'exists:productos,id_producto'],
-                'productos.*.cantidad' => ['required', 'integer', 'min:'.($request->input('tipo') === 'ajuste' ? 0 : 1), 'max:2147483647'],
+                'productos.*.cantidad' => ['required', 'integer', 'regex:/^[0-9]{1,5}$/', 'min:'.($request->input('tipo') === 'ajuste' ? 0 : 1), 'max:99999'],
                 'productos.*.precio_entrada' => [Rule::requiredIf($esCompra), 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
                 'productos.*.aplicar_precio_venta' => ['nullable', 'boolean'],
                 'productos.*.precio_venta_manual' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
@@ -219,24 +239,24 @@ class InventarioMovimientoController extends Controller
         } else {
             $rules += [
                 'id_producto' => ['required', 'exists:productos,id_producto'],
-                'stock_nuevo' => [Rule::requiredIf(! $request->filled('tipo') || $request->input('tipo') === 'ajuste'), 'nullable', 'integer', 'min:0', 'max:2147483647'],
-                'cantidad' => ['nullable', 'required_if:tipo,adquisicion,merma,ingreso,egreso', 'integer', 'min:1', 'max:2147483647'],
+                'stock_nuevo' => [Rule::requiredIf($request->input('tipo') === 'ajuste'), 'nullable', 'integer', 'regex:/^[0-9]{1,5}$/', 'min:0', 'max:99999'],
+                'cantidad' => ['nullable', 'required_if:tipo,adquisicion,merma,ingreso,egreso', 'integer', 'regex:/^[0-9]{1,5}$/', 'min:1', 'max:99999'],
                 'precio_entrada' => ['nullable', 'required_if:tipo,adquisicion', 'numeric', 'min:0', 'max:99999999.99'],
                 'aplicar_precio_venta' => ['nullable', 'boolean'],
+                'precio_venta_manual' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             ];
         }
-        $validated = $request->validate($rules);
-
-        if ($multiple) {
-            $motivosPermitidos = [
-                'ingreso' => ['Compra / Adquisición'],
-                'egreso' => ['Merma / Daño', 'Devolución'],
-                'ajuste' => ['Ajuste de inventario', 'Uso interno'],
-            ];
-            if (! \in_array($validated['motivo'], $motivosPermitidos[$validated['tipo'] ?? ''] ?? [], true)) {
-                throw ValidationException::withMessages(['motivo' => 'El motivo no corresponde al tipo de movimiento.']);
-            }
-        }
+        $validated = $request->validate($rules, [
+            'tipo.required' => 'Selecciona primero el tipo de movimiento.',
+            'motivo.required' => 'Selecciona un movimiento.',
+            'fecha_evento.before_or_equal' => 'La fecha del evento no puede ser posterior a hoy.',
+            'productos.*.cantidad.max' => 'La cantidad máxima es 99999.',
+            'productos.*.cantidad.regex' => 'La cantidad admite como máximo cinco dígitos.',
+            'cantidad.max' => 'La cantidad máxima es 99999.',
+            'cantidad.regex' => 'La cantidad admite como máximo cinco dígitos.',
+            'stock_nuevo.max' => 'El nuevo stock máximo es 99999.',
+            'stock_nuevo.regex' => 'El nuevo stock admite como máximo cinco dígitos.',
+        ], ['motivo' => 'movimiento']);
 
         if ($validated['motivo'] === 'Devolución' && ($validated['tipo'] ?? 'ajuste') !== 'egreso') {
             throw ValidationException::withMessages(['tipo' => 'Una devolución al proveedor debe ser un egreso.']);
@@ -244,18 +264,30 @@ class InventarioMovimientoController extends Controller
         if ($validated['motivo'] === 'Compra / Adquisición' && ! \in_array($validated['tipo'] ?? 'ajuste', ['ingreso', 'adquisicion'], true)) {
             throw ValidationException::withMessages(['tipo' => 'Una adquisición debe ser un ingreso.']);
         }
+        if (! \in_array($validated['motivo'], self::MOVIMIENTOS_POR_TIPO[$validated['tipo']], true)) {
+            throw ValidationException::withMessages(['motivo' => 'El movimiento no corresponde al tipo seleccionado.']);
+        }
         if (! $multiple && $esCompra && ! isset($validated['precio_entrada'])) {
             throw ValidationException::withMessages(['precio_entrada' => 'El costo neto de la adquisición es obligatorio.']);
         }
 
         try {
             DB::transaction(function () use ($validated, $request, $requiereProveedor, $multiple, $esCompra): void {
-                $tipo = $validated['tipo'] ?? 'ajuste';
+                $tipo = $validated['tipo'];
                 $proveedor = $requiereProveedor
-                    ? Proveedor::query()->whereKey($validated['proveedor_id'])->sharedLock()->first()
+                    ? Proveedor::query()->whereKey($validated['proveedor_id'])->lockForUpdate()->first()
                     : null;
                 if ($requiereProveedor && ! $proveedor) {
                     throw ValidationException::withMessages(['proveedor_id' => 'El proveedor seleccionado ya no existe.']);
+                }
+                if ($proveedor && filled($validated['documento_proveedor'] ?? null)
+                    && InventarioMovimiento::query()
+                        ->where('proveedor_id', $proveedor->id)
+                        ->whereRaw('UPPER(TRIM(documento_proveedor)) = ?', [$validated['documento_proveedor']])
+                        ->exists()) {
+                    throw ValidationException::withMessages([
+                        'documento_proveedor' => 'Este folio ya fue registrado para el proveedor seleccionado.',
+                    ]);
                 }
 
                 $lineas = $multiple ? $validated['productos'] : [[
@@ -263,6 +295,7 @@ class InventarioMovimientoController extends Controller
                     'cantidad' => $tipo === 'ajuste' ? ($validated['stock_nuevo'] ?? 0) : ($validated['cantidad'] ?? 0),
                     'precio_entrada' => $validated['precio_entrada'] ?? null,
                     'aplicar_precio_venta' => (bool) ($validated['aplicar_precio_venta'] ?? false),
+                    'precio_venta_manual' => $validated['precio_venta_manual'] ?? null,
                 ]];
                 usort($lineas, fn (array $primera, array $segunda): int => (int) $primera['id_producto'] <=> (int) $segunda['id_producto']);
                 foreach ($lineas as $linea) {
@@ -307,8 +340,9 @@ class InventarioMovimientoController extends Controller
                                 && $linea['precio_venta_manual'] !== ''
                                 ? (float) $linea['precio_venta_manual']
                                 : Producto::calcularPrecioVentaRecomendado(
-                                    $costoPromedio,
-                                    (float) $producto->margen_objetivo,
+                                    $costoUnitarioNeto,
+                                    ConfiguracionSistema::porcentajeGanancia(),
+                                    ConfiguracionSistema::porcentajeIva(),
                                 );
                             if ($precioVenta > 99999999.99) {
                                 throw new \RuntimeException('El precio resultante supera el máximo permitido.');

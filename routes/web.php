@@ -404,9 +404,21 @@ Route::middleware([
         ->middleware(['auth', 'role:Administrador'])
         ->name('configuracion.index');
 
+    Route::post('/administracion/zonas', [ConfiguracionController::class, 'agregarZona'])
+        ->middleware(['auth', 'role:Administrador'])
+        ->name('configuracion.zonas.agregar');
+
+    Route::delete('/administracion/zonas', [ConfiguracionController::class, 'eliminarZona'])
+        ->middleware(['auth', 'role:Administrador'])
+        ->name('configuracion.zonas.eliminar');
+
     Route::put('/administracion/estilo', [ConfiguracionController::class, 'actualizarEstilo'])
         ->middleware(['auth', 'role:Administrador'])
         ->name('configuracion.estilo.actualizar');
+
+    Route::put('/administracion/precios', [ConfiguracionController::class, 'actualizarPrecios'])
+        ->middleware(['auth', 'role:Administrador'])
+        ->name('configuracion.precios.actualizar');
 
     Route::put('/administracion/fondo', [ConfiguracionController::class, 'actualizarFondo'])
         ->middleware(['auth', 'role:Administrador'])

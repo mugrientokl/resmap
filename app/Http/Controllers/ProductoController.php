@@ -578,7 +578,10 @@ class ProductoController extends Controller
         $categorias = Categoria::orderBy('nombre_categoria')->get();
         $nombresExistentes = Producto::pluck('nombre');
 
-        return view('productos.create', compact('categorias', 'nombresExistentes'));
+        return view('productos.create', compact('categorias', 'nombresExistentes'))->with([
+            'porcentajeGanancia' => ConfiguracionSistema::porcentajeGanancia(),
+            'porcentajeIva' => ConfiguracionSistema::porcentajeIva(),
+        ]);
     }
 
     public function store(Request $request)
@@ -627,7 +630,9 @@ class ProductoController extends Controller
         }
 
         $datos = $validator->validated();
-        $margenObjetivo = isset($datos['margen_objetivo']) ? (float) $datos['margen_objetivo'] : 30.0;
+        $margenObjetivo = isset($datos['margen_objetivo'])
+            ? (float) $datos['margen_objetivo']
+            : ConfiguracionSistema::porcentajeGanancia();
         $costoNetoInicial = isset($datos['costo_neto_unitario'])
             ? (float) $datos['costo_neto_unitario']
             : null;
@@ -694,12 +699,15 @@ class ProductoController extends Controller
         $categorias = Categoria::orderBy('nombre_categoria')->get();
         $nombresExistentes = Producto::whereKeyNot($producto->id_producto)->pluck('nombre');
 
-        return view('productos.edit', compact('producto', 'categorias', 'nombresExistentes'));
+        return view('productos.edit', compact('producto', 'categorias', 'nombresExistentes'))->with([
+            'porcentajeGanancia' => ConfiguracionSistema::porcentajeGanancia(),
+            'porcentajeIva' => ConfiguracionSistema::porcentajeIva(),
+        ]);
     }
 
     public function estadoOferta(Request $request, int $id)
     {
-        $producto = Producto::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+        $producto = Producto::query()->findOrFail($id);
         $activoSolicitado = $request->boolean('activo');
         $ofertaSolicitada = $request->boolean('oferta_activa');
         $precioHabitual = (float) $producto->precio;
@@ -711,72 +719,52 @@ class ProductoController extends Controller
                 'string',
                 'max:1000',
             ],
-            'oferta_activa' => ['required', 'boolean'],
-            'porcentaje_descuento' => [
-                $ofertaSolicitada ? 'required' : 'nullable',
-                'numeric',
-                'min:0',
-                'max:100',
-            ],
+            'oferta_activa' => ['nullable', 'boolean'],
             'precio_oferta' => [
-                $ofertaSolicitada ? 'required' : 'nullable',
+                $ofertaSolicitada ? 'required' : 'exclude',
                 'numeric',
-                'min:0',
+                'decimal:0,2',
+                'gt:0',
                 function (string $attribute, mixed $value, \Closure $fail) use ($precioHabitual): void {
                     if ($value !== null && (float) $value >= $precioHabitual) {
                         $fail('El precio de oferta debe ser menor que el precio habitual.');
                     }
                 },
             ],
-            'oferta_inicio_at' => ['nullable', 'date'],
-            'oferta_fin_at' => [
-                $ofertaSolicitada ? 'required' : 'nullable',
-                'date',
-                function (string $attribute, mixed $value, \Closure $fail) use ($request, $ofertaSolicitada): void {
-                    if (! $ofertaSolicitada || $value === null) {
-                        return;
-                    }
-                    $inicioTexto = $request->input('oferta_inicio_at');
-                    $inicio = filled($inicioTexto)
-                        ? Carbon::parse($inicioTexto)
-                        : now();
-                    if (Carbon::parse($value)->lte($inicio)) {
-                        $fail('La fecha de término debe ser posterior al inicio.');
-                    }
-                },
-            ],
         ], [
             'motivo_desactivacion.required' => 'Indica por qué se desactiva el repuesto.',
-            'porcentaje_descuento.required' => 'Indica el porcentaje de descuento.',
             'precio_oferta.required' => 'Indica el precio de oferta.',
-            'precio_oferta.lt' => 'El precio de oferta debe ser menor que el precio habitual.',
-            'oferta_fin_at.required' => 'Indica cuándo termina la oferta.',
-            'oferta_fin_at.after' => 'La fecha de término debe ser posterior al inicio.',
+            'precio_oferta.decimal' => 'El precio de oferta admite hasta dos decimales.',
         ]);
 
         $precioOferta = $ofertaSolicitada
             ? (float) $datos['precio_oferta']
             : null;
-        $porcentaje = $ofertaSolicitada
-            ? ($precioHabitual > 0
-                ? round((1 - $precioOferta / $precioHabitual) * 100, 2)
-                : 0)
-            : null;
-        $inicio = $ofertaSolicitada
-            ? ($datos['oferta_inicio_at'] ? Carbon::parse($datos['oferta_inicio_at']) : now())
-            : null;
-        $fin = $ofertaSolicitada
-            ? Carbon::parse($datos['oferta_fin_at'])
-            : null;
-
-        DB::transaction(function () use ($producto, $activoSolicitado, $precioOferta, $porcentaje, $inicio, $fin, $datos): void {
+        $teniaOferta = false;
+        DB::transaction(function () use ($id, $activoSolicitado, $ofertaSolicitada, $precioOferta, $datos, &$teniaOferta): void {
+            $producto = Producto::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            $teniaOferta = $producto->oferta_activa;
+            if ($ofertaSolicitada && $precioOferta >= (float) $producto->precio) {
+                throw ValidationException::withMessages([
+                    'precio_oferta' => 'El precio de oferta debe ser menor que el precio habitual.',
+                ]);
+            }
+            if ($producto->activo && ! $activoSolicitado && blank($datos['motivo_desactivacion'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'motivo_desactivacion' => 'Indica por qué se desactiva el repuesto.',
+                ]);
+            }
+            $porcentaje = $ofertaSolicitada
+                ? round((1 - $precioOferta / (float) $producto->precio) * 100, 2)
+                : null;
             $seDesactiva = $producto->activo && ! $activoSolicitado;
             $producto->update([
                 'activo' => $activoSolicitado,
+                'oferta_activa' => $ofertaSolicitada,
                 'precio_oferta' => $precioOferta,
                 'porcentaje_descuento' => $porcentaje,
-                'oferta_inicio_at' => $inicio,
-                'oferta_fin_at' => $fin,
+                'oferta_inicio_at' => null,
+                'oferta_fin_at' => null,
             ]);
 
             if ($seDesactiva) {
@@ -799,7 +787,7 @@ class ProductoController extends Controller
         $mensaje = $activoSolicitado ? 'Producto activo en el catálogo.' : 'Producto inactivo en el catálogo.';
         if ($ofertaSolicitada) {
             $mensaje .= ' Oferta configurada.';
-        } elseif ($request->has('oferta_activa')) {
+        } elseif ($teniaOferta) {
             $mensaje .= ' Oferta removida.';
         }
 
@@ -867,7 +855,9 @@ class ProductoController extends Controller
         }
 
         $datos = $validator->validated();
-        $margenObjetivo = isset($datos['margen_objetivo']) ? (float) $datos['margen_objetivo'] : 30.0;
+        $margenObjetivo = isset($datos['margen_objetivo'])
+            ? (float) $datos['margen_objetivo']
+            : ConfiguracionSistema::porcentajeGanancia();
         $costoNeto = isset($datos['costo_neto_unitario'])
             ? (float) $datos['costo_neto_unitario']
             : null;
@@ -906,6 +896,15 @@ class ProductoController extends Controller
                     throw new RuntimeException('El stock no puede quedar por debajo de las reservas de cotizaciones vigentes.');
                 }
 
+                if ($producto->oferta_activa && (float) $datos['precio'] <= (float) $producto->precio_oferta) {
+                    throw ValidationException::withMessages([
+                        'precio' => 'El precio habitual debe ser mayor que el precio de oferta activo.',
+                    ]);
+                }
+                if ($producto->oferta_activa) {
+                    $datos['porcentaje_descuento'] = round((1 - (float) $producto->precio_oferta / (float) $datos['precio']) * 100, 2);
+                }
+
                 $productoDesactivado = $producto->activo && ! (bool) $datos['activo'];
                 if ($productoDesactivado && $motivoDesactivacion === '') {
                     throw ValidationException::withMessages([
@@ -931,6 +930,11 @@ class ProductoController extends Controller
                     ]);
                 }
             });
+        } catch (ValidationException $exception) {
+            if ($imagenNueva !== null) {
+                Storage::disk('public')->delete($imagenNueva);
+            }
+            throw $exception;
         } catch (UniqueConstraintViolationException $exception) {
             if ($imagenNueva !== null) {
                 Storage::disk('public')->delete($imagenNueva);

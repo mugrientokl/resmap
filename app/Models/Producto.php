@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -24,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $nombre_normalizado
  * @property float|string $precio
  * @property float|string|null $precio_oferta
+ * @property bool $oferta_activa
  * @property float|string|null $porcentaje_descuento
  * @property string|null $costo_promedio_neto
  * @property string|null $margen_objetivo
@@ -93,11 +93,14 @@ class Producto extends Model
         return trim(preg_replace('/\s+/u', ' ', $nombre));
     }
 
-    public static function calcularPrecioVentaRecomendado(float $costoNetoUnitario, float $margenObjetivo): float
-    {
-        $precioNeto = $costoNetoUnitario * (1 + $margenObjetivo / 100);
+    public static function calcularPrecioVentaRecomendado(
+        float $costoNetoUnitario,
+        float $porcentajeGanancia,
+        float $porcentajeIva = 19.0,
+    ): float {
+        $precioNeto = $costoNetoUnitario * (1 + $porcentajeGanancia / 100);
 
-        return round($precioNeto * 1.19, 2);
+        return round($precioNeto * (1 + $porcentajeIva / 100), 2);
     }
 
     public static function calcularCostoPromedioPonderado(
@@ -156,6 +159,7 @@ class Producto extends Model
         'imagen',
         'precio',
         'precio_oferta',
+        'oferta_activa',
         'porcentaje_descuento',
         'oferta_inicio_at',
         'oferta_fin_at',
@@ -176,6 +180,7 @@ class Producto extends Model
     {
         return [
             'activo' => 'boolean',
+            'oferta_activa' => 'boolean',
             'costo_promedio_neto' => 'decimal:2',
             'margen_objetivo' => 'decimal:2',
             'precio' => 'decimal:2',
@@ -284,21 +289,16 @@ class Producto extends Model
         );
     }
 
-    public function estaEnOferta(?Carbon $fecha = null): bool
+    public function estaEnOferta(): bool
     {
-        $fecha = $fecha ?? now();
-
         return (bool) $this->activo
-            && $this->precio_oferta !== null
-            && $this->oferta_inicio_at !== null
-            && $this->oferta_fin_at !== null
-            && $this->oferta_inicio_at->lte($fecha)
-            && $this->oferta_fin_at->gte($fecha);
+            && (bool) $this->oferta_activa
+            && $this->precio_oferta !== null;
     }
 
-    public function precioVigente(?Carbon $fecha = null): float
+    public function precioVigente(): float
     {
-        return $this->estaEnOferta($fecha)
+        return $this->estaEnOferta()
             ? (float) $this->precio_oferta
             : (float) $this->precio;
     }
@@ -307,11 +307,8 @@ class Producto extends Model
     {
         return $query
             ->where('activo', true)
-            ->whereNotNull('precio_oferta')
-            ->whereNotNull('oferta_inicio_at')
-            ->whereNotNull('oferta_fin_at')
-            ->where('oferta_inicio_at', '<=', now())
-            ->where('oferta_fin_at', '>=', now());
+            ->where('oferta_activa', true)
+            ->whereNotNull('precio_oferta');
     }
 
     public function scopeBuscarCoincidencias(Builder $query, string $buscar): Builder

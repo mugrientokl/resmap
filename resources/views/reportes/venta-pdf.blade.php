@@ -37,9 +37,16 @@
         .grand-total td { border-top: 2px solid #292524; color: #9f2f25; font-size: 12px; font-weight: bold; }
         .note { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; line-height: 1.6; margin-top: 22px; padding: 10px 12px; text-align: center; }
         .footer { border-top: 1px solid #d6d3d1; color: #57534e; font-size: 9px; line-height: 1.6; margin-top: 30px; padding-top: 12px; text-align: center; }
+        @if($imprimir ?? false)
+        @media print { .accion-imprimir { display: none; } }
+        @endif
     </style>
 </head>
 <body>
+    @if($imprimir ?? false)
+        <button type="button" class="accion-imprimir" onclick="window.print()">Imprimir resumen</button>
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
     @php
         $version = $venta->cotizacionVersion;
         $montoPagado = (float) ($venta->monto_pagado ?? 0);

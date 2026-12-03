@@ -219,6 +219,7 @@
         <form method="POST" action="{{ route('catalogo.solicitudes.store') }}"
             data-region-initial="{{ old('region') }}"
             data-comuna-initial="{{ old('comuna') }}"
+            data-ciudad-initial="{{ old('ciudad') }}"
             class="grid grid-cols-1 items-start gap-4 p-6 sm:grid-cols-2">
             @csrf
 
@@ -291,6 +292,7 @@
                 class="w-full border border-[#d9aaa3] p-3 text-[#241817] sm:col-span-2">
 
             <p id="aviso-whatsapp-solicitud" class="text-sm text-gray-600 sm:col-span-2">Enviaremos la cotización por WhatsApp al número de teléfono indicado.</p>
+            <p class="aviso-cobertura-limitada text-sm text-gray-600 sm:col-span-2">Por ahora atendemos en Los Ángeles. En el futuro esperamos abarcar más zonas.</p>
             <button type="submit" data-loading-text="Enviando solicitud de cotización…"
                 class="bg-[#b52f25] p-3 font-bold text-white hover:bg-[#8f241d] sm:col-span-2">
                 Solicitar cotización
@@ -628,10 +630,6 @@ document.getElementById('carrito-modal').addEventListener('click', (event) => {
     }
 });
 
-document.getElementById('solicitud-modal').addEventListener('click', event => {
-    if (event.target === event.currentTarget) cerrarSolicitud();
-});
-
 document.getElementById('carrito-ir-catalogo').addEventListener('click', event => {
     if (! @json(request()->routeIs('catalogo.index')) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -718,6 +716,7 @@ function inicializarSelectSolicitud(select) {
     menu.hidden = true;
     control.appendChild(menu);
     const render = () => {
+        trigger.disabled = select.disabled;
         trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
         menu.replaceChildren();
         Array.from(select.options).forEach(option => {
@@ -740,8 +739,10 @@ function inicializarSelectSolicitud(select) {
         const abierto = trigger.getAttribute('aria-expanded') === 'true';
         trigger.setAttribute('aria-expanded', String(!abierto));
         menu.hidden = abierto;
+        if (!abierto) window.posicionarMenuSelect(trigger, menu);
     });
     select.addEventListener('change', render);
+    new MutationObserver(render).observe(select, { attributes: true, attributeFilter: ['disabled'], childList: true });
     document.addEventListener('click', event => {
         if (!control.contains(event.target)) {
             trigger.setAttribute('aria-expanded', 'false');
@@ -752,7 +753,7 @@ function inicializarSelectSolicitud(select) {
 }
 
 if (solicitudForm) {
-    ['region_solicitud', 'comuna_solicitud'].forEach(id => {
+    ['region_solicitud', 'comuna_solicitud', 'ciudad_solicitud'].forEach(id => {
         inicializarSelectSolicitud(solicitudForm.querySelector(`#${id}`));
     });
 }
@@ -816,7 +817,8 @@ if (solicitudForm) {
 
     [
         ['region_solicitud', 'Región'],
-        ['comuna_solicitud', 'Comuna']
+        ['comuna_solicitud', 'Comuna'],
+        ['ciudad_solicitud', 'Ciudad']
     ].forEach(([id, texto]) => {
         const campo = solicitudForm.querySelector(`#${id}`);
 

@@ -38,7 +38,8 @@ Las cuentas de prueba del `UserSeeder` son `admin` y `vendedor1`. Sus contraseñ
 - `/productos`: inventario paginado, etiquetas, búsqueda y exportación CSV/PDF.
 - `/pos`: búsqueda por código de barras, carrito y registro de ventas.
 - `/solicitudes-web`: gestión de solicitudes por administrador y vendedor.
-- `/inventario/movimientos`: ajustes y trazabilidad del stock; permite registrar proveedores al ingresar una adquisición cuando se cuenta con los permisos correspondientes.
+- `/inventario/movimientos`: ajustes y trazabilidad del stock; exige seleccionar primero el tipo y un movimiento compatible. Las cantidades y el nuevo stock admiten hasta cinco dígitos (99999), y la fecha del evento no puede ser futura. Un folio opcional no puede reutilizarse para el mismo proveedor en otra operación; varios productos de una misma operación comparten el folio. Los folios se comparan sin distinguir mayúsculas ni espacios iniciales/finales. Permite registrar proveedores al ingresar una adquisición cuando se cuenta con los permisos correspondientes.
+- Precios: `/administracion?seccion=precios` permite configurar la ganancia sobre costo y el IVA usados por las recomendaciones de producto nuevo y adquisiciones, además de los cálculos neto/IVA de POS, cotizaciones y ventas. Los cambios no modifican precios ni documentos históricos.
 - `/proveedores`: gestión de proveedores con teléfono móvil chileno (`+56 9` y ocho dígitos), correo electrónico y página web opcional. Los proveedores anteriores sin estos datos se conservan y deben completarse al editarlos.
 - `/reportes`: ventas por período, total, IVA, stock crítico y productos más vendidos.
 - `/auditoria`: altas, modificaciones y eliminaciones con usuario, IP y fecha.
@@ -53,6 +54,8 @@ Las cuentas de prueba del `UserSeeder` son `admin` y `vendedor1`. Sus contraseñ
 Los administradores pueden configurar permisos individuales de vendedores en `/usuarios`; las cuentas existentes conservan sus accesos anteriores hasta que se guarden sus permisos. Al habilitar una acción se habilita también la visualización del módulo. El dashboard incluye indicadores de ventas y stock; los reportes incluyen ventas y stock. El POS y las cotizaciones usan datos de clientes y productos, y registrar una venta puede actualizar clientes y descontar inventario. Registrar una venta desde una cotización o servicio requiere permisos de gestión de cotizaciones y de registro de ventas. Usuarios, respaldos y actividad siguen reservados a administradores.
 
 Después de actualizar el código, ejecuta `php artisan migrate` para agregar los permisos a las cuentas.
+
+Las ofertas se activan y retiran manualmente, indicando un precio de oferta inferior al habitual. Al aplicar la migración de activación manual, las ofertas anteriores quedan desactivadas; se conservan sus precios y fechas anteriores para consulta hasta que se editen.
 
 ## Estructura principal
 
@@ -117,6 +120,8 @@ En `/backups`, los administradores pueden restaurar cualquier ZIP nuevo con dos 
 Prueba recomendada: crea un backup manual, ejecuta `php artisan app:verify-database-backup <archivo.zip>` y verifica que el resultado diga que todos los archivos coinciden. Para comprobar recuperación, restaura primero en un entorno aislado con otra base de datos, confirma conteos de productos, ventas, movimientos y solicitudes, y abre imágenes restauradas. La restauración real exige `--force` y genera primero un backup preventivo; no la pruebes contra producción.
 
 ## Cotizaciones B2B y WhatsApp
+
+La cobertura inicial es Los Ángeles, comuna de Los Ángeles, Región del Biobío. En **Configuración > Zonas de atención**, el administrador puede agregar o eliminar combinaciones de región, comuna y ciudad o localidad. Mientras Los Ángeles sea la única zona habilitada, estos campos aparecen seleccionados y bloqueados; al ampliar la cobertura vuelven a ser seleccionables. Los formularios con estos campos y el servidor solo aceptan combinaciones habilitadas; las solicitudes públicas requieren los tres datos. Los registros históricos no se modifican. La cobertura se basa en los datos declarados, no en geolocalización ni verificación de la dirección.
 
 Las solicitudes públicas de repuestos crean reservas temporales; no reducen `productos.stock`. El POS y los ajustes manuales respetan esas reservas. Las etapas de cotización avanzan automáticamente según las acciones realizadas; registrar la aceptación no crea una venta. Al registrar la venta, el equipo elige entre pagada (con medio de pago) o pendiente de pago. El stock se descuenta una sola vez en ambos casos, previa comprobación de disponibilidad. No se exige adjuntar una orden de compra ni se emite un DTE real.
 

@@ -64,6 +64,7 @@ class CatalogoStockTest extends TestCase
             'nombre' => 'Filtro oferta',
             'precio' => 1000,
             'precio_oferta' => 500,
+            'oferta_activa' => true,
             'porcentaje_descuento' => 50,
             'oferta_inicio_at' => now()->subDay(),
             'oferta_fin_at' => now()->addDay(),
@@ -88,6 +89,7 @@ class CatalogoStockTest extends TestCase
         $normal = $this->createProductWithStock(3);
         DB::table('productos')->where('id_producto', $oferta)->update([
             'nombre' => 'Oferta cara', 'precio' => 2000, 'precio_oferta' => 1500,
+            'oferta_activa' => true,
             'porcentaje_descuento' => 25, 'oferta_inicio_at' => now()->subDay(), 'oferta_fin_at' => now()->addDay(),
         ]);
         DB::table('productos')->where('id_producto', $normal)->update(['nombre' => 'Normal barato', 'precio' => 200]);
@@ -119,19 +121,20 @@ class CatalogoStockTest extends TestCase
             ->assertOk()->assertSeeInOrder(['Alfa menos vendido', 'Zeta popular']);
     }
 
-    public function test_expired_offers_use_the_normal_price_and_invalid_ranges_are_rejected(): void
+    public function test_manual_offer_ignores_old_dates_and_invalid_price_ranges_are_rejected(): void
     {
         $producto = $this->createProductWithStock(3);
         DB::table('productos')->where('id_producto', $producto)->update([
             'nombre' => 'Oferta vencida', 'precio' => 1000, 'precio_oferta' => 300,
+            'oferta_activa' => true,
             'porcentaje_descuento' => 70, 'oferta_inicio_at' => now()->subDays(3), 'oferta_fin_at' => now()->subDay(),
         ]);
 
         $this->withHeader('X-Catalogo-Resultados', '1')
             ->get(route('catalogo.index', ['tipo_precio' => 'normal', 'precio_min' => 900]))
-            ->assertOk()->assertSee('Oferta vencida');
-        $this->get(route('catalogo.index', ['tipo_precio' => 'oferta']))
             ->assertOk()->assertDontSee('Oferta vencida');
+        $this->get(route('catalogo.index', ['tipo_precio' => 'oferta']))
+            ->assertOk()->assertSee('Oferta vencida');
         $this->getJson(route('catalogo.index', ['precio_min' => 1000, 'precio_max' => 500]))
             ->assertUnprocessable()->assertJsonValidationErrors('precio_max');
     }
@@ -510,6 +513,7 @@ class CatalogoStockTest extends TestCase
             DB::table('productos')->where('id_producto', $id)->update([
                 'nombre' => $nombre,
                 'precio_oferta' => $id === $emptyId ? null : 800,
+                'oferta_activa' => $id !== $emptyId,
                 'porcentaje_descuento' => $id === $emptyId ? null : 20,
                 'oferta_inicio_at' => now()->subHour(),
                 'oferta_fin_at' => now()->addDay(),
@@ -733,7 +737,7 @@ class CatalogoStockTest extends TestCase
         $this->assertDatabaseMissing('auditorias', ['accion' => 'producto_desactivado']);
     }
 
-    public function test_administrator_can_configure_and_expire_a_product_offer(): void
+    public function test_administrator_can_manually_configure_and_remove_a_product_offer(): void
     {
         $productId = $this->createProductWithStock(3);
         $admin = User::factory()->create(['rol' => 'Administrador']);
@@ -741,28 +745,91 @@ class CatalogoStockTest extends TestCase
         $this->actingAs($admin)->put(route('productos.estado-oferta', $productId), [
             'activo' => '1',
             'oferta_activa' => '1',
-            'porcentaje_descuento' => '20',
             'precio_oferta' => '800',
-            'oferta_inicio_at' => now()->subHour()->format('Y-m-d\TH:i'),
-            'oferta_fin_at' => now()->addDay()->format('Y-m-d\TH:i'),
         ])->assertRedirect(route('productos.index'))->assertSessionHas('success');
 
         $this->assertDatabaseHas('productos', [
             'id_producto' => $productId,
             'precio_oferta' => 800,
+            'oferta_activa' => true,
             'porcentaje_descuento' => 20,
         ]);
 
-        $catalog = $this->get(route('catalogo.index'))->assertOk()
+        $this->get(route('catalogo.index'))->assertOk()
             ->assertSee('Oferta', false);
 
-        DB::table('productos')->where('id_producto', $productId)->update([
-            'oferta_fin_at' => now()->subMinute(),
-        ]);
+        $this->actingAs($admin)->put(route('productos.estado-oferta', $productId), [
+            'activo' => '1',
+            'precio_oferta' => 'invalid',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('productos.index'));
 
         $product = Producto::findOrFail($productId);
         $this->assertFalse($product->estaEnOferta());
         $this->assertSame(1000.0, $product->precioVigente());
+        $this->assertNull($product->precio_oferta);
+        $this->withHeader('X-Catalogo-Resultados', '1')
+            ->get(route('catalogo.index', ['tipo_precio' => 'oferta']))->assertDontSee($product->nombre);
+    }
+
+    public function test_offers_require_a_valid_manual_price_and_legacy_prices_are_inactive(): void
+    {
+        $productId = $this->createProductWithStock(3);
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        DB::table('productos')->where('id_producto', $productId)->update([
+            'precio_oferta' => 500,
+            'oferta_fin_at' => now()->addDay(),
+        ]);
+        $this->assertFalse(Producto::findOrFail($productId)->estaEnOferta());
+
+        foreach (['0', '0.001', '1000', '1200'] as $precio) {
+            $this->actingAs($admin)->put(route('productos.estado-oferta', $productId), [
+                'activo' => '1', 'oferta_activa' => '1', 'precio_oferta' => $precio,
+            ])->assertSessionHasErrors('precio_oferta');
+        }
+        $this->assertSame(1000.0, Producto::findOrFail($productId)->precioVigente());
+    }
+
+    public function test_pos_and_catalog_use_the_same_manually_set_offer_price(): void
+    {
+        $productId = $this->createProductWithStock(3);
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $this->actingAs($admin)->put(route('productos.estado-oferta', $productId), [
+            'activo' => '1', 'oferta_activa' => '1', 'precio_oferta' => '800',
+        ])->assertSessionHasNoErrors();
+
+        $this->getJson(route('pos.productos.buscar', ['buscar' => 'Producto']))
+            ->assertOk()->assertJsonPath('0.precio', 800);
+        $this->get(route('pos.index'))->assertOk()
+            ->assertViewHas('productosDisponibles', fn ($productos) => $productos->firstWhere('id_producto', $productId)->precioVigente() === 800.0);
+        $this->get(route('catalogo.index'))->assertOk()
+            ->assertViewHas('productosBuscador', fn ($productos) => $productos->firstWhere('id_producto', $productId)->precioVigente() === 800.0);
+    }
+
+    public function test_regular_price_changes_preserve_a_valid_manual_offer(): void
+    {
+        $productId = $this->createProductWithStock(3);
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $this->actingAs($admin)->put(route('productos.estado-oferta', $productId), [
+            'activo' => '1', 'oferta_activa' => '1', 'precio_oferta' => '800',
+        ])->assertSessionHasNoErrors();
+        $producto = Producto::findOrFail($productId);
+        $datos = [
+            'codigo_barra' => $producto->codigo_barra,
+            'nombre' => $producto->nombre,
+            'precio' => 800,
+            'stock' => $producto->stock,
+            'stock_critico' => $producto->stock_critico,
+            'id_categoria' => $producto->id_categoria,
+            'unidad' => $producto->unidad,
+        ];
+        $this->put(route('productos.update', $productId), $datos)->assertSessionHasErrors('precio');
+        $this->assertSame(1000.0, (float) $producto->fresh()->precio);
+
+        $this->put(route('productos.update', $productId), [...$datos, 'precio' => 1600])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('productos', [
+            'id_producto' => $productId, 'precio_oferta' => 800, 'porcentaje_descuento' => 50,
+        ]);
     }
 
     public function test_home_shows_offers_only_when_available_in_both_themes(): void
@@ -770,6 +837,7 @@ class CatalogoStockTest extends TestCase
         $productId = $this->createProductWithStock(3);
         $offer = [
             'precio_oferta' => 800,
+            'oferta_activa' => true,
             'porcentaje_descuento' => 20,
             'oferta_inicio_at' => now()->subDay(),
             'oferta_fin_at' => now()->addDay(),
@@ -779,7 +847,7 @@ class CatalogoStockTest extends TestCase
             DB::table('configuraciones')->updateOrInsert(['clave' => 'estilo_sistema'], ['valor' => $theme]);
             DB::table('productos')->where('id_producto', $productId)->update([
                 ...$offer,
-                'oferta_fin_at' => now()->subHour(),
+                'oferta_activa' => false,
             ]);
 
             $this->get(route('home'))->assertOk()
@@ -933,8 +1001,9 @@ class CatalogoStockTest extends TestCase
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',
             'preferencia_cotizacion' => 'solo_correo',
-            'region' => 'Metropolitana',
-            'comuna' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
         ];
     }
 }

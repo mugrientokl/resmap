@@ -212,6 +212,8 @@
         <label class="block text-sm font-bold sm:col-span-2">Dirección <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="direccion" value="{{ old('direccion') }}" required maxlength="255" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
         <label class="block text-sm font-bold">Región <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="region_servicio" name="region" required class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una región</option></select></label>
         <label class="block text-sm font-bold">Comuna <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="comuna_servicio" name="comuna" required disabled class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una comuna</option></select></label>
+        <label class="block text-sm font-bold">Ciudad <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="ciudad_servicio" name="ciudad" required disabled class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una ciudad</option></select></label>
+        <p class="aviso-cobertura-limitada text-sm text-gray-600 sm:col-span-2">Por ahora atendemos en Los Ángeles. En el futuro esperamos abarcar más zonas.</p>
         <button type="submit" data-loading-text="Enviando solicitud de servicio…" class="bg-[#b52f25] px-6 py-3 font-bold text-white transition hover:bg-[#8f241d] sm:col-span-2">Enviar solicitud de servicio</button>
     </form>
     </div>
@@ -294,9 +296,6 @@
     });
     cambiarTipo?.addEventListener('click', () => abrirSeleccion(origen));
     cerrar.addEventListener('click', cerrarFormulario);
-    modal.addEventListener('click', event => {
-        if (event.target === modal) cerrarFormulario();
-    });
     modal.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -330,7 +329,7 @@
 
     inicializarSelectorTelefono('prefijo_telefono_servicio', 'telefono_servicio');
     document.getElementById('telefono_servicio').value = window.telefonoNacionalChile(document.getElementById('telefono_servicio').value);
-    inicializarUbicacionChile('region_servicio', 'comuna_servicio', @json(old('region')), @json(old('comuna')));
+    inicializarZonaAtencion('region_servicio', 'comuna_servicio', 'ciudad_servicio', { region: @json(old('region')), comuna: @json(old('comuna')), ciudad: @json(old('ciudad')) });
 
     const inicializarSelectServicio = (select) => {
         if (!select || select.dataset.servicioCustom === 'true') return;
@@ -385,6 +384,7 @@
             const abierto = trigger.getAttribute('aria-expanded') === 'true';
             trigger.setAttribute('aria-expanded', String(!abierto));
             menu.hidden = abierto;
+            if (!abierto) window.posicionarMenuSelect(trigger, menu);
         });
         select.addEventListener('change', render);
         new MutationObserver(render).observe(select, {
@@ -404,6 +404,7 @@
 
     inicializarSelectServicio(document.getElementById('region_servicio'));
     inicializarSelectServicio(document.getElementById('comuna_servicio'));
+    inicializarSelectServicio(document.getElementById('ciudad_servicio'));
     const tiposCliente = modal.querySelectorAll('input[name="tipo_cliente"]');
     const giroWrapper = document.getElementById('giro_servicio_wrapper');
     const giro = document.getElementById('giro_servicio');

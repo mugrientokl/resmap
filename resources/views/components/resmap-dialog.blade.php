@@ -215,6 +215,112 @@
             document.addEventListener('keydown', keydown);
         });
     };
+    window.resmapPriceDecision = (message, {
+        title = 'Confirmar precio de venta',
+        confirmText = 'Aplicar decisión',
+        currentPrice = 0,
+        recommendedPrice = 0,
+    } = {}) => {
+        resmapDialogTitle.textContent = title;
+        resmapDialogMessage.textContent = message;
+        resmapDialogConfirm.textContent = confirmText;
+        resmapDialogCancel.textContent = 'Mantener precio actual';
+        resmapDialogCancel.classList.remove('hidden');
+        resmapDialogInputWrap.classList.remove('hidden');
+        resmapDialogSelectWrap.classList.remove('hidden');
+        resmapDialogInputLabel.textContent = 'Precio final manual';
+        resmapDialogInput.type = 'number';
+        resmapDialogInput.inputMode = 'decimal';
+        resmapDialogInput.min = '0';
+        resmapDialogInput.step = '0.01';
+        resmapDialogInput.value = Number(recommendedPrice).toFixed(2);
+        resmapDialogSelectLabel.textContent = 'Decisión de precio';
+        resmapDialogSelect.replaceChildren();
+        [
+            { value: 'mantener', label: 'Mantener el precio actual' },
+            { value: 'cambiar', label: 'Cambiar al precio recomendado o manual' },
+        ].forEach(option => {
+            const elemento = document.createElement('option');
+            elemento.value = option.value;
+            elemento.textContent = option.label;
+            resmapDialogSelect.append(elemento);
+        });
+        resmapDialogSelect.value = 'mantener';
+        resmapDialogInput.disabled = true;
+        resmapDialogInputError.textContent = '';
+        resmapDialogInputError.classList.add('hidden');
+        document.getElementById('resmap-dialog-icon').textContent = '!';
+        resmapDialogHeader.className = resmapDialogHeader.className
+            .replace(/bg-(green|red|amber)-[0-9]+|bg-\[#8f241d\]/g, '')
+            .trim();
+        resmapDialogHeader.classList.add('bg-[#8f241d]');
+        resmapDialogConfirm.className = resmapDialogConfirm.className
+            .replace(/bg-(green|red|amber)-[0-9]+|bg-\[#b52f25\]|hover:bg-(green|red|amber)-[0-9]+|hover:bg-\[#8f241d\]/g, '')
+            .trim();
+        resmapDialogConfirm.classList.add('bg-[#b52f25]', 'hover:bg-[#8f241d]');
+
+        const previousFocus = document.activeElement;
+        resmapDialog.classList.remove('hidden');
+        resmapDialog.classList.add('flex');
+        resmapDialog.setAttribute('aria-hidden', 'false');
+        resmapDialogSelect.focus();
+
+        resmapDialogSelect.onchange = () => {
+            const cambiar = resmapDialogSelect.value === 'cambiar';
+            resmapDialogInput.disabled = !cambiar;
+            if (cambiar) resmapDialogInput.focus();
+        };
+
+        return new Promise(resolve => {
+            const finish = (result) => {
+                resmapDialog.classList.add('hidden');
+                resmapDialog.classList.remove('flex');
+                resmapDialog.setAttribute('aria-hidden', 'true');
+                resmapDialogInputWrap.classList.add('hidden');
+                resmapDialogSelectWrap.classList.add('hidden');
+                resmapDialogInput.type = 'text';
+                resmapDialogInput.disabled = false;
+                resmapDialogSelect.onchange = null;
+                resmapDialogConfirm.removeEventListener('click', accept);
+                resmapDialogCancel.removeEventListener('click', cancel);
+                resmapDialog.removeEventListener('click', clickOutside);
+                document.removeEventListener('keydown', keydown);
+                previousFocus?.focus();
+                resolve(result);
+            };
+            const accept = () => {
+                if (resmapDialogSelect.value === 'mantener') {
+                    finish({ accion: 'mantener', precio: Number(currentPrice) });
+                    return;
+                }
+                const precio = Number(resmapDialogInput.value);
+                if (!Number.isFinite(precio) || precio < 0 || precio > 99999999.99) {
+                    resmapDialogInputError.textContent = 'Ingresa un precio válido entre $0 y $99.999.999,99.';
+                    resmapDialogInputError.classList.remove('hidden');
+                    resmapDialogInput.focus();
+                    return;
+                }
+                finish({ accion: 'cambiar', precio: Math.round(precio * 100) / 100 });
+            };
+            const cancel = () => finish({ accion: 'mantener', precio: Number(currentPrice) });
+            const clickOutside = event => {
+                if (event.target === resmapDialog) cancel();
+            };
+            const keydown = event => {
+                if (event.key === 'Escape') cancel();
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    accept();
+                }
+            };
+            resmapDialogConfirm.addEventListener('click', accept);
+            resmapDialogCancel.addEventListener('click', cancel);
+            resmapDialog.addEventListener('click', clickOutside);
+            document.addEventListener('keydown', keydown);
+        });
+    };
+    window.resmapPromptWithSelect = (message, {
+        title = 'Ingresa los datos',
     window.resmapPromptWithSelect = (message, {
         title = 'Ingresa los datos',
         confirmText = 'Continuar',

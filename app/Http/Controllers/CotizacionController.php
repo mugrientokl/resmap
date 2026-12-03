@@ -29,6 +29,7 @@ use App\Support\ConfiguracionSistema;
 use App\Support\Rut;
 use App\Support\TelefonoChileno;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -129,7 +130,7 @@ class CotizacionController extends Controller
             foreach ($items as $productoId => $cantidad) {
                 $total += (float) $productos->get($productoId)->precio * $cantidad;
             }
-            $neto = round($total / 1.19, 2);
+            $neto = round($total / ConfiguracionSistema::factorIva(), 2);
             $iva = round($total - $neto, 2);
             $numeroVersion = (int) $cotizacion->ultima_version + 1;
             $vigenteHasta = now()->addDays((int) config('services.cotizaciones.vigencia_dias', 7));
@@ -451,6 +452,7 @@ class CotizacionController extends Controller
             'telefono' => ['nullable', 'string', 'max:20'],
             'numero_oc' => [Rule::requiredIf($venta->cotizacion_version_id !== null), 'nullable', 'string', 'max:100'],
         ]);
+        ZonasAtencion::validar($datos, ['region', 'comuna', 'ciudad']);
         $datos['giro_emisor'] = $actividades[$datos['acteco_emisor']];
         $datos['forma_pago'] = $datos['forma_pago'] ?? 'Contado';
         $datos['medio_pago'] = $datos['medio_pago'] ?? (
@@ -614,6 +616,7 @@ class CotizacionController extends Controller
             'numero_oc' => ['nullable', 'string', 'max:100'],
             'archivo_oc' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
+        ZonasAtencion::validar($datos, ['region', 'comuna', 'ciudad']);
         $autorizaOrdenAutomatica = ($datos['modalidad_oc'] ?? null) === 'automatica'
             || ! empty($datos['autorizar_oc_automatica']);
         if ($datos['decision'] !== 'aceptar' && (

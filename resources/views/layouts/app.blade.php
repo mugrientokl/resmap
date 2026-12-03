@@ -8,10 +8,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RESMAP - Sistema de Gestión</title>
     @vite('resources/css/app.css')
+    <script src="{{ asset('js/select-menu.js') }}"></script>
     <script defer src="{{ asset('js/notifications.js') }}"></script>
     <script defer src="{{ asset('js/submission-loading.js') }}"></script>
     <style>
         [x-cloak] { display: none !important; }
+
+        #servicio-modal .servicio-select-control:has(select[data-zona-bloqueada="true"]) > .servicio-select-trigger,
+        #solicitud-modal .solicitud-select-control:has(select[data-zona-bloqueada="true"]) > .solicitud-select-trigger,
+        .pos-custom-select:has(select[data-zona-bloqueada="true"]) > .pos-select-trigger,
+        select[data-zona-bloqueada="true"]:disabled {
+            background: #e5e7eb !important;
+            border-color: #b6bdc7 !important;
+            color: #4b5563 !important;
+            cursor: not-allowed;
+            opacity: 1;
+        }
+        #servicio-modal .servicio-select-control:has(select[data-zona-bloqueada="true"]) > .servicio-select-trigger svg,
+        #solicitud-modal .solicitud-select-control:has(select[data-zona-bloqueada="true"]) > .solicitud-select-trigger svg,
+        .pos-custom-select:has(select[data-zona-bloqueada="true"]) > .pos-select-trigger svg {
+            stroke: #6b7280;
+        }
+        .aviso-cobertura-limitada { display: none; }
+        form:has(select[data-zona-bloqueada="true"]) .aviso-cobertura-limitada { display: block; }
 
         body { padding-top: 76px; }
         body.homepage { padding-top: 0; }
@@ -886,6 +905,7 @@
             #servicio-modal form :is(input, select, textarea) { transition: none; }
         }
     </style>
+    <script>window.resmapZonasAtencion = {{ Illuminate\Support\Js::from($zonasAtencion) }};</script>
 </head>
 <body class="resmap-background estilo-{{ $resmapEstilo }} bg-[#f7f3f0] font-sans antialiased text-[#241817] {{ $isHome ? 'homepage' : '' }} {{ $isStaff ? 'navegacion-izquierda' : 'navegacion-superior public-navigation' }}{{ $floatingPublicNavigation ? ' floating-public-navigation' : '' }}{{ request()->routeIs('catalogo.index') ? ' catalogo-page' : '' }}{{ request()->routeIs('servicios.index') ? ' servicios-page' : '' }}" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
     @if($isStaff)

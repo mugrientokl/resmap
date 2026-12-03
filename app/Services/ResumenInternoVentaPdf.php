@@ -8,6 +8,7 @@ use App\Support\ConfiguracionSistema;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 use RuntimeException;
 
 class ResumenInternoVentaPdf
@@ -52,6 +53,19 @@ class ResumenInternoVentaPdf
 
     public function generar(Venta $venta): string
     {
+        return Pdf::loadView('reportes.venta-pdf', $this->datosVista($venta))->setPaper('a4')->output();
+    }
+
+    public function vista(Venta $venta, bool $imprimir = false): View
+    {
+        return view('reportes.venta-pdf', [...$this->datosVista($venta), 'imprimir' => $imprimir]);
+    }
+
+    /**
+     * @return array{venta: Venta, cliente: ?Cliente, despacho: float|int, logoDataUri: string}
+     */
+    private function datosVista(Venta $venta): array
+    {
         $venta->loadMissing([
             'cliente',
             'user',
@@ -70,11 +84,11 @@ class ResumenInternoVentaPdf
 
         $despacho = max(0, round((float) $venta->total - (float) $venta->neto - (float) $venta->iva, 2));
 
-        return Pdf::loadView('reportes.venta-pdf', [
+        return [
             'venta' => $venta,
             'cliente' => Cliente::desdeSnapshot($venta->snapshotDatosCliente()),
             'despacho' => $despacho,
             'logoDataUri' => 'data:image/png;base64,'.base64_encode($logo),
-        ])->setPaper('a4')->output();
+        ];
     }
 }

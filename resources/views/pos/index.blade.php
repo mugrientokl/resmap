@@ -419,6 +419,11 @@
         display: none;
     }
 
+    #abrir-datos-cliente[aria-disabled="true"] {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
     .pos-select-menu button {
         display: block;
         width: 100%;
@@ -587,7 +592,7 @@
                     <span id="label-neto">$ 0</span>
                 </div>
                 <div class="flex justify-between text-gray-700">
-                    <span>IVA (19%):</span>
+                    <span>IVA ({{ number_format($porcentajeIva, 2, ',', '.') }}%):</span>
                     <span id="label-iva">$ 0</span>
                 </div>
                 <div class="flex justify-between border-t border-[#e5cbc6] pt-3 text-xl font-black text-[#721d18]">
@@ -602,10 +607,11 @@
                     class="w-full rounded-md bg-[#8f241d] px-4 py-3 text-base font-bold text-white shadow-sm hover:bg-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d] disabled:opacity-50">
                     Registrar venta simple
                 </button>
-                <button type="button" id="abrir-datos-cliente" onclick="mostrarDatosCliente()"
-                    class="pos-transparent-action w-full rounded-md border border-[#d8aaa3] px-4 py-3 text-base font-bold text-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
+                <button type="button" id="abrir-datos-cliente" onclick="mostrarDatosCliente()" aria-disabled="true" aria-describedby="aviso-datos-sin-productos"
+                    class="pos-transparent-action w-full rounded-md border border-[#d8aaa3] px-4 py-3 text-base font-bold text-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d] disabled:opacity-50">
                     Registrar Venta con Datos del cliente
                 </button>
+                <p id="aviso-datos-sin-productos" class="text-sm text-gray-600" role="status" hidden>Agrega productos a la venta para ingresar los datos del cliente.</p>
                 <button type="button" id="abrir-registro-servicio" onclick="abrirRegistroServicio()"
                     class="pos-transparent-action w-full rounded-md border border-[#d8aaa3] px-4 py-3 text-base font-bold text-[#721d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
                     Registrar servicio
@@ -614,6 +620,12 @@
             @endif
 
             @if (session('resumen_venta_id'))
+                @if (session('resumen_venta_imprimible'))
+                    <a href="{{ route('ventas.resumen-interno', ['venta' => session('resumen_venta_id'), 'imprimir' => 1]) }}" target="_blank" rel="noopener"
+                        class="mt-3 block w-full rounded-md bg-[#8f241d] py-2 text-center text-sm font-bold text-white">
+                        Imprimir resumen interno de la venta #{{ session('resumen_venta_id') }}
+                    </a>
+                @endif
                 <a href="{{ route('ventas.resumen-interno', session('resumen_venta_id')) }}"
                     class="mt-3 block w-full rounded-md border border-[#8f241d] py-2 text-center text-sm font-bold text-[#8f241d] hover:bg-[#fff8f6]">
                     ↓ Descargar resumen interno de la venta #{{ session('resumen_venta_id') }}
@@ -787,10 +799,9 @@
 
                 <div class="pos-field-wide dato-factura-cliente">
                     <label for="ciudad_cliente" class="block text-xs font-medium text-gray-700">
-                        Ciudad * <span class="font-normal text-gray-500">(se sugiere la comuna)</span>
+                        Ciudad *
                     </label>
-                    <input type="text" id="ciudad_cliente" required maxlength="100" placeholder="Los Ángeles"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
+                    <select id="ciudad_cliente" required disabled class="mt-1 block w-full rounded-md border-gray-300 bg-white p-2 text-sm"><option value="">Selecciona una ciudad</option></select>
                 </div>
                 <div class="pos-field-wide">
                     <label for="numero_oc" class="block text-xs font-medium text-gray-700">
@@ -900,7 +911,7 @@
                     </div>
                     <div>
                         <label for="ciudad_cliente_servicio" class="block text-xs font-bold text-gray-700">Ciudad</label>
-                        <input id="ciudad_cliente_servicio" maxlength="100" placeholder="Ciudad" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <select id="ciudad_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una ciudad</option></select>
                     </div>
                     <div>
                         <label for="cargo_cliente_servicio" class="block text-xs font-bold text-gray-700">Cargo (opcional)</label>
@@ -998,7 +1009,7 @@ let modoDatosCliente = false;
 const productosRepuestoPos = @json($productosRepuestoPos);
 let datosClienteServicio = null;
 
-inicializarUbicacionChile('region_cliente_servicio', 'comuna_cliente_servicio');
+inicializarZonaAtencion('region_cliente_servicio', 'comuna_cliente_servicio', 'ciudad_cliente_servicio');
 inicializarSelectorTelefono('prefijo_telefono_cliente_servicio', 'telefono_cliente_servicio');
 
 const modalesSelectPos = [
@@ -1074,6 +1085,7 @@ const inicializarSelectPos = select => {
         cerrarMenusSelectPos(trigger);
         trigger.setAttribute('aria-expanded', abierto ? 'false' : 'true');
         menu.hidden = abierto;
+        if (!abierto) window.posicionarMenuSelect(trigger, menu);
     });
     select.addEventListener('change', actualizar);
     wrapper.addEventListener('keydown', event => {
@@ -1263,7 +1275,16 @@ function agregarRepuestoServicio() {
     contenedor.append(fila);
 }
 
+let temporizadorAvisoDatos;
+
 function mostrarDatosCliente() {
+    if (!carro.length) {
+        const aviso = document.getElementById('aviso-datos-sin-productos');
+        aviso.hidden = false;
+        clearTimeout(temporizadorAvisoDatos);
+        temporizadorAvisoDatos = setTimeout(() => { aviso.hidden = true; }, 3000);
+        return;
+    }
     modoDatosCliente = true;
     document.getElementById('contenedor-medio-pago').classList.remove('hidden');
     document.getElementById('modal-datos-cliente').classList.remove('hidden');
@@ -1317,7 +1338,7 @@ const idsCamposCliente = [
     'medio_pago'
 ];
 
-inicializarUbicacionChile('region_cliente', 'comuna_cliente');
+inicializarZonaAtencion('region_cliente', 'comuna_cliente', 'ciudad_cliente');
 inicializarSelectorTelefono('prefijo_telefono_cliente', 'telefono_cliente');
 
 const comunaCliente = document.getElementById('comuna_cliente');
@@ -1329,12 +1350,6 @@ const camposFacturaCliente = [...document.querySelectorAll('.dato-factura-client
 const direccionClienteInput = document.getElementById('direccion_cliente');
 const regionClienteSelect = document.getElementById('region_cliente');
 const comunaClienteSelect = document.getElementById('comuna_cliente');
-
-comunaCliente.addEventListener('change', () => {
-    if (!ciudadCliente.value.trim()) {
-        ciudadCliente.value = comunaCliente.value;
-    }
-});
 
 function actualizarRequisitoGiro() {
     const requiereGiro = tipoDocumentoSelect.value === 'Factura Electrónica';
@@ -1382,7 +1397,7 @@ function restaurarBorrador() {
         const campos = borrador.campos || {};
 
         idsCamposCliente.forEach(id => {
-            if (id === 'region_cliente' || id === 'comuna_cliente') return;
+            if (id === 'region_cliente' || id === 'comuna_cliente' || id === 'ciudad_cliente') return;
 
             if (typeof campos[id] === 'string') {
                 if (id === 'prefijo_telefono_cliente') return;
@@ -1398,9 +1413,14 @@ function restaurarBorrador() {
         const region = document.getElementById('region_cliente');
         const comuna = document.getElementById('comuna_cliente');
 
-        region.value = campos.region_cliente || '';
-        region.dispatchEvent(new Event('change'));
-        comuna.value = campos.comuna_cliente || '';
+        if (!region.dataset.zonaBloqueada) {
+            region.value = campos.region_cliente || '';
+            region.dispatchEvent(new Event('change'));
+            comuna.value = campos.comuna_cliente || '';
+            comuna.dispatchEvent(new Event('change'));
+            ciudadCliente.value = campos.ciudad_cliente || '';
+            ciudadCliente.dispatchEvent(new Event('change'));
+        }
 
         if (Array.isArray(borrador.carro)) {
             carro = borrador.carro.map(item => ({
@@ -1639,6 +1659,13 @@ function renderCarro() {
     const tbody = document.getElementById('carro-items');
     tbody.replaceChildren();
     document.getElementById('carro-vacio').hidden = carro.length > 0;
+    const botonDatosCliente = document.getElementById('abrir-datos-cliente');
+    if (botonDatosCliente) botonDatosCliente.setAttribute('aria-disabled', String(carro.length === 0));
+    const avisoDatos = document.getElementById('aviso-datos-sin-productos');
+    if (avisoDatos && carro.length > 0) {
+        clearTimeout(temporizadorAvisoDatos);
+        avisoDatos.hidden = true;
+    }
 
     let total = 0;
 
@@ -1694,7 +1721,8 @@ function renderCarro() {
         tbody.append(fila);
     });
 
-    const neto = Math.round(total / 1.19);
+    const factorIvaPos = 1 + {{ json_encode((float) $porcentajeIva) }} / 100;
+    const neto = Math.round(total / factorIvaPos);
     const iva = total - neto;
 
     document.getElementById('label-neto').textContent =
@@ -2146,11 +2174,15 @@ renderCarro();
     }
 
     function limpiarDatosCliente() {
-        Object.values(campos).forEach(campo => campo.value = '');
+        Object.values(campos).forEach(campo => {
+            if (!campo.dataset.zonaBloqueada) campo.value = '';
+        });
         telefono.value = '';
-        region.value = '';
-        region.dispatchEvent(new Event('change'));
-        comuna.value = '';
+        if (!region.dataset.zonaBloqueada) {
+            region.value = '';
+            region.dispatchEvent(new Event('change'));
+            comuna.value = '';
+        }
     }
 
     async function buscarCliente() {
@@ -2206,6 +2238,7 @@ renderCarro();
             const cliente = datos.cliente;
 
             Object.entries(campos).forEach(([nombre, campo]) => {
+                if (campo.dataset.zonaBloqueada) return;
                 const valor = nombre === 'nombre'
                     ? (cliente.razon_social || cliente.nombre)
                     : cliente[nombre];
@@ -2214,9 +2247,14 @@ renderCarro();
 
             telefono.value = window.telefonoNacionalChile(cliente.telefono);
 
-            region.value = cliente.region || '';
-            region.dispatchEvent(new Event('change'));
-            comuna.value = cliente.comuna || '';
+            if (!region.dataset.zonaBloqueada) {
+                region.value = cliente.region || '';
+                region.dispatchEvent(new Event('change'));
+                comuna.value = cliente.comuna || '';
+                comuna.dispatchEvent(new Event('change'));
+                campos.ciudad.value = cliente.ciudad || '';
+                campos.ciudad.dispatchEvent(new Event('change'));
+            }
 
             mostrarMensaje(
                 'RUT o RUN ya registrado. Se autocompletaron los datos del cliente.',

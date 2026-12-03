@@ -81,7 +81,7 @@ class ServicioFlowTest extends TestCase
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
-            'direccion' => 'Calle 123', 'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
         ])->assertRedirect(route('servicios.index'))
             ->assertSessionHas('warning', 'Tu solicitud quedó registrada y el equipo recibió un aviso en el sistema, pero no se pudo enviar algún correo interno.');
@@ -104,7 +104,7 @@ class ServicioFlowTest extends TestCase
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
-            'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
         ])->assertSessionHasErrors('direccion');
         $this->assertDatabaseCount('solicitud_webs', 0);
@@ -118,7 +118,7 @@ class ServicioFlowTest extends TestCase
         $datos = [
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
-            'direccion' => 'Calle 123', 'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
         ];
 
@@ -142,7 +142,7 @@ class ServicioFlowTest extends TestCase
         $datos = [
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+56', 'telefono' => '223456789',
-            'direccion' => 'Calle 123', 'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
         ];
 
@@ -264,8 +264,9 @@ class ServicioFlowTest extends TestCase
             'nombre' => 'Empresa',
             'giro' => 'Agricultura',
             'direccion' => 'Calle 123',
-            'comuna' => 'Santiago',
-            'ciudad' => 'Santiago',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
             'contacto' => 'Ana',
             'tipo_compra' => 'del_giro',
             'correo' => 'cliente@example.test',
@@ -304,7 +305,7 @@ class ServicioFlowTest extends TestCase
         $this->post(route('catalogo.solicitudes.store'), [
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+569',
-            'telefono' => '12345678', 'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'telefono' => '12345678', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'detalles_productos' => [['id_producto' => $producto, 'cantidad' => 4]],
         ])->assertSessionHasNoErrors();
         $solicitud = $this->solicitarServicio();
@@ -362,7 +363,7 @@ class ServicioFlowTest extends TestCase
         $this->post(route('servicios.store'), [
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+569',
-            'telefono' => '12345678', 'direccion' => 'Calle 123', 'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'telefono' => '12345678', 'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
         ])->assertRedirect(route('servicios.index'));
 

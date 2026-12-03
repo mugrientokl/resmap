@@ -56,14 +56,14 @@ class RecodificacionProductosTest extends TestCase
             'tipo_documento' => 'Boleta Electrónica', 'medio_pago' => 'Efectivo',
             'rut' => '66666666-6', 'nombre_cliente' => 'Cliente', 'contacto' => 'Contacto',
             'correo_cliente' => 'cliente@example.test', 'direccion_cliente' => 'Calle 123',
-            'region_cliente' => 'Metropolitana', 'comuna_cliente' => 'Santiago', 'ciudad_cliente' => 'Santiago',
+            'region_cliente' => 'Biobío', 'comuna_cliente' => 'Los Ángeles', 'ciudad_cliente' => 'Los Ángeles',
             'acteco_emisor' => '475201', 'tipo_venta' => 'del_giro', 'tipo_compra' => 'del_giro',
             'detalles' => [['id_producto' => $first, 'cantidad' => 1]],
         ])->assertCreated();
         $this->post(route('catalogo.solicitudes.store'), [
             'rut' => '12345678-5', 'nombre' => 'Otro cliente', 'contacto' => 'Contacto',
             'correo' => 'otro@example.test', 'prefijo_telefono' => '+569', 'telefono' => '12345678',
-            'region' => 'Metropolitana', 'comuna' => 'Santiago',
+            'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'detalles_productos' => [['id_producto' => $first, 'cantidad' => 1]],
         ])->assertSessionHasNoErrors();
         $solicitud = DB::table('solicitud_webs')->value('id_solicitud');

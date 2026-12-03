@@ -689,11 +689,11 @@
                     <div>
                         <p class="mb-2 text-sm font-bold text-gray-800">{{ $producto->nombre }}</p>
                         <label class="block text-sm font-medium text-gray-700">Estado en el catálogo</label>
-                        <select name="activo" class="estado-producto mt-1 w-full rounded-md border border-gray-300 p-2" data-dialog-id="estado-oferta-{{ $producto->id_producto }}">
+                        <select name="activo" class="estado-producto mt-1 w-full rounded-md border border-gray-300 p-2" data-activo-original="{{ $producto->activo ? '1' : '0' }}" data-dialog-id="estado-oferta-{{ $producto->id_producto }}">
                             <option value="1" @selected($producto->activo)>Activo</option>
                             <option value="0" @selected(!$producto->activo)>Inactivo</option>
                         </select>
-                        <div class="motivo-desactivacion mt-3 {{ $producto->activo ? 'hidden' : '' }}">
+                        <div class="motivo-desactivacion mt-3 hidden">
                             <label class="block text-sm font-medium text-gray-700">Motivo de desactivación</label>
                             <textarea name="motivo_desactivacion" maxlength="1000" rows="3" class="mt-1 w-full rounded-md border border-gray-300 p-2"></textarea>
                         </div>
@@ -701,18 +701,11 @@
 
                     <label class="flex items-center gap-2 text-sm font-bold text-gray-800">
                         <input type="checkbox" name="oferta_activa" value="1" class="oferta-activa rounded border-gray-300 text-[#b52f25]"
-                            @checked($producto->precio_oferta !== null && $producto->oferta_fin_at?->gte(now()))>
+                            @checked($producto->oferta_activa)>
                         Colocar producto en oferta
                     </label>
 
-                    <div class="campos-oferta grid grid-cols-1 gap-4 sm:grid-cols-2 {{ $producto->precio_oferta !== null && $producto->oferta_fin_at?->gte(now()) ? '' : 'hidden' }}">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Descuento (%)</label>
-                            <input type="number" name="porcentaje_descuento" min="0" max="100" step="0.01"
-                                value="{{ $producto->porcentaje_descuento }}"
-                                class="porcentaje-oferta mt-1 w-full rounded-md border border-gray-300 p-2"
-                                data-precio-habitual="{{ $producto->precio }}">
-                        </div>
+                    <div class="campos-oferta {{ $producto->oferta_activa ? '' : 'hidden' }}">
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Precio de oferta</label>
                             <input type="number" name="precio_oferta" min="0" max="{{ $producto->precio - 0.01 }}" step="0.01"
@@ -720,18 +713,6 @@
                                 class="precio-oferta mt-1 w-full rounded-md border border-gray-300 p-2"
                                 data-precio-habitual="{{ $producto->precio }}">
                             <p class="mt-1 text-xs text-gray-500">Precio habitual: ${{ number_format($producto->precio, 0, ',', '.') }}</p>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Inicia</label>
-                            <input type="datetime-local" name="oferta_inicio_at"
-                                value="{{ old('oferta_inicio_at', $producto->oferta_inicio_at?->format('Y-m-d\TH:i') ?? now()->format('Y-m-d\TH:i')) }}"
-                                class="mt-1 w-full rounded-md border border-gray-300 p-2">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Termina</label>
-                            <input type="datetime-local" name="oferta_fin_at"
-                                value="{{ old('oferta_fin_at', $producto->oferta_fin_at?->format('Y-m-d\TH:i')) }}"
-                                class="mt-1 w-full rounded-md border border-gray-300 p-2">
                         </div>
                     </div>
                 </div>
@@ -839,18 +820,18 @@
         const form = dialog.querySelector('form');
         const oferta = dialog.querySelector('.oferta-activa');
         const campos = dialog.querySelector('.campos-oferta');
-        const porcentaje = dialog.querySelector('.porcentaje-oferta');
         const precio = dialog.querySelector('.precio-oferta');
         const activo = dialog.querySelector('.estado-producto');
         const motivo = dialog.querySelector('.motivo-desactivacion');
         const motivoTextarea = dialog.querySelector('[name="motivo_desactivacion"]');
-        const inicio = dialog.querySelector('[name="oferta_inicio_at"]');
-        const fin = dialog.querySelector('[name="oferta_fin_at"]');
         const errorBox = dialog.querySelector('.oferta-validation-error');
         const errorMessage = dialog.querySelector('.oferta-validation-message');
 
-        const actualizarOferta = () => campos.classList.toggle('hidden', !oferta.checked);
-        const actualizarMotivo = () => motivo.classList.toggle('hidden', activo.value === '1');
+        const actualizarOferta = () => {
+            campos.classList.toggle('hidden', !oferta.checked);
+            precio.disabled = !oferta.checked;
+        };
+        const actualizarMotivo = () => motivo.classList.toggle('hidden', activo.dataset.activoOriginal !== '1' || activo.value === '1');
         const mostrarError = (mensaje) => {
             errorMessage.textContent = mensaje;
             errorBox.classList.remove('hidden');
@@ -865,26 +846,10 @@
         oferta.addEventListener('change', actualizarOferta);
         activo.addEventListener('change', actualizarMotivo);
 
-        porcentaje?.addEventListener('input', () => {
-            const habitual = Number(porcentaje.dataset.precioHabitual || 0);
-            const descuento = Number(porcentaje.value || 0);
-            if (habitual > 0) {
-                precio.value = (Math.round(habitual * (1 - descuento / 100) * 100) / 100).toFixed(2);
-            }
-        });
-
-        precio?.addEventListener('input', () => {
-            const habitual = Number(precio.dataset.precioHabitual || 0);
-            const ofertaPrecio = Number(precio.value || 0);
-            if (habitual > 0) {
-                porcentaje.value = (Math.round((1 - ofertaPrecio / habitual) * 10000) / 100).toFixed(2);
-            }
-        });
-
         form.addEventListener('submit', (event) => {
             limpiarError();
 
-            if (activo.value === '0' && !motivoTextarea.value.trim()) {
+            if (activo.dataset.activoOriginal === '1' && activo.value === '0' && !motivoTextarea.value.trim()) {
                 event.preventDefault();
                 mostrarError('Indica el motivo por el que se desactiva el producto.');
                 motivoTextarea.focus();
@@ -895,16 +860,8 @@
                 return;
             }
 
-            const descuento = Number(porcentaje?.value || 0);
             const precioOferta = Number(precio?.value || 0);
             const habitual = Number(precio?.dataset.precioHabitual || 0);
-
-            if (!porcentaje.value && !precio.value) {
-                event.preventDefault();
-                mostrarError('Indica el porcentaje de descuento o el precio de oferta.');
-                porcentaje.focus();
-                return;
-            }
 
             if (!precio.value) {
                 event.preventDefault();
@@ -917,27 +874,6 @@
                 event.preventDefault();
                 mostrarError('El precio de oferta debe ser mayor que cero y menor que el precio habitual.');
                 precio.focus();
-                return;
-            }
-
-            if (descuento < 0 || descuento > 100) {
-                event.preventDefault();
-                mostrarError('El descuento debe estar entre 0% y 100%.');
-                porcentaje.focus();
-                return;
-            }
-
-            if (!fin.value) {
-                event.preventDefault();
-                mostrarError('Indica la fecha y hora en que termina la oferta.');
-                fin.focus();
-                return;
-            }
-
-            if (inicio.value && new Date(fin.value) <= new Date(inicio.value)) {
-                event.preventDefault();
-                mostrarError('La fecha de término debe ser posterior a la fecha de inicio.');
-                fin.focus();
                 return;
             }
         });

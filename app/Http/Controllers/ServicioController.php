@@ -10,6 +10,7 @@ use App\Rules\RutChileno;
 use App\Services\ActualizarDatosCliente;
 use App\Support\Rut;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -53,6 +54,7 @@ class ServicioController extends Controller
             'direccion' => ['required', 'string', 'max:255'],
             'region' => ['required', 'string', 'max:100'],
             'comuna' => ['required', 'string', 'max:100'],
+            'ciudad' => ['required', 'string', 'max:100'],
             'tipo_servicio' => ['required', 'in:Mantención,Reparación,Soldadura'],
             'descripcion_servicio' => ['required', 'string', 'min:10', 'max:3000'],
         ], [
@@ -63,10 +65,15 @@ class ServicioController extends Controller
             'telefono.required' => 'Escribe tu teléfono chileno.',
             'telefono.regex' => 'El teléfono debe contener los dígitos nacionales.',
             'direccion.required' => 'Escribe tu dirección.',
+            'region.required' => 'Selecciona una región de atención.',
+            'comuna.required' => 'Selecciona una comuna de atención.',
+            'ciudad.required' => 'Selecciona una ciudad de atención.',
             'tipo_servicio.required' => 'Selecciona el tipo de servicio.',
             'descripcion_servicio.required' => 'Describe el servicio que necesitas.',
             'descripcion_servicio.min' => 'Describe tu necesidad con al menos 10 caracteres.',
         ]);
+
+        ZonasAtencion::validar($data, ['region', 'comuna', 'ciudad']);
 
         $telefono = $data['prefijo_telefono'].$data['telefono'];
         validator(['telefono' => $telefono], [
@@ -85,7 +92,7 @@ class ServicioController extends Controller
                 'direccion' => $data['direccion'],
                 'region' => $data['region'],
                 'comuna' => $data['comuna'],
-                'ciudad' => $data['comuna'],
+                'ciudad' => $data['ciudad'],
             ];
             $cliente = $actualizarCliente->actualizarDesdeSolicitud(
                 $datosCliente,

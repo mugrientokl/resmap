@@ -13,6 +13,38 @@ class AdministracionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_configure_gain_and_iva_percentages(): void
+    {
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+
+        $this->actingAs($admin)
+            ->get(route('configuracion.index', ['seccion' => 'precios']))
+            ->assertOk()
+            ->assertSee('Ganancia e IVA')
+            ->assertSee('porcentaje_ganancia', false)
+            ->assertSee('porcentaje_iva', false);
+
+        $this->put(route('configuracion.precios.actualizar'), [
+            'porcentaje_ganancia' => '35',
+            'porcentaje_iva' => '19.5',
+        ])->assertRedirect(route('configuracion.index', ['seccion' => 'precios']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('configuraciones', [
+            'clave' => 'precio_porcentaje_ganancia',
+            'valor' => '35.00',
+        ]);
+        $this->assertDatabaseHas('configuraciones', [
+            'clave' => 'precio_porcentaje_iva',
+            'valor' => '19.50',
+        ]);
+
+        $this->put(route('configuracion.precios.actualizar'), [
+            'porcentaje_ganancia' => '-1',
+            'porcentaje_iva' => '101',
+        ])->assertSessionHasErrors(['porcentaje_ganancia', 'porcentaje_iva']);
+    }
+
     public function test_home_footer_shows_contact_information_only_to_public_visitors(): void
     {
         $this->get(route('home'))->assertOk()

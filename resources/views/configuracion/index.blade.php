@@ -93,7 +93,7 @@
             <h1 class="text-3xl font-black text-gray-900">Configuración</h1>
         </div>
 
-        <nav data-configuracion-secciones class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Submódulos de configuración">
+        <nav data-configuracion-secciones class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Submódulos de configuración">
             <a href="{{ route('configuracion.index', ['seccion' => 'ajustes-visuales']) }}"
                 class="{{ $seccion === 'ajustes-visuales' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'ajustes-visuales' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'ajustes-visuales' ? 'aria-current="page"' : '' }}>
                 Ajustes visuales
@@ -102,11 +102,24 @@
                 class="{{ $seccion === 'notificaciones' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'notificaciones' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'notificaciones' ? 'aria-current="page"' : '' }}>
                 Notificaciones
             </a>
+            <a href="{{ route('configuracion.index', ['seccion' => 'zonas']) }}"
+                class="{{ $seccion === 'zonas' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'zonas' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'zonas' ? 'aria-current="page"' : '' }}>
+                Zonas de atención
+            </a>
+            <a href="{{ route('configuracion.index', ['seccion' => 'precios']) }}"
+                class="{{ $seccion === 'precios' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'precios' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'precios' ? 'aria-current="page"' : '' }}>
+                Precios y impuestos
+            </a>
         </nav>
     </header>
 
     @if (session('success'))
         <div class="rounded-lg border-l-4 border-green-600 bg-green-50 p-4 text-sm font-semibold text-green-900" role="status">{{ session('success') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="rounded-lg border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-900" role="alert">
+            @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+        </div>
     @endif
 
     @if ($seccion === 'ajustes-visuales')
@@ -243,7 +256,25 @@
                 <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar tamaño</button>
             </form>
         </section>
-    @else
+    @elseif ($seccion === 'precios')
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+            <h2 class="text-xl font-black text-gray-900">Ganancia e IVA</h2>
+            <p class="mt-1 text-sm text-gray-600">Estos porcentajes se usan para recomendar el precio unitario final en productos nuevos y adquisiciones.</p>
+            <form method="POST" action="{{ route('configuracion.precios.actualizar') }}" class="mt-5 grid gap-4 sm:grid-cols-2">
+                @csrf
+                @method('PUT')
+                <label class="font-bold text-gray-800">Porcentaje de ganancia sobre costo (%)
+                    <input type="number" name="porcentaje_ganancia" value="{{ old('porcentaje_ganancia', number_format($porcentajeGanancia, 2, '.', '')) }}" min="0" max="999.99" step="0.01" required class="mt-1 w-full rounded-md border border-[#d9aaa3] p-3">
+                </label>
+                <label class="font-bold text-gray-800">Porcentaje de IVA (%)
+                    <input type="number" name="porcentaje_iva" value="{{ old('porcentaje_iva', number_format($porcentajeIva, 2, '.', '')) }}" min="0" max="100" step="0.01" required class="mt-1 w-full rounded-md border border-[#d9aaa3] p-3">
+                </label>
+                <div class="sm:col-span-2">
+                    <button type="submit" class="resmap-button resmap-button--primary rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar configuración</button>
+                </div>
+            </form>
+        </section>
+    @elseif ($seccion === 'notificaciones')
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Tipos de notificación</h2>
             <p class="mt-1 text-sm text-gray-600">Activa o desactiva los avisos operativos del sistema.</p>
@@ -259,6 +290,41 @@
                 <button type="submit" class="resmap-button resmap-button--primary mt-3 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar notificaciones</button>
             </form>
         </section>
+    @else
+        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg">
+            <h2 class="text-xl font-black text-gray-900">Zonas de atención</h2>
+            <p class="mt-1 text-sm text-gray-600">Solo se aceptarán las ciudades habilitadas para su región y comuna.</p>
+            <form method="POST" action="{{ route('configuracion.zonas.agregar') }}" class="mt-5 grid gap-4 sm:grid-cols-3">
+                @csrf
+                <label class="font-bold">Región
+                    <select id="zona-region" name="region" required class="mt-1 w-full rounded-md border p-2"><option value="">Selecciona una región</option></select>
+                </label>
+                <label class="font-bold">Comuna
+                    <select id="zona-comuna" name="comuna" required disabled class="mt-1 w-full rounded-md border p-2"><option value="">Selecciona una comuna</option></select>
+                </label>
+                <label class="font-bold">Ciudad o localidad
+                    <input name="ciudad" value="{{ old('ciudad') }}" required maxlength="100" class="mt-1 w-full rounded-md border p-2">
+                </label>
+                <button class="resmap-button resmap-button--primary rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white" type="submit">Agregar zona</button>
+            </form>
+            <ul class="mt-6 space-y-3">
+                @forelse ($zonas as $zona)
+                    <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                        <span>{{ $zona['ciudad'] }}, {{ $zona['comuna'] }}, {{ $zona['region'] }}</span>
+                        <form method="POST" action="{{ route('configuracion.zonas.eliminar') }}">
+                            @csrf
+                            @method('DELETE')
+                            @foreach ($zona as $campo => $valor)<input type="hidden" name="{{ $campo }}" value="{{ $valor }}">@endforeach
+                            <button type="submit" class="font-bold text-[#b52f25]">Eliminar</button>
+                        </form>
+                    </li>
+                @empty
+                    <li>No hay zonas habilitadas.</li>
+                @endforelse
+            </ul>
+        </section>
+        <script src="{{ asset('js/chile-location.js') }}"></script>
+        <script>inicializarUbicacionChile('zona-region', 'zona-comuna', @json(old('region')), @json(old('comuna')));</script>
     @endif
 </div>
 

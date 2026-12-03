@@ -508,7 +508,11 @@
                                     'telefono' => ['Teléfono', $cliente->telefono, 20],
                                 ] as $campo => [$etiqueta, $valor, $maximo])
                                     <label class="{{ in_array($campo, ['giro', 'direccion', 'region', 'comuna', 'ciudad'], true) ? 'dato-factura-resumen ' : '' }}text-sm font-bold">@if($campo === 'rut')<span id="tipo-identificacion-resumen">RUT / RUN</span>@else{{ $etiqueta }}@endif
-                                        <input name="{{ $campo }}" type="{{ $campo === 'correo' ? 'email' : 'text' }}" value="{{ old($campo, $datosResumen[$campo] ?? $valor) }}" @if(in_array($campo, ['rut','nombre','contacto','correo'], true)) required @elseif(in_array($campo, ['giro','direccion','region','comuna','ciudad'], true)) data-requerido-factura @endif maxlength="{{ $maximo }}" @if($campo === 'rut') data-rut autocomplete="off" @endif @if($campo === 'correo') pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" @endif class="mt-1 block w-full rounded-md border p-2">
+                                        @if(in_array($campo, ['region', 'comuna', 'ciudad'], true))
+                                            <select id="resumen-{{ $campo }}" name="{{ $campo }}" data-requerido-factura class="mt-1 block w-full rounded-md border p-2"><option value="">Selecciona {{ $etiqueta }}</option></select>
+                                        @else
+                                            <input name="{{ $campo }}" type="{{ $campo === 'correo' ? 'email' : 'text' }}" value="{{ old($campo, $datosResumen[$campo] ?? $valor) }}" @if(in_array($campo, ['rut','nombre','contacto','correo'], true)) required @elseif(in_array($campo, ['giro','direccion'], true)) data-requerido-factura @endif maxlength="{{ $maximo }}" @if($campo === 'rut') data-rut autocomplete="off" @endif @if($campo === 'correo') pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" @endif class="mt-1 block w-full rounded-md border p-2">
+                                        @endif
                                     </label>
                                 @endforeach
                                 <label class="text-sm font-bold">Tipo de compra
@@ -543,6 +547,7 @@
     </div>
 </div>
 <script src="{{ asset('js/rut.js') }}"></script>
+<script src="{{ asset('js/chile-location.js') }}"></script>
 <script src="{{ asset('js/estado-envio-cotizacion.js') }}" defer></script>
 <script>
     const estadoPagoVenta = document.getElementById('estado-pago-venta');
@@ -713,7 +718,13 @@
 
     const formResumen = document.getElementById('form-resumen');
     if (formResumen) {
+        inicializarZonaAtencion('resumen-region', 'resumen-comuna', 'resumen-ciudad', {
+            region: @json(old('region', $datosResumen['region'] ?? $cliente?->region)),
+            comuna: @json(old('comuna', $datosResumen['comuna'] ?? $cliente?->comuna)),
+            ciudad: @json(old('ciudad', $datosResumen['ciudad'] ?? $cliente?->ciudad))
+        });
         formResumen.querySelectorAll('select').forEach(select => {
+            if (select.id.startsWith('resumen-')) return;
             if (select.dataset.resumenCustom === 'true') return;
             select.dataset.resumenCustom = 'true';
             select.classList.add('resumen-native-select');
@@ -762,6 +773,7 @@
                 });
                 trigger.setAttribute('aria-expanded', String(!abierto));
                 menu.hidden = abierto;
+                if (!abierto) window.posicionarMenuSelect(trigger, menu);
             });
             select.addEventListener('change', render);
             render();
@@ -830,10 +842,13 @@
                 if (resultado.encontrado) {
                     const cliente = resultado.cliente;
                     camposReceptor.forEach(campo => {
-                        if (camposEditados.has(campo)) return;
+                        if (camposEditados.has(campo) || formResumen.elements[campo].dataset.zonaBloqueada) return;
                         formResumen.elements[campo].value = campo === 'nombre'
                             ? (cliente.razon_social || cliente.nombre || '')
                             : (cliente[campo] || '');
+                        if (campo === 'region' || campo === 'comuna') {
+                            formResumen.elements[campo].dispatchEvent(new Event('change'));
+                        }
                     });
                     mensajeReceptor.textContent = 'Datos encontrados. Revísalos y modifícalos si es necesario.';
                 } else {
@@ -853,7 +868,12 @@
             clearTimeout(temporizador);
             controlador?.abort();
             camposEditados.clear();
-            camposReceptor.forEach(campo => { formResumen.elements[campo].value = ''; });
+            camposReceptor.forEach(campo => {
+                if (!formResumen.elements[campo].dataset.zonaBloqueada) formResumen.elements[campo].value = '';
+            });
+            if (!formResumen.elements.region.dataset.zonaBloqueada) {
+                formResumen.elements.region.dispatchEvent(new Event('change'));
+            }
             mensajeReceptor.textContent = 'Ingresa un RUT o RUN completo para buscar los datos del receptor.';
             if (/^\d{7,8}-[\dK]$/.test(rut)) temporizador = setTimeout(buscarReceptor, 600);
         });
