@@ -184,8 +184,13 @@ class CotizacionController extends Controller
         return redirect()->route('solicitudes.show', $solicitud)->with('success', 'Se creó la versión de cotización.');
     }
 
-    public function enviar(CotizacionVersion $version): RedirectResponse
+    public function enviar(Request $request, CotizacionVersion $version): RedirectResponse
     {
+        $origenPublico = rtrim((string) config('services.cotizaciones.public_url'), '/');
+        $origenPublico = $origenPublico !== '' ? $origenPublico : $request->getSchemeAndHttpHost();
+        URL::forceRootUrl($origenPublico);
+        URL::forceScheme(parse_url($origenPublico, PHP_URL_SCHEME) ?: $request->getScheme());
+
         $version->load(['cotizacion.solicitud.cliente', 'detalles']);
         abort_unless($version->numero_version === $version->cotizacion->ultima_version, 422, 'Esta versión fue reemplazada por una nueva cotización y ya no tiene validez.');
         abort_unless($version->estado === 'borrador', 422, 'Solo se pueden enviar cotizaciones en borrador.');

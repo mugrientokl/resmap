@@ -52,6 +52,7 @@ return [
     ],
 
     'cotizaciones' => [
+        'public_url' => env('COTIZACION_PUBLIC_URL'),
         'reserva_horas' => (int) env('COTIZACION_RESERVA_HORAS', 48),
         'vigencia_dias' => (int) env('COTIZACION_VIGENCIA_DIAS', 7),
         'costo_despacho' => (float) env('COTIZACION_COSTO_DESPACHO', 0),

@@ -130,6 +130,17 @@ class Venta extends Model
         return [];
     }
 
+    public function nombreClienteVisual(): string
+    {
+        $cliente = Cliente::desdeSnapshot($this->snapshotDatosCliente());
+        $nombre = $cliente->razon_social ?: $cliente->nombreCompleto();
+        if ($nombre === '' && $this->cliente !== null) {
+            $nombre = $this->cliente->razon_social ?: $this->cliente->nombreCompleto();
+        }
+
+        return $nombre !== '' ? $nombre : 'Venta simple';
+    }
+
     public function detalles(): HasMany
     {
         return $this->hasMany(DetalleVenta::class, 'id_venta', 'id_venta');

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
 
@@ -197,7 +198,14 @@ class CotizacionAsincronaTest extends TestCase
             $mail->envelope()->subject,
         );
         $this->assertSame('cotizacion-'.$nuevaSolicitudId.'-v'.$version->numero_version.'.pdf', $mail->attachments()[0]->as);
-        $this->assertStringContainsString('Descargar cotización PDF', $mail->render());
+        $contenidoCorreo = $mail->render();
+        $this->assertStringContainsString('Descargar cotización PDF', $contenidoCorreo);
+        $this->assertStringNotContainsString('VIGENCIA', $contenidoCorreo);
+        $this->assertStringNotContainsString('La cotización incluye los productos', $contenidoCorreo);
+        $this->assertStringContainsString('Gracias por considerar a RESMAP', $contenidoCorreo);
+        $this->assertStringContainsString('Total con IVA', $contenidoCorreo);
+        $this->assertStringContainsString('background:#b52f25', $contenidoCorreo);
+        $this->assertStringContainsString('cid:resmap-logo', $contenidoCorreo);
 
         auth()->logout();
         $ruta = (string) parse_url($correo->urlPdf, PHP_URL_PATH).'?'.(string) parse_url($correo->urlPdf, PHP_URL_QUERY);
@@ -218,6 +226,43 @@ class CotizacionAsincronaTest extends TestCase
         );
 
         $this->assertStringEndsWith('images/resmap sin fondo.png', (string) ConfiguracionSistema::logoRutaFisica());
+    }
+
+    public function test_quote_email_composes_transparent_webp_logo_on_the_corporate_background(): void
+    {
+        Storage::fake('public');
+        $imagen = imagecreatetruecolor(2, 2);
+        imagealphablending($imagen, false);
+        imagesavealpha($imagen, true);
+        $transparente = imagecolorallocatealpha($imagen, 0, 0, 0, 127);
+        imagefill($imagen, 0, 0, $transparente);
+        ob_start();
+        imagewebp($imagen);
+        $webp = ob_get_clean();
+        imagedestroy($imagen);
+        Storage::disk('public')->put('logos-personalizados/prueba.webp', $webp);
+        DB::table('configuraciones')->insert([
+            ['clave' => 'logo_sistema', 'valor' => 'personalizado:prueba'],
+            ['clave' => 'logo_personalizado:prueba', 'valor' => 'logos-personalizados/prueba.webp'],
+        ]);
+
+        $version = $this->createQuote();
+        $mail = new CotizacionCliente($version, 'https://example.test/pdf', '%PDF-1.4');
+        $metodo = new \ReflectionMethod($mail, 'logoCorreoPngSobreRojo');
+        $png = $metodo->invoke($mail);
+
+        $this->assertIsString($png);
+        $this->assertStringStartsWith("\x89PNG", $png);
+        $convertido = imagecreatefromstring($png);
+        $this->assertNotFalse($convertido);
+        $color = imagecolorsforindex($convertido, imagecolorat($convertido, 0, 0));
+        $this->assertSame([
+            'red' => 181,
+            'green' => 47,
+            'blue' => 37,
+            'alpha' => 0,
+        ], $color);
+        imagedestroy($convertido);
     }
 
     private function createQuote(): CotizacionVersion

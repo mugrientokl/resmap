@@ -144,6 +144,13 @@ class ResumenInternoVentaTest extends TestCase
         $this->assertSame('Contado', $venta->datos_resumen['forma_pago']);
         $this->assertNotEmpty($venta->datos_resumen['giro_emisor']);
         $this->assertDatabaseCount('clientes', 0);
+        $vistaBoleta = app(ResumenInternoVentaPdf::class)->vista($venta)->render();
+        $this->assertStringContainsString('Boleta Electrónica', $vistaBoleta);
+        $this->assertStringContainsString('BOLETA ELECTRÓNICA', $vistaBoleta);
+        $this->assertStringContainsString('R.U.T.: 76.991.966-K', $vistaBoleta);
+        $this->assertStringContainsString('RESMAP SPA - LOS ÁNGELES', $vistaBoleta);
+        $this->assertStringContainsString('Venta simple', $vistaBoleta);
+        $this->assertStringNotContainsString('Información adicional', $vistaBoleta);
 
         $this->get('/pos')
             ->assertOk()
@@ -153,6 +160,8 @@ class ResumenInternoVentaTest extends TestCase
             ->assertSee('Tipo de documento *')
             ->assertSee('Datos del emisor')
             ->assertSee('Datos del cliente o receptor')
+            ->assertDontSee('id="tipo-cliente-venta-persona"', false)
+            ->assertDontSee('id="tipo-cliente-venta-empresa"', false)
             ->assertDontSee('Datos para el resumen interno')
             ->assertSee('id="tipo_venta"', false)
             ->assertDontSee('id="tipo_compra"', false)
@@ -392,8 +401,8 @@ class ResumenInternoVentaTest extends TestCase
             ->assertSee('resumen-zona-bloqueada', false);
 
         $html = app(ResumenInternoVentaPdf::class)->vista($venta)->render();
-        $this->assertStringContainsString('RESUMEN INTERNO', $html);
-        $this->assertStringContainsString('DOCUMENTO NO TRIBUTARIO', $html);
+        $this->assertStringContainsString('FACTURA ELECTRÓNICA', $html);
+        $this->assertStringContainsString('RESUMEN INTERNO NO TRIBUTARIO', $html);
         $this->assertStringContainsString('RESMAP SPA - LOS ÁNGELES', $html);
     }
 

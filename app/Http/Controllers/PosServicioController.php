@@ -11,6 +11,7 @@ use App\Models\SolicitudWeb;
 use App\Models\Venta;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
+use App\Services\ResumenInternoVentaPdf;
 use App\Support\ConfiguracionSistema;
 use App\Support\Rut;
 use App\Support\TelefonoChileno;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 
 class PosServicioController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, ResumenInternoVentaPdf $resumen): JsonResponse
     {
         $request->merge([
             'rut' => Rut::normalizar((string) $request->input('rut')),
@@ -52,6 +53,7 @@ class PosServicioController extends Controller
             'repuestos.*.id_producto' => ['required', 'integer', 'distinct', 'exists:productos,id_producto'],
             'repuestos.*.cantidad' => ['required', 'integer', 'min:1', 'max:99999'],
             'tipo_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'in:Persona,Empresa'],
+            'cliente_id' => [$conDatosCliente ? 'nullable' : 'prohibited', 'integer', 'exists:clientes,id_cliente'],
             'rut' => [
                 Rule::requiredIf($conDatosCliente && $request->input('tipo_cliente') === 'Empresa'),
                 'nullable',
@@ -102,7 +104,7 @@ class PosServicioController extends Controller
         ZonasAtencion::validar($datos, ['region_cliente', 'comuna_cliente', 'ciudad_cliente']);
 
         try {
-            $resultado = DB::transaction(function () use ($request, $datos, $claveIdempotencia, $conDatosCliente): array {
+            $resultado = DB::transaction(function () use ($request, $datos, $claveIdempotencia, $conDatosCliente, $resumen): array {
                 $cliente = null;
                 $datosCliente = [];
 
@@ -122,14 +124,27 @@ class PosServicioController extends Controller
                         'comuna' => $datos['comuna_cliente'] ?? null,
                         'ciudad' => $datos['ciudad_cliente'] ?? null,
                     ];
-                    $cliente = $datos['tipo_cliente'] === 'Empresa'
-                        ? Cliente::query()->lockForUpdate()->firstOrCreate(
+
+                    if (! empty($datos['cliente_id'])) {
+                        $cliente = Cliente::query()
+                            ->whereKey($datos['cliente_id'])
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                        $clienteEsEmpresa = filled($cliente->rut);
+                        if ($clienteEsEmpresa !== ($datos['tipo_cliente'] === 'Empresa')) {
+                            throw ValidationException::withMessages([
+                                'tipo_cliente' => 'El tipo de cliente no coincide con el cliente seleccionado.',
+                            ]);
+                        }
+                        $cliente->fill($datosCliente)->save();
+                    } elseif ($datos['tipo_cliente'] === 'Empresa') {
+                        $cliente = Cliente::query()->lockForUpdate()->firstOrCreate(
                             ['rut' => $datos['rut']],
                             $datosCliente,
-                        )
-                        : Cliente::create($datosCliente);
-                    if ($datos['tipo_cliente'] === 'Empresa') {
+                        );
                         $cliente->fill($datosCliente)->save();
+                    } else {
+                        $cliente = Cliente::create($datosCliente);
                     }
                 }
 
@@ -194,6 +209,22 @@ class PosServicioController extends Controller
                     'datos_cliente' => $conDatosCliente ? $datosCliente : null,
                     'contacto' => $datosCliente['contacto'] ?? null,
                     'cargo' => $conDatosCliente && $datos['tipo_cliente'] === 'Empresa' ? ($datos['cargo'] ?? null) : null,
+                    'datos_resumen' => $conDatosCliente ? [
+                        'tipo_cliente' => $datos['tipo_cliente'],
+                        'nombre' => $datos['nombre_cliente'],
+                        'apellido' => $datos['apellido'] ?? null,
+                        'rut' => $datos['tipo_cliente'] === 'Empresa' ? $datos['rut'] : null,
+                        'giro' => $datos['giro_cliente'] ?? null,
+                        'direccion' => $datos['direccion_cliente'] ?? null,
+                        'region' => $datos['region_cliente'] ?? null,
+                        'comuna' => $datos['comuna_cliente'] ?? null,
+                        'ciudad' => $datos['ciudad_cliente'] ?? null,
+                        'contacto' => $datos['contacto'] ?? null,
+                        'correo' => $datos['correo_cliente'],
+                        'telefono' => $datos['telefono_cliente'] ?? null,
+                        'forma_pago' => 'Contado',
+                        'medio_pago' => $datos['medio_pago'],
+                    ] : null,
                 ]);
 
                 DetalleVenta::create([
@@ -229,7 +260,7 @@ class PosServicioController extends Controller
                     ]);
                 }
 
-                SolicitudWeb::create([
+                $solicitud = SolicitudWeb::create([
                     'fecha' => now(),
                     'estado' => 'Finalizado y pagado',
                     'tipo_solicitud' => 'servicio',
@@ -245,12 +276,21 @@ class PosServicioController extends Controller
                     'atendida_at' => now(),
                 ]);
 
+                if ($conDatosCliente) {
+                    $venta->setRelation('solicitudServicio', $solicitud);
+                    $venta->setRelation('cliente', $cliente);
+                    $venta->resumen_interno_pdf = base64_encode($resumen->generar($venta));
+                    $venta->save();
+                }
+
                 return ['venta' => $venta, 'cliente' => $cliente];
             }, attempts: 3);
 
             $resultado['venta']->load('detalles.producto');
             $request->session()->flash('success', '¡Servicio y venta registrados correctamente!');
-            $request->session()->flash('resumen_venta_id', $resultado['venta']->id_venta);
+            if ($resultado['venta']->resumen_interno_pdf !== null) {
+                $request->session()->flash('resumen_venta_id', $resultado['venta']->id_venta);
+            }
 
             return response()->json([
                 'message' => 'Servicio y venta registrados con éxito.',
@@ -282,7 +322,9 @@ class PosServicioController extends Controller
     private function respuestaRepetida(Request $request, Venta $venta): JsonResponse
     {
         $request->session()->flash('success', '¡Servicio y venta registrados correctamente!');
-        $request->session()->flash('resumen_venta_id', $venta->id_venta);
+        if ($venta->resumen_interno_pdf !== null || ! empty($venta->datos_resumen)) {
+            $request->session()->flash('resumen_venta_id', $venta->id_venta);
+        }
 
         return response()->json([
             'message' => 'El servicio ya había sido registrado; no se descontó stock nuevamente.',

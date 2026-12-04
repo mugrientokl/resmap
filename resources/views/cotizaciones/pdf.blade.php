@@ -4,157 +4,187 @@
     <meta charset="utf-8">
     <title>Cotización RESMAP #{{ $version->cotizacion->solicitud_id }}</title>
     <style>
-        @page { margin: 32px 38px 42px; }
-        body { color: #292524; font-family: DejaVu Sans, sans-serif; font-size: 10px; }
-        .header { border-bottom: 3px solid #9f2f25; padding-bottom: 18px; width: 100%; }
-        .header td { vertical-align: middle; }
-        .logo { height: 66px; width: auto; }
-        .company { color: #57534e; font-size: 9px; line-height: 1.6; text-align: right; }
-        .company strong { color: #292524; font-size: 12px; }
-        .document { margin-top: 24px; width: 100%; }
-        .document td { vertical-align: top; }
-        h1 { color: #9f2f25; font-size: 21px; margin: 0 0 4px; }
-        .muted { color: #78716c; }
-        .number { color: #9f2f25; font-size: 21px; font-weight: bold; text-align: right; }
-        .number h1 { display: inline; font-size: 21px; margin: 0; }
-        .number .quote-number { display: inline; margin-left: 8px; }
-        .client { background: #faf7f6; border-left: 3px solid #9f2f25; line-height: 1.35; margin: 14px 0; padding: 6px 8px; }
-        .client-grid { border-collapse: collapse; table-layout: fixed; width: 100%; }
-        .client-grid td { overflow-wrap: break-word; padding: 2px 6px 2px 0; vertical-align: top; }
-        .client-grid strong.label { color: #57534e; }
-        .section-title { color: #292524; font-size: 11px; font-weight: bold; margin: 22px 0 8px; }
-        table.items { border-collapse: collapse; width: 100%; }
-        .items th { background: #292524; color: white; font-size: 9px; padding: 9px 7px; text-align: left; }
-        .items td { border-bottom: 1px solid #e7e5e4; padding: 9px 7px; }
-        .items th:last-child, .items td:last-child { width: 20%; }
-        .right { text-align: right !important; }
-        .center { text-align: center !important; }
-        .totals-layout { border-collapse: collapse; margin-top: 14px; table-layout: fixed; width: 100%; }
-        .totals-layout > tbody > tr > td { padding: 0; vertical-align: top; }
-        .totals-column { width: 30%; }
-        .totals { border-collapse: collapse; table-layout: fixed; width: 100%; }
-        .totals td { border-bottom: 1px solid #e7e5e4; padding: 7px; }
-        .totals td:first-child { text-align: right; width: 33.333333%; }
-        .grand-total td { border-top: 2px solid #292524; color: #9f2f25; font-size: 12px; font-weight: bold; }
-        .footer { border-top: 1px solid #d6d3d1; color: #57534e; font-size: 9px; line-height: 1.6; margin-top: 30px; padding-top: 12px; text-align: center; }
+        @page { margin: 26px 28px 28px; }
+        * { box-sizing: border-box; }
+        body { color: #332b29; font-family: DejaVu Sans, sans-serif; font-size: 9px; line-height: 1.35; }
+        table { border-collapse: collapse; width: 100%; }
+        td { vertical-align: top; }
+        .issuer-layout { table-layout: fixed; }
+        .issuer-layout > tbody > tr > td { padding: 0; }
+        .issuer-identity { padding-right: 24px !important; }
+        .issuer-brand { table-layout: fixed; margin-bottom: 8px; }
+        .issuer-brand .logo-cell { width: 98px; padding-right: 12px; }
+        .issuer-logo { display: block; height: 62px; max-width: 98px; object-fit: contain; }
+        .issuer-name { color: #721d18; font-size: 16px; font-weight: bold; line-height: 1.1; text-transform: uppercase; }
+        .issuer-tagline { color: #8f5a55; font-size: 8px; text-transform: uppercase; }
+        .issuer-data { table-layout: fixed; color: #493733; font-size: 8px; }
+        .issuer-data td { padding: 1px 4px 1px 0; }
+        .issuer-data td:first-child { color: #721d18; font-weight: bold; width: 63px; }
+        .document-box { border: 3px solid #b52f25; color: #9f2f25; padding: 12px 8px 8px; text-align: center; }
+        .document-rut { font-size: 10px; font-weight: bold; }
+        .document-type { font-size: 14px; font-weight: bold; line-height: 1.2; margin: 8px 0 4px; text-transform: uppercase; }
+        .document-number { font-size: 15px; font-weight: bold; margin-bottom: 7px; }
+        .document-office { border-top: 1px solid #e4b8b2; padding-top: 5px; font-size: 8px; font-weight: bold; }
+        .document-title { background: #f8e3e0; border: 1px solid #e1b7b1; margin-top: 14px; padding: 10px 8px; text-align: center; }
+        .document-title strong { color: #721d18; display: block; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
+        .document-title span { color: #493733; display: block; font-size: 9px; font-weight: bold; margin-top: 3px; }
+        .information-layout { margin-top: 14px; table-layout: fixed; }
+        .information-layout > tbody > tr > td { width: 50%; padding: 0; }
+        .information-layout > tbody > tr > td:first-child { padding-right: 8px; }
+        .information-layout > tbody > tr > td:last-child { padding-left: 8px; }
+        .information-panel { border: 1px solid #e1b7b1; min-height: 92px; padding: 0 9px 8px; }
+        .panel-heading { background: #f8e3e0; color: #721d18; font-size: 9px; font-weight: bold; margin: 0 -9px 7px; padding: 5px 9px; text-transform: uppercase; }
+        .information-table { table-layout: fixed; font-size: 8px; }
+        .information-table td { overflow-wrap: break-word; padding: 2px 3px 2px 0; }
+        .information-table td:first-child { color: #493733; font-weight: bold; width: 88px; }
+        .items-title { color: #721d18; font-size: 10px; font-weight: bold; margin: 16px 0 6px; text-transform: uppercase; }
+        .items { table-layout: fixed; }
+        .items th { background: #8f241d; color: #fff; font-size: 8px; padding: 7px 6px; text-align: left; }
+        .items td { border: 1px solid #ead8d5; padding: 7px 6px; }
+        .items .number { width: 6%; text-align: center; }
+        .items .description { width: 48%; }
+        .items .quantity { width: 10%; text-align: center; }
+        .items .unit-price, .items .subtotal { width: 18%; text-align: right; }
+        .item-name { color: #241817; font-weight: bold; }
+        .item-meta { color: #78716c; font-size: 7px; margin-top: 2px; }
+        .summary-layout { margin-top: 11px; table-layout: fixed; }
+        .summary-layout > tbody > tr > td { width: 50%; }
+        .summary-layout > tbody > tr > td:first-child { padding-right: 8px; }
+        .summary-layout > tbody > tr > td:last-child { padding-left: 8px; }
+        .conditions { border: 1px solid #e1b7b1; min-height: 92px; padding: 8px 9px; }
+        .box-heading { color: #721d18; font-size: 9px; font-weight: bold; margin-bottom: 7px; text-transform: uppercase; }
+        .totals { border: 1px solid #e1b7b1; }
+        .totals td { border-bottom: 1px solid #ead8d5; padding: 6px 8px; }
+        .totals td:first-child { font-weight: bold; width: 55%; }
+        .totals td:last-child { text-align: right; }
+        .totals .grand-total td { background: #8f241d; border-color: #8f241d; color: #fff; font-size: 14px; font-weight: bold; }
+        .totals-note { color: #78716c; font-size: 6.5px; margin-top: 3px; text-align: right; }
+        .invalid { color: #9f2f25; font-size: 8px; font-weight: bold; }
+        .footer-note { border-top: 2px solid #b52f25; color: #78716c; font-size: 7px; margin-top: 16px; padding-top: 6px; text-align: center; text-transform: uppercase; }
     </style>
 </head>
 <body>
     @php($versionReemplazada = $version->estado === 'reemplazada' || $version->numero_version < $version->cotizacion->ultima_version)
-    <table class="header">
+
+    <table class="issuer-layout">
         <tr>
-            <td style="width: 30%;"><img class="logo" src="{{ $logoDataUri }}" alt="RESMAP"></td>
-            <td class="number" style="width: 40%; text-align: center;">
-                <h1>COTIZACIÓN</h1><span class="quote-number">N.º {{ $version->cotizacion->solicitud_id }}</span><br>
-                <span class="muted" style="font-size: 11px;">Versión {{ $version->numero_version }}</span><br>
-                <span class="muted" style="font-size: 8px; font-weight: normal;">
-                    Fecha de emisión: {{ $version->created_at->format('d/m/Y') }}<br>
-                    @if($versionReemplazada)
-                        <strong>INVALIDADA POR REEMPLAZO</strong><br>
-                        Esta versión ya no tiene validez.
-                    @else
-                        Válida hasta: {{ $version->vigente_hasta?->format('d/m/Y H:i') ?? 'No especificada' }}
-                    @endif
-                </span>
+            <td class="issuer-identity" style="width: 66%;">
+                <table class="issuer-brand">
+                    <tr>
+                        <td class="logo-cell"><img class="issuer-logo" src="{{ $logoDataUri }}" alt="RESMAP"></td>
+                        <td>
+                            <div class="issuer-name">RESMAP SPA</div>
+                            <div class="issuer-tagline">Repuestos y servicios para maquinaria pesada</div>
+                        </td>
+                    </tr>
+                </table>
+                <table class="issuer-data">
+                    <tr><td>RUT Emisor</td><td>: 76.991.966-K</td></tr>
+                    <tr><td>Razón Social</td><td>: RESMAP SPA</td></tr>
+                    <tr><td>Giro</td><td>: Venta de repuestos y servicios eléctricos en terreno</td></tr>
+                    <tr><td>Dirección</td><td>: Av. Gabriela Mistral 1255, Bodega 48 · Los Ángeles</td></tr>
+                    <tr><td>Teléfono</td><td>: +56 9 7647 7124</td></tr>
+                    <tr><td>Correo</td><td>: resmap.la@gmail.com</td></tr>
+                </table>
             </td>
-            <td class="company" style="width: 30%;">
-                <strong>RESMAP</strong><br>
-                RUT 76.991.966-K<br>
-                Av. Gabriela Mistral 1255, B48<br>
-                Los Ángeles<br>
-                resmap.la@gmail.com
+            <td style="width: 34%;">
+                <div class="document-box">
+                    <div class="document-rut">R.U.T.: 76.991.966-K</div>
+                    <div class="document-type">COTIZACIÓN</div>
+                    <div class="document-number">N° {{ str_pad((string) $version->cotizacion->solicitud_id, 8, '0', STR_PAD_LEFT) }}</div>
+                    <div class="document-office">VERSIÓN {{ $version->numero_version }} · LOS ÁNGELES</div>
+                </div>
             </td>
         </tr>
     </table>
-    <div class="client">
-        <strong>CLIENTE</strong>
-        <table class="client-grid">
-            @if($cliente->tipo_cliente === 'Persona')
-                <tr>
-                    <td style="width: 50%;"><strong class="label">Nombre:</strong> {{ $cliente->nombreCompleto() }}</td>
-                    <td style="width: 50%;"><strong class="label">Teléfono:</strong> {{ $cliente->telefono ?: 'No informado' }}</td>
-                </tr>
-                <tr>
-                    <td><strong class="label">Correo:</strong> {{ $cliente->correo ?: 'No informado' }}</td>
-                    <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
-                </tr>
-                <tr>
-                    <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
-                    <td><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
-                </tr>
-            @else
-                <tr>
-                    <td style="width: 34%;"><strong class="label">Razón social:</strong> {{ $cliente->nombreCompleto() }}</td>
-                    <td style="width: 33%;"><strong class="label">RUT:</strong> {{ $cliente->rut_formateado }}</td>
-                    <td style="width: 33%;"><strong class="label">Giro:</strong> {{ $cliente->giro ?: 'No informado' }}</td>
-                </tr>
-                <tr>
-                    <td>@if(filled($cliente->contacto))<strong class="label">Atención / contacto:</strong> {{ $cliente->contacto }}@endif</td>
-                    <td><strong class="label">Correo:</strong> {{ $cliente->correo ?: 'No informado' }}</td>
-                    <td><strong class="label">Teléfono:</strong> {{ $cliente->telefono ?: 'No informado' }}</td>
-                </tr>
-            @endif
-            @if($cliente->tipo_cliente === 'Empresa' && filled($version->cotizacion->solicitud->cargo))
-                <tr>
-                    <td><strong class="label">Cargo / área:</strong> {{ $version->cotizacion->solicitud->cargo }}</td>
-                    <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
-                    <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
-                </tr>
-            @elseif($cliente->tipo_cliente !== 'Persona')
-                <tr>
-                    <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
-                    <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
-                    <td><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
-                </tr>
-            @endif
-            @if($cliente->tipo_cliente === 'Empresa' && filled($version->cotizacion->solicitud->cargo))
-                <tr>
-                    <td colspan="2"><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
-                    <td><strong class="label">Dirección:</strong> {{ $cliente->direccion ?: 'No informada' }}</td>
-                </tr>
-            @elseif($cliente->tipo_cliente === 'Empresa')
-                <tr>
-                    <td colspan="3"><strong class="label">Dirección:</strong> {{ $cliente->direccion ?: 'No informada' }}</td>
-                </tr>
-            @endif
-        </table>
+
+    <div class="document-title">
+        <strong>COTIZACIÓN</strong>
+        <span>{{ $versionReemplazada ? 'VERSIÓN INVALIDADA POR REEMPLAZO' : 'DOCUMENTO COMERCIAL' }}</span>
     </div>
-    <p class="section-title">DETALLE DE PRODUCTOS</p>
+
+    <table class="information-layout">
+        <tr>
+            <td>
+                <div class="information-panel">
+                    <div class="panel-heading">Información del cliente</div>
+                    <table class="information-table">
+                        <tr><td>Nombre / Razón Social</td><td>: {{ $cliente->razon_social ?: $cliente->nombreCompleto() }}</td></tr>
+                        <tr><td>RUT</td><td>: {{ $cliente->rut_formateado ?: 'No informado' }}</td></tr>
+                        <tr><td>Giro</td><td>: {{ $cliente->giro ?: 'No informado' }}</td></tr>
+                        <tr><td>Contacto</td><td>: {{ $cliente->contacto ?: 'No informado' }}</td></tr>
+                        <tr><td>Dirección</td><td>: {{ $cliente->direccion ?: 'No informada' }}</td></tr>
+                        <tr><td>Comuna / Ciudad</td><td>: {{ $cliente->comuna ?: 'No informada' }} / {{ $cliente->ciudad ?: 'No informada' }}</td></tr>
+                    </table>
+                </div>
+            </td>
+            <td>
+                <div class="information-panel">
+                    <div class="panel-heading">Información de la cotización</div>
+                    <table class="information-table">
+                        <tr><td>Fecha de emisión</td><td>: {{ $version->created_at->format('d/m/Y H:i') }}</td></tr>
+                        <tr><td>Versión</td><td>: {{ $version->numero_version }}</td></tr>
+                        <tr><td>Vigente hasta</td><td>: {{ $version->vigente_hasta?->format('d/m/Y H:i') ?? 'No especificada' }}</td></tr>
+                        <tr><td>Correo</td><td>: {{ $cliente->correo ?: 'No informado' }}</td></tr>
+                        <tr><td>Teléfono</td><td>: {{ $cliente->telefono ?: 'No informado' }}</td></tr>
+                        @if($versionReemplazada)
+                            <tr><td colspan="2" class="invalid">Esta versión ya no tiene validez.</td></tr>
+                        @endif
+                    </table>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <p class="items-title">Detalle de productos</p>
     <table class="items">
         <thead>
-            <tr><th>Producto</th><th class="center">Cantidad</th><th class="right">Precio unitario</th><th class="right">Subtotal</th></tr>
+            <tr>
+                <th class="number">N°</th>
+                <th class="description">Detalle</th>
+                <th class="quantity">Cantidad</th>
+                <th class="unit-price">Precio unitario</th>
+                <th class="subtotal">Subtotal</th>
+            </tr>
         </thead>
         <tbody>
-            @foreach($version->detalles as $detalle)
+            @foreach($version->detalles as $indice => $detalle)
                 <tr>
-                    <td>{{ $detalle->nombre_producto }}</td>
-                    <td class="center">{{ $detalle->cantidad }}</td>
-                    <td class="right">$ {{ number_format($detalle->precio_unitario, 0, ',', '.') }}</td>
-                    <td class="right">$ {{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
+                    <td class="number">{{ $indice + 1 }}</td>
+                    <td>
+                        <div class="item-name">{{ $detalle->nombre_producto }}</div>
+                        <div class="item-meta">Código: {{ $detalle->codigo_producto ?: 'No informado' }}</div>
+                    </td>
+                    <td class="quantity">{{ $detalle->cantidad }}</td>
+                    <td class="unit-price">$ {{ number_format($detalle->precio_unitario, 0, ',', '.') }}</td>
+                    <td class="subtotal">$ {{ number_format($detalle->subtotal, 0, ',', '.') }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
-    <table class="totals-layout">
-        <colgroup><col style="width: 70%;"><col style="width: 30%;"></colgroup>
-        <tbody>
+
+    <table class="summary-layout">
         <tr>
-            <td></td>
-            <td class="totals-column">
+            <td>
+                <div class="conditions">
+                    <div class="box-heading">Condiciones y observaciones</div>
+                    Valores expresados en pesos chilenos.<br>
+                    Comunícate con RESMAP para aceptar, rechazar o solicitar cambios.
+                </div>
+            </td>
+            <td>
                 <table class="totals">
-                    <tr><td>Neto</td><td class="right">$ {{ number_format($version->neto, 0, ',', '.') }}</td></tr>
-                    <tr><td>IVA</td><td class="right">$ {{ number_format($version->iva, 0, ',', '.') }}</td></tr>
-                    <tr class="grand-total"><td>TOTAL</td><td class="right">$ {{ number_format($version->total, 0, ',', '.') }}</td></tr>
+                    <tr><td>Neto</td><td>$ {{ number_format($version->neto, 0, ',', '.') }}</td></tr>
+                    <tr><td>IVA 19%</td><td>$ {{ number_format($version->iva, 0, ',', '.') }}</td></tr>
+                    <tr class="grand-total"><td>Total con IVA</td><td>$ {{ number_format($version->total, 0, ',', '.') }}</td></tr>
                 </table>
+                <div class="totals-note">Valores en pesos chilenos.</div>
             </td>
         </tr>
-        </tbody>
     </table>
-    <div class="footer">
-        Esperando tener una buena acogida por parte de ustedes<br>
-        Atte.<br>
-        John Sanzana Aravena · +56976477124<br>
-        resmap.la@gmail.com · Av. Gabriela Mistral 1255, Bodega 48 – Los Ángeles
+
+    <div class="footer-note">
+        Esperando tener una buena acogida por parte de ustedes · John Sanzana Aravena · +56 9 7647 7124
     </div>
 </body>
 </html>

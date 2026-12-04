@@ -196,7 +196,10 @@ class B2BQuotationFlowTest extends TestCase
     {
         Notification::fake();
         Queue::fake();
-        config(['app.url' => 'https://obsolete.example.test']);
+        config([
+            'app.url' => 'https://tunnel.ngrok-free.dev',
+            'services.cotizaciones.public_url' => 'https://resmap.example.test',
+        ]);
         $this->createProductRequest($this->createProductWithStock(5), 1);
         $solicitud = SolicitudWeb::query()->firstOrFail();
         $admin = User::factory()->create(['rol' => 'Administrador']);
@@ -204,7 +207,7 @@ class B2BQuotationFlowTest extends TestCase
             ->post(route('solicitudes.cotizacion.crear', $solicitud))
             ->assertSessionHasNoErrors();
         $version = CotizacionVersion::query()->firstOrFail();
-        $this->app['url']->forceRootUrl('https://resmap.example.test');
+        $this->app['url']->forceRootUrl('https://tunnel.ngrok-free.dev');
         $this->app['url']->forceScheme('https');
 
         $this->post(route('cotizaciones.enviar', $version))
@@ -213,7 +216,7 @@ class B2BQuotationFlowTest extends TestCase
         $job = Queue::pushed(EnviarCotizacionEmail::class)->first();
         $this->assertNotNull($job);
         $this->assertStringStartsWith('https://resmap.example.test/', $job->urlPdf);
-        $this->assertStringNotContainsString('obsolete.example.test', $job->urlPdf);
+        $this->assertStringNotContainsString('ngrok-free.dev', $job->urlPdf);
     }
 
     public function test_team_records_acceptance_and_converts_quote_to_sale_once(): void

@@ -15,6 +15,19 @@ class CatalogoStockTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_assets_preserve_https_when_requested_through_a_trusted_proxy(): void
+    {
+        $this->withServerVariables([
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_HOST' => 'resmap-test.ngrok-free.dev',
+            'HTTP_X_FORWARDED_PORT' => '443',
+        ])->get(route('home'))
+            ->assertOk()
+            ->assertSee('https://resmap-test.ngrok-free.dev/build/assets/', false)
+            ->assertDontSee('http://resmap-test.ngrok-free.dev/build/assets/', false);
+    }
+
     public function test_public_pages_show_the_public_navigation_and_mark_the_current_page(): void
     {
         DB::table('configuraciones')->insert(['clave' => 'posicion_navegacion', 'valor' => 'izquierda']);
@@ -615,6 +628,7 @@ class CatalogoStockTest extends TestCase
             ->assertSee('data-abrir-producto-detalle', false);
         $catalogDialog = explode('</dialog>', explode('<dialog id="producto-detalle"', $catalog->getContent())[1])[0];
         $this->assertStringContainsString('Agregar a la cotización', $catalogDialog);
+        $this->assertStringContainsString('class="producto-modal-close"', $catalogDialog);
         $this->assertStringNotContainsString('Stock disponible', $catalogDialog);
         $this->assertStringNotContainsString('Stock crítico', $catalogDialog);
 
@@ -624,6 +638,7 @@ class CatalogoStockTest extends TestCase
             ->assertSee('data-producto-stock-critico="1"', false);
         $inventoryDialog = explode('</dialog>', explode('<dialog id="producto-detalle"', $inventory->getContent())[1])[0];
         $this->assertStringContainsString('Stock disponible', $inventoryDialog);
+        $this->assertStringContainsString('class="producto-modal-close"', $inventoryDialog);
         $this->assertStringContainsString('Stock crítico', $inventoryDialog);
         $this->assertStringNotContainsString('Agregar a la cotización', $inventoryDialog);
     }

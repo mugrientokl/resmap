@@ -125,6 +125,10 @@ window.inicializarSelectorTelefono = function (selectorId, inputId) {
     });
     contenedor.append(boton, menu);
     input.title = 'Ingresa los 9 dígitos de tu número nacional';
+    input.addEventListener('input', () => {
+        const soloDigitos = input.value.replace(/\D/g, '').slice(0, 9);
+        if (input.value !== soloDigitos) input.value = soloDigitos;
+    });
     input.addEventListener('paste', event => {
         const valor = event.clipboardData.getData('text');
         const nacional = window.telefonoNacionalChile(valor);

@@ -78,6 +78,28 @@
         border-color: #b52f25 !important;
         background: rgba(181,47,37,.10) !important;
     }
+    details[data-ajuste-desplegable] > summary {
+        display: flex;
+        cursor: pointer;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        list-style: none;
+    }
+    details[data-ajuste-desplegable] > summary::-webkit-details-marker {
+        display: none;
+    }
+    details[data-ajuste-desplegable] > summary::after {
+        content: '⌄';
+        color: #b52f25;
+        font-size: 1.5rem;
+        font-weight: 900;
+        line-height: 1;
+        transition: transform .15s ease;
+    }
+    details[data-ajuste-desplegable][open] > summary::after {
+        transform: rotate(180deg);
+    }
     [data-notificacion-option].is-selected {
         border-color: rgba(214, 107, 96, .28) !important;
         background: transparent !important;
@@ -123,9 +145,13 @@
     @endif
 
     @if ($seccion === 'ajustes-visuales')
-        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
-            <h2 class="text-xl font-black text-gray-900">Estilo del sistema</h2>
-            <p class="mt-1 text-sm text-gray-600">Elige el estilo visual y los fondos que estarán disponibles.</p>
+        <details data-ajuste-desplegable open class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+            <summary>
+                <span>
+                    <span class="block text-xl font-black text-gray-900">Estilo del sistema</span>
+                    <span class="mt-1 block text-sm font-normal text-gray-600">Elige el estilo visual y los fondos que estarán disponibles.</span>
+                </span>
+            </summary>
             <form method="POST" action="{{ route('configuracion.estilo.actualizar') }}" class="mt-5" data-unsaved-changes>
                 @csrf
                 @method('PUT')
@@ -151,7 +177,7 @@
                 </div>
                 <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar estilo</button>
             </form>
-        </section>
+        </details>
 
         @if ($estiloActivo === 'moderno')
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
@@ -197,9 +223,13 @@
 
         @endif
 
-        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
-            <h2 class="text-xl font-black text-gray-900">Logo del sistema</h2>
-            <p class="mt-1 text-sm text-gray-600">El logo seleccionado se usa en el panel, la navegación, correos y documentos.</p>
+        <details data-ajuste-desplegable class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+            <summary>
+                <span>
+                    <span class="block text-xl font-black text-gray-900">Logo del sistema</span>
+                    <span class="mt-1 block text-sm font-normal text-gray-600">El logo seleccionado se usa en el panel, la navegación, correos y documentos.</span>
+                </span>
+            </summary>
             <form method="POST" action="{{ route('configuracion.logo.actualizar') }}" class="mt-5" data-unsaved-changes>
                 @csrf
                 @method('PUT')
@@ -237,11 +267,15 @@
                 <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full rounded-lg border border-[#d9aaa3] bg-white p-3 text-sm">
                 <button id="subir-logo-boton" type="submit" disabled class="mt-3 rounded-lg border border-[#b52f25] px-5 py-2.5 font-bold text-[#8f241d] disabled:cursor-not-allowed disabled:opacity-50">Subir y activar logo</button>
             </form>
-        </section>
+        </details>
 
-        <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
-            <h2 class="text-xl font-black text-gray-900">Tamaño de fuente</h2>
-            <p class="mt-1 text-sm text-gray-600">Esta preferencia solo afecta tu vista dentro del acceso interno. Los visitantes externos mantienen el tamaño normal.</p>
+        <details data-ajuste-desplegable class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
+            <summary>
+                <span>
+                    <span class="block text-xl font-black text-gray-900">Tamaño de fuente</span>
+                    <span class="mt-1 block text-sm font-normal text-gray-600">Esta preferencia solo afecta tu vista dentro del acceso interno. Los visitantes externos mantienen el tamaño normal.</span>
+                </span>
+            </summary>
             <form method="POST" action="{{ route('configuracion.fuente.actualizar') }}" class="mt-4" data-unsaved-changes>
                 @csrf
                 @method('PUT')
@@ -255,7 +289,7 @@
                 </div>
                 <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar tamaño</button>
             </form>
-        </section>
+        </details>
     @elseif ($seccion === 'precios')
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Ganancia e IVA</h2>

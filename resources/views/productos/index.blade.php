@@ -744,7 +744,7 @@
                 <input type="hidden" name="_dialog_id" value="estado-oferta-{{ $producto->id_producto }}">
                 <header class="flex items-center justify-between bg-[#8f241d] px-6 py-4 text-white">
                     <h3 class="text-lg font-black">Estado y oferta</h3>
-                    <button type="button" onclick="this.closest('dialog').close()" class="text-2xl leading-none" aria-label="Cerrar">&times;</button>
+                    <button type="button" onclick="this.closest('dialog').close()" class="producto-modal-close" aria-label="Cerrar">&times;</button>
                 </header>
                 <div class="space-y-5 px-6 py-5">
                     <div class="oferta-validation-error hidden items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800" role="alert" aria-live="polite">

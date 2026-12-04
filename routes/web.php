@@ -189,6 +189,10 @@ Route::middleware([
         ])
         ->name('pos.cliente.rut');
 
+    Route::get('/pos/clientes/buscar', [ClienteController::class, 'buscarParaPos'])
+        ->middleware(['auth', 'permiso:ventas.ver', 'throttle:60,1'])
+        ->name('pos.clientes.buscar');
+
     Route::get('/productos/{id}/etiqueta', [ProductoController::class, 'etiqueta'])
         ->middleware(['auth', 'permiso:productos.ver'])
         ->name('productos.etiqueta');

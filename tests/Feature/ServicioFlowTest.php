@@ -201,9 +201,14 @@ class ServicioFlowTest extends TestCase
             ->assertSee('Registrar venta simple')
             ->assertSee('Datos del cliente')
             ->assertSee('Registrar servicio')
-            ->assertSee('Registrar servicio completado');
+            ->assertSee('Registrar servicio completado')
+            ->assertSee('Escribe para buscar un cliente o ingresarlo')
+            ->assertSee('Escribe nombre o código del repuesto')
+            ->assertSee('if (document.getElementById(\'agregar-repuesto-servicio\').disabled) return;', false)
+            ->assertSee('actualizarBotonAgregarRepuesto();', false)
+            ->assertSee(route('pos.clientes.buscar'), false);
 
-        $this->postJson(route('pos.servicios.store'), [
+        $respuesta = $this->postJson(route('pos.servicios.store'), [
             'con_datos_cliente' => false,
             'tipo_servicio' => 'Mantención',
             'descripcion_servicio' => 'Revisión completa solicitada por llamada.',
@@ -211,15 +216,18 @@ class ServicioFlowTest extends TestCase
             'medio_pago' => 'Transferencia',
             'observaciones' => 'Trabajo finalizado.',
             'repuestos' => [['id_producto' => $producto, 'cantidad' => 2]],
-        ], ['Idempotency-Key' => '10000000-1000-4000-8000-100000000001'])
-            ->assertCreated()
-            ->assertJsonPath('resultado.venta.total', 7380);
+        ], ['Idempotency-Key' => '10000000-1000-4000-8000-100000000001']);
+        $respuesta->assertCreated()
+            ->assertJsonPath('resultado.venta.total', 7380)
+            ->assertSessionMissing('resumen_venta_id');
 
         $solicitud = SolicitudWeb::where('tipo_solicitud', 'servicio')->firstOrFail();
         $venta = $solicitud->venta;
         $this->assertSame('Finalizado y pagado', $solicitud->estado);
         $this->assertSame('Mantención', $solicitud->tipo_servicio);
         $this->assertSame('pagado', $venta->estado_pago);
+        $this->assertNull($venta->datos_resumen);
+        $this->assertNull($venta->resumen_interno_pdf);
         $this->assertDatabaseHas('detalle_ventas', [
             'id_venta' => $venta->id_venta,
             'id_producto' => null,
@@ -227,6 +235,9 @@ class ServicioFlowTest extends TestCase
             'subtotal' => 5000,
         ]);
         $this->assertDatabaseHas('productos', ['id_producto' => $producto, 'stock' => 3]);
+        $this->get(route('pos.index'))
+            ->assertOk()
+            ->assertDontSee(route('ventas.resumen-interno', $venta->id_venta), false);
     }
 
     public function test_public_and_pos_services_accept_person_without_rut_or_company_fields(): void
@@ -271,6 +282,56 @@ class ServicioFlowTest extends TestCase
         $this->assertSame('Vega', $solicitudInterna->snapshotDatosCliente()['apellido']);
         $this->assertNull($solicitudInterna->snapshotDatosCliente()['rut']);
         $this->assertNull($solicitudInterna->snapshotDatosCliente()['contacto']);
+        $this->assertNotNull($solicitudInterna->venta->datos_resumen);
+        $this->assertNotNull($solicitudInterna->venta->resumen_interno_pdf);
+        $this->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee(route('ventas.resumen-interno', $solicitudInterna->venta_id), false);
+        $this->get(route('reportes.ventas.resumen', $solicitudInterna->venta_id))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_manual_pos_service_reuses_an_existing_selected_customer(): void
+    {
+        $cliente = Cliente::create([
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'Camila',
+            'apellido' => 'Díaz',
+            'correo' => 'camila@example.test',
+            'telefono' => '+56987654321',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+        ]);
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+
+        $this->actingAs($admin)
+            ->getJson(route('pos.clientes.buscar', ['buscar' => 'Camila']))
+            ->assertOk()
+            ->assertJsonPath('0.id_cliente', $cliente->id_cliente)
+            ->assertJsonPath('0.tipo_cliente', 'Persona');
+
+        $this->postJson(route('pos.servicios.store'), [
+            'cliente_id' => $cliente->id_cliente,
+            'con_datos_cliente' => true,
+            'tipo_cliente' => 'Persona',
+            'nombre_cliente' => 'Camila',
+            'apellido' => 'Díaz',
+            'correo_cliente' => 'camila.actualizada@example.test',
+            'telefono_cliente' => '+56987654321',
+            'region_cliente' => 'Biobío',
+            'comuna_cliente' => 'Los Ángeles',
+            'ciudad_cliente' => 'Los Ángeles',
+            'tipo_servicio' => 'Mantención',
+            'descripcion_servicio' => 'Mantención preventiva del cliente existente.',
+            'precio_servicio' => 5000,
+            'medio_pago' => 'Efectivo',
+        ])->assertCreated();
+
+        $this->assertDatabaseCount('clientes', 1);
+        $this->assertDatabaseHas('ventas', ['id_cliente' => $cliente->id_cliente]);
+        $this->assertSame('camila.actualizada@example.test', $cliente->fresh()->correo);
     }
 
     public function test_paid_service_with_parts_is_registered_once_and_uses_shared_summary(): void

@@ -13,13 +13,35 @@
         background: rgba(36, 24, 23, .62);
         backdrop-filter: blur(3px);
     }
+    .producto-modal-close {
+        display: inline-flex;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: .5rem;
+        background: #b52f25;
+        color: #fff;
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1;
+        transition: background-color .15s ease, box-shadow .15s ease;
+    }
+    .producto-modal-close:hover,
+    .producto-modal-close:focus-visible {
+        background: #8f241d;
+        box-shadow: 0 0 0 3px rgba(181, 47, 37, .18);
+        outline: none;
+    }
 </style>
 
 <dialog id="producto-detalle" class="producto-detalle-dialog rounded-2xl border-0 bg-white p-0 text-[#241817] shadow-2xl" aria-labelledby="producto-detalle-nombre">
     <div class="p-5 sm:p-6">
         <div class="flex items-start justify-between gap-4">
             <h2 id="producto-detalle-nombre" class="text-xl font-black"></h2>
-            <button type="button" data-cerrar-producto-detalle class="rounded-md px-2 text-2xl leading-none hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-[#8f241d]" aria-label="Cerrar detalle">&times;</button>
+            <button type="button" data-cerrar-producto-detalle class="producto-modal-close" aria-label="Cerrar detalle">&times;</button>
         </div>
         <div class="mt-4 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gray-50">
             <img id="producto-detalle-imagen" class="h-full w-full object-contain" alt="">

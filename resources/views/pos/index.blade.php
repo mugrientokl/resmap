@@ -702,14 +702,6 @@
                     <p class="text-sm font-black text-[#721d18]">Datos del cliente o receptor</p>
                 </div>
 
-                <fieldset class="pos-field-wide">
-                    <legend class="block text-xs font-medium text-gray-700">Tipo de cliente *</legend>
-                    <div class="mt-2 flex flex-wrap gap-4">
-                        <label class="flex items-center gap-2 text-sm font-semibold"><input id="tipo-cliente-venta-persona" type="radio" name="tipo_cliente_venta" value="Persona" checked> Persona</label>
-                        <label class="flex items-center gap-2 text-sm font-semibold"><input id="tipo-cliente-venta-empresa" type="radio" name="tipo_cliente_venta" value="Empresa"> Empresa</label>
-                    </div>
-                </fieldset>
-
                 <div class="dato-empresa-venta">
                     <label for="rut" class="block text-xs font-medium text-gray-700">
                         RUT *
@@ -890,9 +882,11 @@
                         <label for="rut_cliente_servicio" class="block text-xs font-bold text-gray-700">RUT *</label>
                         <input id="rut_cliente_servicio" data-rut maxlength="12" placeholder="12.345.678-5" autocomplete="off" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
-                    <div>
+                    <div class="relative">
                         <label id="nombre-cliente-servicio-label" for="nombre_cliente_servicio" class="block text-xs font-bold text-gray-700">Nombre *</label>
-                        <input id="nombre_cliente_servicio" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa placeholder="Nombre" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="nombre_cliente_servicio" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa placeholder="Escribe para buscar un cliente o ingresarlo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-cliente-servicio" autocomplete="off" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="cliente_id_servicio" type="hidden">
+                        <div id="sugerencias-cliente-servicio" role="listbox" class="absolute left-0 top-full z-40 mt-1 hidden max-h-56 w-full overflow-y-auto rounded-md border border-[#d9aaa3] bg-white shadow-lg"></div>
                     </div>
                     <div id="apellido-cliente-servicio-wrapper">
                         <label for="apellido_cliente_servicio" class="block text-xs font-bold text-gray-700">Apellido(s) *</label>
@@ -1002,8 +996,8 @@
                 <div class="sm:col-span-2">
                     <h4 class="font-black text-[#721d18]">Repuestos opcionales</h4>
                     <div id="repuestos-servicio-pos" class="mt-2 space-y-2"></div>
-                    <button type="button" onclick="agregarRepuestoServicio()"
-                        class="mt-3 rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] hover:bg-[#f7e8e6]">
+                    <button type="button" id="agregar-repuesto-servicio" onclick="agregarRepuestoServicio()"
+                        class="mt-3 rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] hover:bg-[#f7e8e6] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent">
                         + Agregar repuesto
                     </button>
                 </div>
@@ -1164,6 +1158,166 @@ document.querySelectorAll('input[name="tipo_cliente_servicio"]').forEach(radio =
 });
 actualizarTipoClienteServicio();
 
+(() => {
+    const nombre = document.getElementById('nombre_cliente_servicio');
+    const rut = document.getElementById('rut_cliente_servicio');
+    const clienteId = document.getElementById('cliente_id_servicio');
+    const sugerencias = document.getElementById('sugerencias-cliente-servicio');
+    let temporizador;
+    let controlador;
+    let consulta = 0;
+    let autocompletando = false;
+
+    const cerrar = () => {
+        sugerencias.classList.add('hidden');
+        nombre.setAttribute('aria-expanded', 'false');
+        nombre.removeAttribute('aria-activedescendant');
+    };
+
+    const aplicar = cliente => {
+        autocompletando = true;
+        const radio = document.querySelector(`input[name="tipo_cliente_servicio"][value="${cliente.tipo_cliente}"]`);
+        if (radio) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change'));
+        }
+        clienteId.value = cliente.id_cliente;
+        nombre.value = cliente.tipo_cliente === 'Empresa'
+            ? (cliente.razon_social || cliente.nombre)
+            : cliente.nombre;
+        rut.value = cliente.rut || '';
+        document.getElementById('apellido_cliente_servicio').value = cliente.apellido || '';
+        document.getElementById('contacto_cliente_servicio').value = cliente.contacto || '';
+        document.getElementById('cargo_cliente_servicio').value = cliente.cargo || '';
+        document.getElementById('giro_cliente_servicio').value = cliente.giro || '';
+        document.getElementById('correo_cliente_servicio').value = cliente.correo || '';
+        document.getElementById('telefono_cliente_servicio').value = window.telefonoNacionalChile(cliente.telefono);
+        document.getElementById('direccion_cliente_servicio').value = cliente.direccion || '';
+
+        const region = document.getElementById('region_cliente_servicio');
+        const comuna = document.getElementById('comuna_cliente_servicio');
+        const ciudad = document.getElementById('ciudad_cliente_servicio');
+        if (!region.dataset.zonaBloqueada) {
+            region.value = cliente.region || '';
+            region.dispatchEvent(new Event('change'));
+            comuna.value = cliente.comuna || '';
+            comuna.dispatchEvent(new Event('change'));
+            ciudad.value = cliente.ciudad || '';
+            ciudad.dispatchEvent(new Event('change'));
+        }
+
+        autocompletando = false;
+        cerrar();
+        nombre.focus();
+    };
+
+    const mostrar = clientes => {
+        sugerencias.replaceChildren();
+        if (!clientes.length) {
+            const vacio = document.createElement('p');
+            vacio.className = 'px-3 py-2 text-sm text-gray-500';
+            vacio.textContent = 'No hay clientes registrados con esa búsqueda.';
+            sugerencias.append(vacio);
+        } else {
+            clientes.forEach((cliente, indice) => {
+                const opcion = document.createElement('button');
+                opcion.type = 'button';
+                opcion.id = `cliente-servicio-opcion-${cliente.id_cliente}`;
+                opcion.className = 'block w-full border-b border-[#ead8d5] px-3 py-2 text-left hover:bg-red-50 focus:bg-red-50';
+                opcion.setAttribute('role', 'option');
+                opcion.innerHTML = '<strong class="block text-sm text-[#241817]"></strong><span class="block text-xs text-gray-500"></span>';
+                opcion.children[0].textContent = cliente.razon_social || cliente.nombre_completo;
+                opcion.children[1].textContent = [
+                    cliente.tipo_cliente,
+                    cliente.rut,
+                    cliente.correo,
+                ].filter(Boolean).join(' · ');
+                opcion.dataset.indice = indice;
+                opcion.addEventListener('click', () => aplicar(cliente));
+                sugerencias.append(opcion);
+            });
+        }
+        sugerencias.classList.remove('hidden');
+        nombre.setAttribute('aria-expanded', 'true');
+    };
+
+    const buscar = async campo => {
+        const texto = campo.value.trim();
+        controlador?.abort();
+        const numero = ++consulta;
+        if (texto.length < 2) {
+            cerrar();
+            return;
+        }
+
+        controlador = new AbortController();
+        try {
+            const respuesta = await fetch(
+                '{{ route('pos.clientes.buscar') }}?' + new URLSearchParams({ buscar: texto }),
+                { headers: { Accept: 'application/json' }, signal: controlador.signal }
+            );
+            const clientes = await respuesta.json();
+            if (numero !== consulta) return;
+            if (!respuesta.ok) throw new Error(clientes.message || 'No se pudieron buscar clientes.');
+            mostrar(clientes);
+        } catch (error) {
+            if (error.name !== 'AbortError' && numero === consulta) {
+                cerrar();
+                console.error('No se pudieron buscar clientes:', error);
+            }
+        }
+    };
+
+    [nombre, rut].forEach(campo => {
+        campo.addEventListener('input', () => {
+            if (!autocompletando) clienteId.value = '';
+            clearTimeout(temporizador);
+            cerrar();
+            temporizador = setTimeout(() => buscar(campo), 250);
+        });
+    });
+
+    document.querySelectorAll('input[name="tipo_cliente_servicio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (!autocompletando) clienteId.value = '';
+        });
+    });
+
+    nombre.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            cerrar();
+            return;
+        }
+        if (event.key === 'ArrowDown') {
+            const primera = sugerencias.querySelector('button');
+            if (primera) {
+                event.preventDefault();
+                primera.focus();
+            }
+        }
+    });
+
+    sugerencias.addEventListener('keydown', event => {
+        const opciones = Array.from(sugerencias.querySelectorAll('button'));
+        const indice = opciones.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown' && indice >= 0) {
+            event.preventDefault();
+            opciones[(indice + 1) % opciones.length].focus();
+        } else if (event.key === 'ArrowUp' && indice >= 0) {
+            event.preventDefault();
+            if (indice === 0) nombre.focus();
+            else opciones[indice - 1].focus();
+        } else if (event.key === 'Escape') {
+            cerrar();
+            nombre.focus();
+        }
+    });
+
+    document.addEventListener('click', event => {
+        if (!nombre.closest('.relative').contains(event.target)) cerrar();
+    });
+})();
+
 document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (!document.getElementById('modal-datos-cliente-servicio').classList.contains('hidden')) {
@@ -1247,6 +1401,7 @@ document.getElementById('guardar-datos-cliente-servicio').addEventListener('clic
     }
 
     datosClienteServicio = {
+        cliente_id: document.getElementById('cliente_id_servicio').value || null,
         tipo_cliente: tipoCliente,
         rut,
         nombre_cliente: nombre,
@@ -1269,23 +1424,108 @@ document.getElementById('guardar-datos-cliente-servicio').addEventListener('clic
     document.getElementById('modal-registro-servicio').classList.remove('hidden');
 });
 
+function actualizarBotonAgregarRepuesto() {
+    const boton = document.getElementById('agregar-repuesto-servicio');
+    const filas = Array.from(document.querySelectorAll('#repuestos-servicio-pos [data-repuesto]'));
+    boton.disabled = filas.some(fila => !fila.querySelector('input[name$="[id_producto]"]')?.value);
+}
+
 function agregarRepuestoServicio() {
     const contenedor = document.getElementById('repuestos-servicio-pos');
+    if (document.getElementById('agregar-repuesto-servicio').disabled) return;
+
     const indice = contenedor.children.length;
     const fila = document.createElement('div');
-    fila.className = 'flex flex-wrap gap-2';
+    fila.className = 'flex flex-wrap items-start gap-2';
+    fila.dataset.repuesto = 'true';
 
-    const select = document.createElement('select');
-    select.name = `repuestos[${indice}][id_producto]`;
-    select.required = true;
-    select.className = 'min-w-48 flex-1 rounded-md border p-2';
-    select.insertAdjacentHTML('beforeend', '<option value="">Selecciona un repuesto</option>');
-    productosRepuestoPos.forEach(producto => {
-        const option = document.createElement('option');
-        option.value = producto.id_producto;
-        option.textContent =
-            `${producto.nombre} · ${producto.codigo || 'Sin código'} · $ ${Number(producto.precio).toLocaleString('es-CL')}`;
-        select.append(option);
+    const buscador = document.createElement('div');
+    buscador.className = 'relative min-w-56 flex-1';
+    const productoId = document.createElement('input');
+    productoId.type = 'hidden';
+    productoId.name = `repuestos[${indice}][id_producto]`;
+    const buscar = document.createElement('input');
+    buscar.type = 'text';
+    buscar.required = true;
+    buscar.autocomplete = 'off';
+    buscar.placeholder = 'Escribe nombre o código del repuesto';
+    buscar.className = 'w-full rounded-md border p-2';
+    buscar.setAttribute('role', 'combobox');
+    buscar.setAttribute('aria-autocomplete', 'list');
+    buscar.setAttribute('aria-expanded', 'false');
+    const opciones = document.createElement('div');
+    opciones.className = 'absolute left-0 top-full z-40 mt-1 hidden max-h-56 w-full overflow-y-auto rounded-md border border-[#d9aaa3] bg-white shadow-lg';
+    opciones.setAttribute('role', 'listbox');
+    buscador.append(buscar, productoId, opciones);
+
+    const mostrarOpciones = () => {
+        const termino = buscar.value.trim().toLocaleLowerCase('es');
+        opciones.replaceChildren();
+        productoId.value = '';
+        buscar.setCustomValidity(termino ? 'Selecciona un repuesto de las recomendaciones.' : '');
+        if (!termino) {
+            opciones.classList.add('hidden');
+            buscar.setAttribute('aria-expanded', 'false');
+            return;
+        }
+        const coincidencias = productosRepuestoPos
+            .filter(producto => `${producto.nombre} ${producto.codigo || ''}`.toLocaleLowerCase('es').includes(termino))
+            .slice(0, 8);
+        if (!coincidencias.length) {
+            const vacio = document.createElement('p');
+            vacio.className = 'px-3 py-2 text-sm text-gray-500';
+            vacio.textContent = 'No se encontraron repuestos.';
+            opciones.append(vacio);
+        }
+        coincidencias.forEach(producto => {
+            const opcion = document.createElement('button');
+            opcion.type = 'button';
+            opcion.className = 'block w-full border-b border-[#ead8d5] px-3 py-2 text-left text-sm hover:bg-red-50 focus:bg-red-50';
+            opcion.innerHTML = '<strong class="block"></strong><span class="block text-xs text-gray-500"></span>';
+            opcion.children[0].textContent = producto.nombre;
+            opcion.children[1].textContent =
+                `${producto.codigo || 'Sin código'} · $ ${Number(producto.precio).toLocaleString('es-CL')}`;
+            opcion.addEventListener('click', () => {
+                productoId.value = producto.id_producto;
+                buscar.value = `${producto.nombre} · ${producto.codigo || 'Sin código'}`;
+                buscar.setCustomValidity('');
+                opciones.classList.add('hidden');
+                buscar.setAttribute('aria-expanded', 'false');
+                cantidad.focus();
+                actualizarBotonAgregarRepuesto();
+            });
+            opciones.append(opcion);
+        });
+        opciones.classList.remove('hidden');
+        buscar.setAttribute('aria-expanded', 'true');
+    };
+    buscar.addEventListener('input', () => {
+        mostrarOpciones();
+        actualizarBotonAgregarRepuesto();
+    });
+    buscar.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            opciones.classList.add('hidden');
+            buscar.setAttribute('aria-expanded', 'false');
+        } else if (event.key === 'ArrowDown') {
+            const primera = opciones.querySelector('button');
+            if (primera) {
+                event.preventDefault();
+                primera.focus();
+            }
+        }
+    });
+    opciones.addEventListener('keydown', event => {
+        const botones = Array.from(opciones.querySelectorAll('button'));
+        const actual = botones.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown' && actual >= 0) {
+            event.preventDefault();
+            botones[(actual + 1) % botones.length].focus();
+        } else if (event.key === 'ArrowUp' && actual >= 0) {
+            event.preventDefault();
+            if (actual === 0) buscar.focus();
+            else botones[actual - 1].focus();
+        }
     });
 
     const cantidad = document.createElement('input');
@@ -1301,11 +1541,16 @@ function agregarRepuestoServicio() {
     const quitar = document.createElement('button');
     quitar.type = 'button';
     quitar.className = 'rounded-md border border-[#d9aaa3] px-3 py-2 text-sm font-bold text-[#9f2f25]';
-    quitar.textContent = 'Quitar';
-    quitar.onclick = () => fila.remove();
+    quitar.textContent = 'Quitar producto';
+    quitar.onclick = () => {
+        fila.remove();
+        actualizarBotonAgregarRepuesto();
+    };
 
-    fila.append(select, cantidad, quitar);
+    fila.append(buscador, cantidad, quitar);
     contenedor.append(fila);
+    buscar.focus();
+    actualizarBotonAgregarRepuesto();
 }
 
 let temporizadorAvisoDatos;
@@ -1388,8 +1633,6 @@ const comunaClienteSelect = document.getElementById('comuna_cliente');
 function actualizarRequisitoGiro() {
     const requiereGiro = tipoDocumentoSelect.value === 'Factura Electrónica';
     const persona = !requiereGiro;
-    document.getElementById('tipo-cliente-venta-persona').checked = persona;
-    document.getElementById('tipo-cliente-venta-empresa').checked = requiereGiro;
     document.querySelectorAll('.dato-persona-venta').forEach(campo => {
         campo.classList.toggle('hidden', !persona);
         campo.querySelectorAll('input, select').forEach(input => input.disabled = !persona);
@@ -1801,7 +2044,7 @@ async function procesarServicio(event) {
     }
 
     const repuestos = [...document.querySelectorAll('#repuestos-servicio-pos [data-repuesto], #repuestos-servicio-pos > div')].map(fila => {
-        const idProducto = fila.querySelector('select')?.value;
+        const idProducto = fila.querySelector('input[name$="[id_producto]"]')?.value;
         const cantidad = fila.querySelector('input[type="number"]')?.value;
         return idProducto ? { id_producto: Number(idProducto), cantidad: Number(cantidad) } : null;
     }).filter(Boolean);
@@ -1819,6 +2062,7 @@ async function procesarServicio(event) {
 
     if (datosClienteServicio) {
         Object.assign(datos, {
+            cliente_id: datosClienteServicio.cliente_id,
             tipo_cliente: datosClienteServicio.tipo_cliente,
             rut: datosClienteServicio.rut,
             nombre_cliente: datosClienteServicio.nombre_cliente,

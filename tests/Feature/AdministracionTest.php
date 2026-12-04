@@ -127,7 +127,12 @@ class AdministracionTest extends TestCase
         $this->actingAs($seller)->get('/administracion')->assertForbidden();
         $this->actingAs($admin)->get('/administracion')->assertOk()
             ->assertSee('Fondo 1')
-            ->assertSee('Fondo 4');
+            ->assertSee('Fondo 4')
+            ->assertSee('<details data-ajuste-desplegable open', false)
+            ->assertSee('Estilo del sistema')
+            ->assertSee('Logo del sistema')
+            ->assertSee('Tamaño de fuente')
+            ->assertSee('</summary>', false);
     }
 
     public function test_admin_can_switch_visual_submodules_logo_and_font(): void

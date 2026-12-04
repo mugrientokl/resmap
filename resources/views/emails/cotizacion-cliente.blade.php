@@ -8,27 +8,19 @@
 <body style="margin:0;background:#f3f4f6;color:#241817;font-family:Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;background:#f3f4f6;">
         <tr><td align="center">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:700px;background:#fff;border:1px solid #ead8d5;">
-                <tr><td style="background:#8f241d;padding:22px 30px;border-bottom:5px solid #b52f25;"><img src="{{ $logoUrl }}" alt="RESMAP" width="180" style="display:block;width:180px;max-width:100%;height:auto;background:transparent;"></td></tr>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:700px;background:#fff;border:1px solid #ead8d5;box-shadow:0 10px 28px rgba(114,29,24,.12);">
+                <tr>
+                    <td style="background:#b52f25;padding:16px 30px;border-bottom:5px solid #8f241d;">
+                        <img src="{{ $logoUrl }}" alt="RESMAP" width="180" style="display:block;width:180px;max-width:100%;height:auto;background:transparent;">
+                    </td>
+                </tr>
                 <tr><td style="padding:30px;">
-                    <p style="margin:0;color:#9f2f25;font-size:12px;font-weight:bold;letter-spacing:2px;">COTIZACIÓN · RESMAP</p>
+                    <p style="margin:0;color:#b52f25;font-size:12px;font-weight:bold;letter-spacing:2px;">COTIZACIÓN · RESMAP</p>
                     <h1 style="margin:12px 0 8px;color:#241817;font-size:26px;">Hola {{ $cliente->nombreCompleto() }}</h1>
                     <p style="margin:0;color:#57534e;font-size:14px;line-height:1.6;">Te enviamos la cotización <strong>#{{ $version->cotizacion->solicitud_id }} · versión {{ $version->numero_version }}</strong>. Revísala y contáctanos por WhatsApp para responder o solicitar cambios.</p>
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0;border-collapse:collapse;">
-                        <tr>
-                            <td style="width:50%;border:1px solid #ead8d5;background:#fffaf9;padding:14px;">
-                                <span style="color:#78716c;font-size:11px;font-weight:bold;">VIGENCIA</span><br>
-                                <strong style="display:inline-block;margin-top:5px;">{{ $version->vigente_hasta->format('d/m/Y H:i') }}</strong>
-                            </td>
-                            <td style="border:1px solid #ead8d5;background:#fffaf9;padding:14px;">
-                                <span style="color:#78716c;font-size:11px;font-weight:bold;">TOTAL CON IVA</span><br>
-                                <strong style="display:inline-block;margin-top:5px;color:#9f2f25;font-size:18px;">$ {{ number_format($version->total, 0, ',', '.') }}</strong>
-                            </td>
-                        </tr>
-                    </table>
-                    <h2 style="margin:0 0 10px;color:#241817;font-size:16px;">Resumen de la cotización</h2>
+                    <h2 style="margin:24px 0 10px;color:#721d18;font-size:16px;">Resumen de la cotización</h2>
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
-                        <thead><tr style="background:#292524;color:#fff;"><th align="left" style="padding:10px;">Producto</th><th align="center" style="padding:10px;">Cant.</th><th align="right" style="padding:10px;">Subtotal</th></tr></thead>
+                        <thead><tr style="background:#8f241d;color:#fff;"><th align="left" style="padding:10px;">Producto</th><th align="center" style="padding:10px;">Cant.</th><th align="right" style="padding:10px;">Subtotal</th></tr></thead>
                         <tbody>
                             @foreach($version->detalles as $detalle)
                                 <tr>
@@ -42,12 +34,13 @@
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 24px;font-size:13px;">
                         <tr><td style="padding:4px 0;color:#57534e;">Neto</td><td align="right" style="padding:4px 0;">$ {{ number_format($version->neto, 0, ',', '.') }}</td></tr>
                         <tr><td style="padding:4px 0;color:#57534e;">IVA</td><td align="right" style="padding:4px 0;">$ {{ number_format($version->iva, 0, ',', '.') }}</td></tr>
+                        <tr><td style="border-top:2px solid #b52f25;padding:9px 0 4px;color:#9f2f25;font-size:15px;font-weight:bold;">Total con IVA</td><td align="right" style="border-top:2px solid #b52f25;padding:9px 0 4px;color:#9f2f25;font-size:15px;font-weight:bold;">$ {{ number_format($version->total, 0, ',', '.') }}</td></tr>
                     </table>
-                    <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#57534e;">La cotización incluye los productos, valores, condiciones de entrega y vigencia indicados en el PDF adjunto. Comunícate con RESMAP para aceptar, rechazar o solicitar cambios.</p>
-                    <p style="margin:0;"><a href="{{ $urlPdf }}" style="display:inline-block;background:#b52f25;color:#fff;padding:14px 22px;border-radius:6px;text-decoration:none;font-weight:bold;">Descargar cotización PDF</a></p>
+                    <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#57534e;">Gracias por considerar a RESMAP. Quedamos atentos para ayudarte con cualquier consulta y apoyarte en tu operación.</p>
+                    <p style="margin:0;"><a href="{{ $urlPdf }}" style="display:inline-block;background:#b52f25;color:#fff;padding:14px 22px;border:1px solid #8f241d;border-radius:8px;text-decoration:none;font-weight:bold;">Descargar cotización PDF</a></p>
                 </td></tr>
-                <tr><td style="border-top:1px solid #ead8d5;background:#faf7f6;padding:20px 30px;color:#57534e;font-size:12px;line-height:1.7;">
-                    <strong style="color:#241817;">RESMAP</strong> · RUT 76.991.966-K<br>
+                <tr><td style="border-top:4px solid #b52f25;background:#f8e3e0;padding:20px 30px;color:#65504c;font-size:12px;line-height:1.7;">
+                    <strong style="color:#721d18;">RESMAP</strong> · RUT 76.991.966-K<br>
                     Av. Gabriela Mistral 1255, Bodega 48, Los Ángeles · resmap.la@gmail.com<br>
                     John Sanzana Aravena · +56976477124
                 </td></tr>

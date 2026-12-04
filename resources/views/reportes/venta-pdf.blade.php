@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Resumen interno de venta #{{ $venta->id_venta }}</title>
+    <title>{{ $venta->tipo_documento === 'Factura Electrónica' ? 'Factura electrónica' : 'Resumen interno' }} #{{ $venta->id_venta }}</title>
     <style>
         @page { margin: 26px 28px 28px; }
         * { box-sizing: border-box; }
@@ -93,6 +93,9 @@
             : ($venta->solicitudServicio
                 ? 'Servicio #'.$venta->solicitudServicio->id_solicitud
                 : 'Venta en punto de venta (POS)');
+        $tipoDocumentoResumen = $venta->tipo_documento === 'Factura Electrónica'
+            ? 'FACTURA ELECTRÓNICA'
+            : 'RESUMEN INTERNO';
     @endphp
 
     <table class="issuer-layout">
@@ -119,7 +122,7 @@
             <td style="width: 34%;">
                 <div class="document-box">
                     <div class="document-rut">R.U.T.: 76.991.966-K</div>
-                    <div class="document-type">RESUMEN INTERNO</div>
+                    <div class="document-type">{{ $tipoDocumentoResumen }}</div>
                     <div class="document-number">N° {{ str_pad((string) $venta->id_venta, 8, '0', STR_PAD_LEFT) }}</div>
                     <div class="document-office">RESMAP SPA - LOS ÁNGELES</div>
                 </div>
@@ -128,8 +131,8 @@
     </table>
 
     <div class="document-title">
-        <strong>RESUMEN INTERNO</strong>
-        <span>DOCUMENTO NO TRIBUTARIO</span>
+        <strong>{{ $tipoDocumentoResumen }}</strong>
+        <span>RESUMEN INTERNO NO TRIBUTARIO</span>
     </div>
 
     <table class="information-layout">
@@ -139,7 +142,7 @@
                     <div class="panel-heading">Información del cliente</div>
                     <table class="information-table">
                         <tr><td>RUT Cliente</td><td>: {{ $datosResumen['rut'] ?? $cliente?->rut_formateado ?? 'No informado' }}</td></tr>
-                        <tr><td>Nombre / Razón Social</td><td>: {{ $nombreClienteResumen !== '' ? $nombreClienteResumen : 'Consumidor final' }}</td></tr>
+                        <tr><td>Nombre / Razón Social</td><td>: {{ $nombreClienteResumen !== '' ? $nombreClienteResumen : 'Venta simple' }}</td></tr>
                         <tr><td>Giro</td><td>: {{ $datosResumen['giro'] ?? $cliente?->giro ?? 'No informado' }}</td></tr>
                         <tr><td>Dirección</td><td>: {{ $datosResumen['direccion'] ?? $cliente?->direccion ?? 'No informada' }}</td></tr>
                         <tr><td>Comuna / Ciudad</td><td>: {{ $datosResumen['comuna'] ?? $cliente?->comuna ?? 'No informada' }} / {{ $datosResumen['ciudad'] ?? $cliente?->ciudad ?? 'No informada' }}</td></tr>

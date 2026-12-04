@@ -55,12 +55,26 @@ class ResumenInternoVentaPdf
 
     public function generar(Venta $venta): string
     {
-        return Pdf::loadView('reportes.venta-pdf', $this->datosVista($venta))->setPaper('a4')->output();
+        return Pdf::loadView($this->vistaPdf($venta), $this->datosVista($venta))
+            ->setPaper($this->esBoleta($venta) ? 'a5' : 'a4')
+            ->output();
     }
 
     public function vista(Venta $venta, bool $imprimir = false): View
     {
-        return view('reportes.venta-pdf', [...$this->datosVista($venta), 'imprimir' => $imprimir]);
+        return view($this->vistaPdf($venta), [...$this->datosVista($venta), 'imprimir' => $imprimir]);
+    }
+
+    private function esBoleta(Venta $venta): bool
+    {
+        return $venta->cotizacion_version_id === null
+            && ! $venta->solicitudServicio()->exists()
+            && $venta->tipo_documento === 'Boleta Electrónica';
+    }
+
+    private function vistaPdf(Venta $venta): string
+    {
+        return $this->esBoleta($venta) ? 'reportes.boleta-pdf' : 'reportes.venta-pdf';
     }
 
     /**

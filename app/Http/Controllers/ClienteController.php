@@ -83,7 +83,6 @@ class ClienteController extends Controller
 
     public function sugerencias(Request $request): JsonResponse
     {
-        $maximoNombre = filled($cliente->rut) ? 50 : 25;
         $datos = $request->validate([
             'buscar' => ['required', 'string', 'min:2', 'max:255'],
         ]);
@@ -100,6 +99,56 @@ class ClienteController extends Controller
                 'nombre' => $cliente->nombreCompleto(),
                 'rut' => $cliente->rut_formateado,
                 'correo' => $cliente->correo,
+            ]);
+
+        return response()->json($clientes);
+    }
+
+    public function buscarParaPos(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'buscar' => ['required', 'string', 'min:2', 'max:255'],
+        ]);
+
+        $clientes = $this->filtrarClientes(
+            Cliente::query()->select([
+                'id_cliente',
+                'rut',
+                'nombre',
+                'apellido',
+                'contacto',
+                'cargo',
+                'razon_social',
+                'giro',
+                'correo',
+                'telefono',
+                'direccion',
+                'region',
+                'comuna',
+                'ciudad',
+            ]),
+            trim($datos['buscar']),
+        )
+            ->orderBy('nombre')
+            ->limit(8)
+            ->get()
+            ->map(fn (Cliente $cliente): array => [
+                'id_cliente' => $cliente->id_cliente,
+                'tipo_cliente' => filled($cliente->rut) ? 'Empresa' : 'Persona',
+                'rut' => $cliente->rut_formateado,
+                'nombre' => $cliente->nombre,
+                'apellido' => $cliente->apellido,
+                'nombre_completo' => $cliente->nombreCompleto(),
+                'razon_social' => $cliente->razon_social,
+                'contacto' => $cliente->contacto,
+                'cargo' => $cliente->cargo,
+                'giro' => $cliente->giro,
+                'correo' => $cliente->correo,
+                'telefono' => $cliente->telefono,
+                'direccion' => $cliente->direccion,
+                'region' => $cliente->region,
+                'comuna' => $cliente->comuna,
+                'ciudad' => $cliente->ciudad,
             ]);
 
         return response()->json($clientes);

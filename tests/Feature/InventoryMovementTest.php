@@ -429,8 +429,14 @@ class InventoryMovementTest extends TestCase
         foreach (['proveedores.index', 'inventario.movimientos'] as $page) {
             $this->get(route($page))->assertOk()
                 ->assertSee('aria-label="Código de país"', false)
-                ->assertSee('pattern="[2-9][0-9]{8}" maxlength="9"', false);
+                ->assertSee('pattern="[2-9][0-9]{8}" maxlength="9"', false)
+                ->assertSee('inputmode="numeric"', false);
         }
+
+        $this->get(route('inventario.movimientos'))
+            ->assertOk()
+            ->assertSee('Quitar producto')
+            ->assertDontSee('if (event.target === movementModal)', false);
     }
 
     public function test_supplier_created_as_json_can_be_used_in_an_acquisition_and_duplicates_are_rejected(): void

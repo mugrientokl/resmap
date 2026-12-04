@@ -397,8 +397,9 @@
                             <input type="hidden" name="productos[{{ $index }}][aplicar_precio_venta]" value="0" class="movement-apply-price">
                             <input type="hidden" name="productos[{{ $index }}][precio_venta_manual]" value="" class="movement-sale-price">
                         </div>
-                        <button type="button" class="remove-movement-line inline-flex h-9 w-9 items-center justify-center justify-self-start rounded-md text-red-700 hover:bg-red-50" aria-label="Quitar producto" title="Quitar producto">
+                        <button type="button" class="remove-movement-line inline-flex min-h-9 items-center justify-center gap-2 justify-self-start rounded-md px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50" aria-label="Quitar producto">
                             <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                            <span>Quitar producto</span>
                         </button>
                     </div>
                 @endforeach
@@ -1113,18 +1114,10 @@
                 });
             }
         });
-        movementModal?.addEventListener('click', (event) => {
-            if (event.target === movementModal) {
-                closeMovementModal();
-            }
-        });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !providerModal.classList.contains('hidden')) {
                 closeProviderModal();
                 return;
-            }
-            if (event.key === 'Escape' && movementModal && !movementModal.classList.contains('hidden')) {
-                closeMovementModal();
             }
         });
 

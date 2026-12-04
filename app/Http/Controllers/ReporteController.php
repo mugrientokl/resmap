@@ -87,7 +87,7 @@ class ReporteController extends Controller
             'estado_facturacion' => $venta->estado_facturacion ?? 'sin registro histórico',
             'estado_entrega' => $venta->estado_entrega ?? 'sin registro histórico',
             'medio_pago' => $venta->medio_pago,
-            'cliente' => $cliente->nombre ?: 'Sin cliente',
+            'cliente' => $venta->nombreClienteVisual(),
             'rut_cliente' => $cliente->rut_formateado,
             'usuario' => $venta->user?->name ?? 'Sin usuario',
             'neto' => (float) $venta->neto,
@@ -258,7 +258,7 @@ class ReporteController extends Controller
                 foreach ($ventas as $venta) {
                     $hoja->setCellValue('A'.$filaDatos, $venta->id_venta);
                     $hoja->setCellValue('B'.$filaDatos, $venta->fecha?->format('d/m/Y H:i'));
-                    $hoja->setCellValue('C'.$filaDatos, $this->neutralizarFormula(Cliente::desdeSnapshot($venta->snapshotDatosCliente())->nombre ?: 'Sin cliente'));
+                    $hoja->setCellValue('C'.$filaDatos, $this->neutralizarFormula($venta->nombreClienteVisual()));
                     $hoja->setCellValue('D'.$filaDatos, $this->neutralizarFormula($venta->user?->name ?? 'Sin usuario'));
                     $hoja->setCellValue('E'.$filaDatos, $venta->medio_pago);
                     $hoja->setCellValue('F'.$filaDatos, (float) $venta->total);
@@ -325,7 +325,7 @@ class ReporteController extends Controller
                     fputcsv($handle, [
                         $venta->id_venta,
                         $venta->fecha?->format('d/m/Y H:i'),
-                        Cliente::desdeSnapshot($venta->snapshotDatosCliente())->nombre ?: 'Sin cliente',
+                        $venta->nombreClienteVisual(),
                         $venta->user?->name ?? 'Sin usuario',
                         $venta->medio_pago,
                         $venta->total,
