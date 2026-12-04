@@ -19,6 +19,7 @@ use App\Models\SolicitudWeb;
 use App\Models\Venta;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
+use App\Services\ActualizarDatosCliente;
 use App\Services\CotizacionPdf;
 use App\Services\Facturacion\ProveedorFacturacion;
 use App\Services\InventarioReservaService;
@@ -55,7 +56,6 @@ class CotizacionController extends Controller
     public function crearVersion(Request $request, SolicitudWeb $solicitud, InventarioReservaService $reservas): RedirectResponse
     {
         $datos = $request->validate([
-            'costo_despacho' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'items' => [Rule::requiredIf($request->boolean('items_edicion')), 'array', 'min:1'],
             'items.*.id_producto' => ['required_with:items', 'integer', 'distinct', 'exists:productos,id_producto'],
             'items.*.cantidad' => ['required_with:items', 'integer', 'min:1', 'max:99999'],
@@ -123,9 +123,7 @@ class CotizacionController extends Controller
                 }
             }
 
-            $costoDespacho = ($solicitudBloqueada->metodo_entrega ?? 'retiro') === 'despacho'
-                ? (float) ($datos['costo_despacho'] ?? config('services.cotizaciones.costo_despacho', 0))
-                : 0;
+            $costoDespacho = 0;
             $total = 0;
             foreach ($items as $productoId => $cantidad) {
                 $total += (float) $productos->get($productoId)->precio * $cantidad;
@@ -154,13 +152,7 @@ class CotizacionController extends Controller
                 'iva' => $iva,
                 'costo_despacho' => $costoDespacho,
                 'total' => $total + $costoDespacho,
-                'metodo_entrega' => $solicitudBloqueada->metodo_entrega ?? 'por_coordinar',
-                'calle' => $solicitudBloqueada->direccion_calle,
-                'numero' => $solicitudBloqueada->direccion_numero,
-                'comuna' => $solicitudBloqueada->direccion_comuna,
-                'ciudad' => $solicitudBloqueada->direccion_ciudad,
-                'region' => $solicitudBloqueada->direccion_region,
-                'referencias' => $solicitudBloqueada->direccion_referencias,
+                'metodo_entrega' => 'por_coordinar',
                 'vigente_hasta' => $vigenteHasta,
                 'datos_cliente' => $datosCliente,
             ]);
@@ -208,13 +200,18 @@ class CotizacionController extends Controller
         $cotizacion = $version->cotizacion;
         $cliente = $cotizacion->solicitud->cliente;
         $clienteSnapshot = Cliente::desdeSnapshot($version->snapshotDatosCliente());
-        $rutaPdf = URL::temporarySignedRoute(
+        $datosSnapshot = $version->snapshotDatosCliente();
+        $urlPdf = URL::temporarySignedRoute(
+            'cotizaciones.pdf.publico',
+            $version->vigente_hasta,
+            ['version' => $version->id_version],
+        );
+        $rutaPdfExterna = URL::temporarySignedRoute(
             'cotizaciones.pdf.externo',
             $version->vigente_hasta,
             ['version' => $version->id_version],
             absolute: false,
         );
-        $urlPdf = rtrim((string) config('app.url'), '/').$rutaPdf;
         $avisos = [];
 
         $enviarCorreo = filled($clienteSnapshot->correo);
@@ -225,11 +222,13 @@ class CotizacionController extends Controller
             $avisos[] = 'El cliente no tiene correo registrado.';
         }
 
-        $rechazoWhatsApp = $cliente->consentimiento_whatsapp_origen === 'whatsapp_opt_out';
-        $tieneConsentimientoWhatsApp = $cliente->consentimiento_whatsapp_at !== null
-            && ! $rechazoWhatsApp;
-        $telefonoWhatsApp = $cliente->telefono_whatsapp
-            ?? ($tieneConsentimientoWhatsApp ? $cliente->telefono : null);
+        $rechazoWhatsApp = ($datosSnapshot['consentimiento_whatsapp_origen'] ?? $cliente?->consentimiento_whatsapp_origen) === 'whatsapp_opt_out';
+        $consentimientoRegistrado = $datosSnapshot['consentimiento_whatsapp_at']
+            ?? $cliente?->consentimiento_whatsapp_at;
+        $tieneConsentimientoWhatsApp = $consentimientoRegistrado !== null && ! $rechazoWhatsApp;
+        $telefonoWhatsApp = $datosSnapshot['telefono_whatsapp'] ?? $datosSnapshot['telefono']
+            ?? $cliente?->telefono_whatsapp
+            ?? ($tieneConsentimientoWhatsApp ? $cliente?->telefono : null);
         $whatsappConfigurado = (bool) config('services.whatsapp.enabled')
             && filled(config('services.whatsapp.api_version'))
             && filled(config('services.whatsapp.phone_number_id'))
@@ -270,7 +269,7 @@ class CotizacionController extends Controller
                     $version->id_version,
                     $telefonoWhatsApp,
                     $urlPdf,
-                    Str::after($rutaPdf, '/cotizaciones/'),
+                    Str::after($rutaPdfExterna, '/cotizaciones/'),
                 ))->afterCommit());
             } catch (\Throwable $exception) {
                 $version->update(['whatsapp_estado' => 'fallido']);
@@ -293,7 +292,7 @@ class CotizacionController extends Controller
 
         return response($pdf->generar($version), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="cotizacion-'.$version->cotizacion_id.'-v'.$version->numero_version.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$pdf->nombreArchivo($version).'"',
         ]);
     }
 
@@ -396,12 +395,30 @@ class CotizacionController extends Controller
         return back()->with('success', 'El pago total quedó confirmado. La cotización ya no tiene saldo pendiente.');
     }
 
-    public function generarResumen(Request $request, Venta $venta, ResumenInternoVentaPdf $resumen): RedirectResponse|Response
-    {
+    public function generarResumen(
+        Request $request,
+        Venta $venta,
+        ResumenInternoVentaPdf $resumen,
+        ActualizarDatosCliente $actualizarCliente,
+    ): RedirectResponse|Response {
         abort_unless(($venta->cotizacion_version_id !== null || $venta->solicitudServicio()->exists())
             && $venta->estado_venta === 'confirmada'
             && $venta->stock_descontado_at !== null, 403);
         $actividades = config('services.cotizaciones.actividades_emisor');
+        $esServicio = $venta->solicitudServicio()->exists();
+        $tipoClienteResumen = $venta->snapshotDatosCliente()['tipo_cliente'] ?? null;
+        $esPersonaBoleta = $request->input('tipo_documento') === 'Boleta Electrónica'
+            && $tipoClienteResumen !== 'Empresa';
+        $tipoDocumentoEsperado = match ($tipoClienteResumen) {
+            'Persona' => 'Boleta Electrónica',
+            'Empresa' => 'Factura Electrónica',
+            default => null,
+        };
+        if ($tipoDocumentoEsperado !== null && $request->input('tipo_documento') !== $tipoDocumentoEsperado) {
+            throw ValidationException::withMessages([
+                'tipo_documento' => 'El documento seleccionado debe corresponder al tipo de cliente de la operación.',
+            ]);
+        }
         $request->merge(['rut' => Rut::normalizar((string) $request->input('rut'))]);
         $request->merge([
             'nombre' => TextoPersona::normalizar($request->input('nombre')),
@@ -412,15 +429,40 @@ class CotizacionController extends Controller
             'tipo_documento' => ['required', 'string', 'in:Boleta Electrónica,Factura Electrónica'],
             'medio_pago' => ['nullable', 'string', 'in:Efectivo,Transferencia,Tarjeta,Crédito'],
             'forma_pago' => ['nullable', 'string', 'in:Contado,Crédito'],
-            'acteco_emisor' => ['required', Rule::in(array_keys($actividades))],
-            'tipo_venta' => ['required', Rule::in(['del_giro'])],
-            'nombre' => ['required', 'string', 'max:255'],
-            'rut' => ['required', 'string', 'max:20', new RutChileno],
+            'acteco_emisor' => [
+                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                Rule::in(array_keys($actividades)),
+            ],
+            'tipo_venta' => [
+                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                Rule::in(['del_giro']),
+            ],
+            'nombre' => [
+                'required',
+                'nullable',
+                'string',
+                ...TextoPersona::reglas($esPersonaBoleta ? 25 : 50),
+            ],
+            'apellido' => [
+                Rule::requiredIf($esPersonaBoleta),
+                'nullable',
+                'string',
+                ...TextoPersona::reglas(25),
+            ],
+            'rut' => [
+                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                'string',
+                'max:20',
+                new RutChileno,
+            ],
             'giro' => [
                 Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
                 'nullable',
                 'string',
-                'max:255',
+                ...TextoPersona::reglas(100),
             ],
             'direccion' => [
                 Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
@@ -428,46 +470,86 @@ class CotizacionController extends Controller
                 'string',
                 'max:255',
             ],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
             'region' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'required',
                 'nullable',
                 'string',
                 'max:100',
             ],
             'comuna' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'required',
                 'nullable',
                 'string',
                 'max:100',
             ],
             'ciudad' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'required',
                 'nullable',
                 'string',
                 'max:100',
             ],
-            'contacto' => ['required', 'string', 'max:255'],
-            'tipo_compra' => ['required', Rule::in(['del_giro'])],
-            'correo' => ['required', 'email', new CorreoConDominio, 'max:255'],
-            'telefono' => ['nullable', 'string', 'max:20'],
-            'numero_oc' => [Rule::requiredIf($venta->cotizacion_version_id !== null), 'nullable', 'string', 'max:100'],
+            'contacto' => [
+                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'tipo_compra' => [
+                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                Rule::in(['del_giro']),
+            ],
+            'correo' => [
+                'required',
+                'nullable',
+                'email',
+                new CorreoConDominio,
+                'max:255',
+            ],
+            'telefono' => ['required', 'string', 'max:20'],
+            'numero_oc' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{1,20}$/'],
         ]);
         ZonasAtencion::validar($datos, ['region', 'comuna', 'ciudad']);
-        $datos['giro_emisor'] = $actividades[$datos['acteco_emisor']];
-        $datos['forma_pago'] = $datos['forma_pago'] ?? 'Contado';
-        $datos['medio_pago'] = $datos['medio_pago'] ?? (
-            in_array($venta->medio_pago, ['Efectivo', 'Transferencia', 'Tarjeta', 'Crédito'], true)
-                ? $venta->medio_pago
-                : 'Efectivo'
-        );
+        $codigoActeco = $datos['acteco_emisor'] ?? array_key_first($actividades);
+        $datos['acteco_emisor'] = $codigoActeco;
+        $datos['tipo_venta'] = $datos['tipo_venta'] ?? 'del_giro';
+        $datos['tipo_compra'] = $datos['tipo_compra'] ?? 'del_giro';
+        $datos['giro_emisor'] = $actividades[$codigoActeco];
+        $datos['forma_pago'] = $esServicio
+            ? ($venta->estado_pago === 'pagado' ? 'Contado' : 'Crédito')
+            : ($datos['forma_pago'] ?? 'Contado');
+        $datos['medio_pago'] = $esServicio
+            ? $venta->medio_pago
+            : ($datos['medio_pago'] ?? (
+                in_array($venta->medio_pago, ['Efectivo', 'Transferencia', 'Tarjeta', 'Crédito'], true)
+                    ? $venta->medio_pago
+                    : 'Efectivo'
+            ));
+        if ($esServicio && $venta->estado_pago !== 'pagado') {
+            $datos['medio_pago'] = 'Crédito';
+        }
+        $cliente = $venta->cliente;
+        if ($cliente === null) {
+            $cliente = $actualizarCliente->actualizarDesdeSolicitud(
+                [...$venta->snapshotDatosCliente(), ...array_filter($datos, fn (mixed $valor): bool => $valor !== null)],
+                'el primer resumen interno'
+            );
+            $venta->update(['id_cliente' => $cliente->id_cliente]);
+        }
         if ($venta->cotizacion_version_id === null) {
-            $venta->update([
-                'tipo_documento' => $datos['tipo_documento'],
-                'medio_pago' => $datos['medio_pago'],
-                'datos_resumen' => $datos,
-            ]);
+            DB::transaction(function () use ($venta, $datos, $resumen): void {
+                $venta = Venta::query()->whereKey($venta->id_venta)->lockForUpdate()->firstOrFail();
+                if ($venta->resumen_interno_pdf !== null || ! empty($venta->datos_resumen)) {
+                    throw ValidationException::withMessages(['resumen' => 'El resumen interno ya fue generado y no puede modificarse.']);
+                }
 
-            return $resumen->descargar($venta);
+                $venta->datos_resumen = $datos;
+                $venta->tipo_documento = $datos['tipo_documento'];
+                $venta->resumen_interno_pdf = base64_encode($resumen->generar($venta));
+                $venta->save();
+            });
+
+            return back()->with('success', 'Resumen interno generado. Ya puedes descargarlo desde el detalle de la venta.');
         }
 
         DB::transaction(function () use ($venta, $datos, $resumen): void {
@@ -531,7 +613,7 @@ class CotizacionController extends Controller
 
         return response($pdf->generar($version), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="cotizacion-'.$version->cotizacion_id.'-v'.$version->numero_version.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$pdf->nombreArchivo($version).'"',
         ]);
     }
 
@@ -574,49 +656,11 @@ class CotizacionController extends Controller
             'telefono' => ['required', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
             'decision' => ['required', 'in:aceptar,rechazar,cambios'],
             'comentarios' => ['nullable', 'string', 'max:2000'],
-            'metodo_entrega' => ['required_if:decision,aceptar', 'in:retiro,despacho'],
-            'calle' => [
-                Rule::requiredIf(fn (): bool => $request->input('decision') === 'aceptar'
-                    && $request->input('metodo_entrega') === 'despacho'),
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'numero' => [
-                Rule::requiredIf(fn (): bool => $request->input('decision') === 'aceptar'
-                    && $request->input('metodo_entrega') === 'despacho'),
-                'nullable',
-                'string',
-                'max:50',
-            ],
-            'comuna' => [
-                Rule::requiredIf(fn (): bool => $request->input('decision') === 'aceptar'
-                    && $request->input('metodo_entrega') === 'despacho'),
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'ciudad' => [
-                Rule::requiredIf(fn (): bool => $request->input('decision') === 'aceptar'
-                    && $request->input('metodo_entrega') === 'despacho'),
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'region' => [
-                Rule::requiredIf(fn (): bool => $request->input('decision') === 'aceptar'
-                    && $request->input('metodo_entrega') === 'despacho'),
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'referencias' => ['nullable', 'string', 'max:1000'],
             'modalidad_oc' => ['nullable', 'in:automatica,propia'],
             'autorizar_oc_automatica' => ['sometimes', 'accepted'],
-            'numero_oc' => ['nullable', 'string', 'max:100'],
+            'numero_oc' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{1,20}$/'],
             'archivo_oc' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
-        ZonasAtencion::validar($datos, ['region', 'comuna', 'ciudad']);
         $autorizaOrdenAutomatica = ($datos['modalidad_oc'] ?? null) === 'automatica'
             || ! empty($datos['autorizar_oc_automatica']);
         if ($datos['decision'] !== 'aceptar' && (
@@ -737,22 +781,9 @@ class CotizacionController extends Controller
                 }
 
                 $this->asegurarReservaVigente($version, $reservas, $usuarioResponsable);
-                $metodoEntrega = $datos['metodo_entrega'] ?? $version->metodo_entrega ?? 'retiro';
-                $costoDespacho = $metodoEntrega === $version->metodo_entrega
-                    ? (float) $version->costo_despacho
-                    : ($metodoEntrega === 'despacho'
-                        ? (float) config('services.cotizaciones.costo_despacho', 0)
-                        : 0);
                 $version->update([
-                    'metodo_entrega' => $metodoEntrega,
-                    'calle' => $metodoEntrega === 'despacho' ? $datos['calle'] : null,
-                    'numero' => $metodoEntrega === 'despacho' ? $datos['numero'] : null,
-                    'comuna' => $metodoEntrega === 'despacho' ? $datos['comuna'] : null,
-                    'ciudad' => $metodoEntrega === 'despacho' ? $datos['ciudad'] : null,
-                    'region' => $metodoEntrega === 'despacho' ? $datos['region'] : null,
-                    'referencias' => $metodoEntrega === 'despacho' ? ($datos['referencias'] ?? null) : null,
-                    'costo_despacho' => $costoDespacho,
-                    'total' => round((float) $version->neto + (float) $version->iva + $costoDespacho, 2),
+                    'costo_despacho' => 0,
+                    'total' => round((float) $version->neto + (float) $version->iva, 2),
                 ]);
                 $venta = $this->crearVentaB2B($version);
                 $ordenCompra = null;
@@ -1129,6 +1160,14 @@ class CotizacionController extends Controller
         if ($usuarioId === null) {
             throw new RuntimeException('La cotización no tiene un usuario responsable para registrar la venta.');
         }
+        $cliente = $solicitud->cliente;
+        if ($cliente === null) {
+            $cliente = app(ActualizarDatosCliente::class)->actualizarDesdeSolicitud(
+                $version->snapshotDatosCliente(),
+                'la primera venta de cotización'
+            );
+            $solicitud->update(['id_cliente' => $cliente->id_cliente]);
+        }
         $venta = Venta::create([
             'fecha' => now(),
             'tipo_documento' => $usuarioResponsable === null ? 'Factura Electrónica' : 'Resumen interno',
@@ -1142,15 +1181,9 @@ class CotizacionController extends Controller
             'estado_pago' => 'pendiente',
             'estado_facturacion' => 'pendiente',
             'estado_entrega' => 'pendiente',
-            'metodo_entrega' => $version->metodo_entrega,
-            'direccion_despacho' => $version->calle ? $version->calle.' '.$version->numero : null,
-            'comuna_despacho' => $version->comuna,
-            'ciudad_despacho' => $version->ciudad,
-            'region_despacho' => $version->region,
-            'referencias_despacho' => $version->referencias,
             'cotizacion_version_id' => $version->id_version,
             'user_id' => $usuarioId,
-            'id_cliente' => $solicitud->id_cliente,
+            'id_cliente' => $cliente->id_cliente,
             'datos_cliente' => $version->snapshotDatosCliente(),
             'contacto' => $solicitud->contacto,
             'cargo' => $solicitud->cargo,

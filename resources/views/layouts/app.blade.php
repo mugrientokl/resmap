@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 @php($isHome = request()->routeIs('home'))
 @php($isStaff = auth()->check() && in_array(auth()->user()->rol, ['Administrador', 'Vendedor'], true))
-@php($floatingPublicNavigation = ! $isStaff && request()->routeIs('home', 'catalogo.index', 'servicios.index'))
+@php($floatingPublicNavigation = ! $isStaff && request()->routeIs('home', 'catalogo.index'))
 <html lang="es" @if($isStaff) style="font-size: {{ $resmapFontSizePx }}px" @endif>
 <head>
     <meta charset="UTF-8">
@@ -11,6 +11,8 @@
     <script src="{{ asset('js/select-menu.js') }}"></script>
     <script defer src="{{ asset('js/notifications.js') }}"></script>
     <script defer src="{{ asset('js/submission-loading.js') }}"></script>
+    <script>window.resmapFormSaveSucceeded = @json(session()->has('success') || session()->has('status') || session()->has('warning') || session()->has('rejected'));</script>
+    <script defer src="{{ asset('js/unsaved-changes.js') }}"></script>
     <style>
         [x-cloak] { display: none !important; }
 
@@ -262,6 +264,15 @@
             border: 1px solid #e8c8c3;
             border-radius: .65rem;
             font-size: .9375rem;
+        }
+        body.estilo-clasico #profile-menu button[type="submit"] {
+            color: #b42318;
+            font-weight: 800;
+        }
+        body.estilo-clasico #profile-menu button[type="submit"]:hover,
+        body.estilo-clasico #profile-menu button[type="submit"]:focus-visible {
+            background: rgba(181, 47, 37, .12);
+            color: #8f241d;
         }
         @media (max-width: 1279px) {
             body.navegacion-superior #mobile-menu-button {
@@ -608,7 +619,7 @@
         }
 
         body.floating-public-navigation:not(.homepage) {
-            padding-top: calc(clamp(.75rem, 1.4vw, 1.5rem) + clamp(6rem, 8vw, 8rem) + 2rem);
+            padding-top: calc(clamp(.75rem, 1.4vw, 1.5rem) + clamp(6rem, 8vw, 8rem) + .5rem);
         }
         body.floating-public-navigation :is(#home-navigation, #main-navigation) {
             top: clamp(.75rem, 1.4vw, 1.5rem);
@@ -906,8 +917,9 @@
         }
     </style>
     <script>window.resmapZonasAtencion = {{ Illuminate\Support\Js::from($zonasAtencion) }};</script>
+    <script src="{{ asset('js/form-controls.js') }}" defer></script>
 </head>
-<body class="resmap-background estilo-{{ $resmapEstilo }} bg-[#f7f3f0] font-sans antialiased text-[#241817] {{ $isHome ? 'homepage' : '' }} {{ $isStaff ? 'navegacion-izquierda' : 'navegacion-superior public-navigation' }}{{ $floatingPublicNavigation ? ' floating-public-navigation' : '' }}{{ request()->routeIs('catalogo.index') ? ' catalogo-page' : '' }}{{ request()->routeIs('servicios.index') ? ' servicios-page' : '' }}" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
+<body class="resmap-background estilo-{{ $resmapEstilo }} bg-[#f7f3f0] font-sans antialiased text-[#241817] {{ $isHome ? 'homepage' : '' }} {{ $isStaff ? 'navegacion-izquierda' : 'navegacion-superior public-navigation' }}{{ $floatingPublicNavigation ? ' floating-public-navigation' : '' }}{{ request()->routeIs('catalogo.index') ? ' catalogo-page' : '' }}" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
     @if($isStaff)
         <button type="button" id="mobile-menu-button" class="rounded-md p-2 text-white hover:bg-[#721d18] md:hidden" aria-controls="{{ $isHome ? 'home-navigation' : 'main-navigation' }}" aria-expanded="false" aria-label="Abrir menú">
             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -919,8 +931,20 @@
                 <img src="{{ $resmapLogoUrl }}" alt="Resmap" class="brand-logo h-12 w-auto max-w-45 object-contain">
             </a>
             @if($isStaff)
-                @php($unreadNotifications = auth()->user()->notificacionesVisibles()->unread()->whereNull('deleted_at')->count())
-                @php($pendingRequests = auth()->user()->tienePermiso('cotizaciones.ver') ? \App\Models\SolicitudWeb::where('tipo_solicitud', '!=', 'servicio')->where(function ($query) { $query->whereDoesntHave('cotizacion')->orWhereHas('cotizacion', fn ($query) => $query->whereIn('estado', ['pendiente_revision', 'borrador'])); })->count() : 0)
+                @php($pendingRequests = auth()->user()->tienePermiso('cotizaciones.ver') ? \App\Models\SolicitudWeb::where(function ($query) {
+                    $query->where(function ($query) {
+                        $query->where(function ($query) {
+                            $query->whereNull('tipo_solicitud')
+                                ->orWhere('tipo_solicitud', '!=', 'servicio');
+                        })->where(function ($query) {
+                                $query->whereDoesntHave('cotizacion')
+                                    ->orWhereHas('cotizacion', fn ($query) => $query->whereIn('estado', ['pendiente_revision', 'borrador', 'cambios_solicitados']));
+                            });
+                    })->orWhere(function ($query) {
+                        $query->where('tipo_solicitud', 'servicio')
+                            ->whereNotIn('estado', ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado', 'Rechazado']);
+                    });
+                })->count() : 0)
                 <div id="main-menu" class="flex flex-col md:static md:items-center md:gap-1 md:bg-transparent md:p-0 md:shadow-none xl:gap-4">
                     <div class="profile-section relative">
                         <button type="button" id="profile-menu-button" class="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-[#721d18]" aria-haspopup="true" aria-expanded="false">
@@ -937,7 +961,7 @@
                     <a href="{{ route('dashboard') }}" class="nav-link block rounded px-3 py-2 text-sm hover:bg-[#721d18] hover:text-[#ffd5c9]" @if(request()->routeIs('dashboard', 'dashboard.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10Zm0 8h8v-5H3v5Zm11 0h7V11h-7v10Zm0-18v5h7V3h-7Z"/></svg><span>Dashboard</span></a>
                     @endif
                     @if(auth()->user()->tienePermiso('productos.ver'))
-                    <a href="{{ route('productos.index') }}" class="nav-link block rounded px-3 py-2 text-sm hover:bg-[#721d18] hover:text-[#ffd5c9]" @if(request()->routeIs('productos.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7m-9 4v10"/></svg><span>Inventario</span></a>
+                    <a href="{{ route('productos.index') }}" class="nav-link block rounded px-3 py-2 text-sm hover:bg-[#721d18] hover:text-[#ffd5c9]" @if(request()->routeIs('productos.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7m-9 4v10"/></svg><span>Inventario</span> @if($cantidadStockCritico)<span class="nav-badge ml-1 rounded-full bg-[#ffd5c9] px-2 py-0.5 text-xs text-[#8f241d]">{{ $cantidadStockCritico }}</span>@endif</a>
                     @endif
                     @if(auth()->user()->tienePermiso('ventas.ver'))
                     <a href="{{ route('pos.index') }}" class="nav-link block rounded px-3 py-2 text-sm hover:bg-[#721d18] hover:text-[#ffd5c9]" @if(request()->routeIs('pos.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2 11h11l3-8H6m2 12h.01M17 19h.01"/></svg><span>POS</span></a>
@@ -954,7 +978,6 @@
                     @can('ver-actividad')
                         <a href="{{ route('actividad.index') }}" class="nav-link" @if(request()->routeIs('actividad.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2M4 12a8 8 0 1 0 2-5.3L4 9m0-5v5m0-5h5"/></svg><span>Registro de Actividad</span></a>
                     @endcan
-                    <a href="{{ route('notificaciones.index') }}" class="nav-link" @if(request()->routeIs('notificaciones.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9ZM10 20h4"/></svg><span>Avisos</span> @if($unreadNotifications)<span class="nav-badge rounded-full bg-[#ffd5c9] px-2 py-0.5 text-xs text-[#8f241d]">{{ $unreadNotifications }}</span>@endif</a>
                     @if(auth()->user()->tienePermiso('clientes.ver'))
                         <a href="{{ route('clientes.index') }}" class="nav-link block rounded px-3 py-2 text-sm hover:bg-[#721d18] hover:text-[#ffd5c9]" @if(request()->routeIs('clientes.*')) aria-current="page" @endif><svg class="nav-icon" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-5a4 4 0 0 1 0 7m2 8v-2a4 4 0 0 0-2-3.46"/></svg><span>Clientes</span></a>
                     @endif
@@ -1011,7 +1034,7 @@
             </div>
         @yield('content')
     </main>
-    @if(request()->routeIs('home', 'catalogo.index', 'servicios.index'))
+    @if(request()->routeIs('home', 'catalogo.index'))
         @include('servicios.formulario')
     @endif
     @if(!$isStaff && $isHome)
@@ -1024,7 +1047,7 @@
             </a>
         </div>
     @endif
-    <footer class="{{ $isStaff ? 'mt-8 px-4 pb-8 text-sm text-gray-800' : ($isHome ? 'contact-footer mt-0 overflow-hidden bg-transparent p-0 text-sm text-gray-600' : (request()->routeIs('catalogo.index') ? 'public-footer mt-8 border-t border-[#e8c8c3] px-4 py-8 pb-24 text-sm text-gray-600 lg:pb-8' : 'public-footer mt-8 border-t border-[#e8c8c3] px-4 py-8 text-sm text-gray-600')) }}">
+    <footer class="{{ $isStaff ? 'mt-8 px-4 pb-8 text-sm text-gray-800' : ($isHome ? 'contact-footer mt-0 overflow-hidden bg-transparent p-0 text-sm text-gray-600' : (request()->routeIs('catalogo.index') ? 'public-footer mt-0 border-t border-[#e8c8c3] px-4 py-8 pb-24 text-sm text-gray-600 lg:pb-8' : 'public-footer mt-8 border-t border-[#e8c8c3] px-4 py-8 text-sm text-gray-600')) }}">
         @if($isHome && ! $isStaff)
             <section class="home-contact-section relative isolate overflow-hidden px-[var(--content-gutter)] py-10 sm:py-14 lg:py-16" aria-labelledby="contacto-titulo">
                 <div class="home-contact-content grid w-full gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-10 xl:gap-16">
@@ -1068,7 +1091,7 @@
             </section>
         @endif
 
-        @if(! $isStaff && ($isHome || ($resmapEstilo === 'clasico' && request()->routeIs('catalogo.index'))))
+        @if(! $isStaff && ($isHome || request()->routeIs('catalogo.index')))
             <section class="home-footer-info px-[var(--content-gutter)] py-8 sm:py-10" aria-label="Información de RESMAP">
                 <div class="home-footer-grid">
                     <div class="home-footer-brand">
@@ -1101,6 +1124,106 @@
         <p class="{{ $isStaff ? 'border-t border-[#f0ddda] pt-5 text-center' : ($isHome ? 'home-footer-copy border-t border-[#e8c8c3] px-4 pt-4 text-center text-[#65504c] '.($resmapEstilo === 'clasico' ? 'pb-0' : 'pb-24 lg:pb-4') : (request()->routeIs('catalogo.index') ? ($resmapEstilo === 'clasico' ? 'home-footer-copy px-4 text-center' : 'text-center') : 'mt-8 border-t border-[#f0ddda] pt-5 text-center')) }}">© RESMAP 2026. Todos Los Derechos Reservados.</p>
     </footer>
     @include('components.resmap-dialog')
+    <style>
+        .resmap-search-shell input::-webkit-search-cancel-button,
+        .inventario-search-shell input::-webkit-search-cancel-button,
+        input[type="search"]::-webkit-search-cancel-button {
+            display: none;
+        }
+        .resmap-search-clear {
+            position: absolute;
+            z-index: 5;
+            right: 7px;
+            top: 50%;
+            width: 32px;
+            height: 32px;
+            transform: translateY(-50%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: #721d18;
+            cursor: pointer;
+        }
+        .resmap-search-clear:hover,
+        .resmap-search-clear:focus-visible {
+            background: rgba(181,47,37,.12);
+            outline: none;
+        }
+        .resmap-search-clear[hidden] { display: none; }
+        .resmap-search-clear svg {
+            position: static;
+            transform: none;
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+        }
+        .resmap-search-shell:has(.resmap-search-clear:not([hidden])) input,
+        .inventario-search-shell:has(.resmap-search-clear:not([hidden])) input,
+        input[data-search-clear="true"] {
+            padding-right: 2.75rem !important;
+        }
+        .resmap-search-shell:has(.resmap-search-clear:not([hidden]))::after {
+            display: none;
+        }
+        .inventario-search-shell > svg[aria-hidden="true"] {
+            pointer-events: none;
+        }
+        .inventario-search-shell:has(.resmap-search-clear:not([hidden])) > svg {
+            display: none;
+        }
+        .inventario-search-shell {
+            height: 42px;
+        }
+        .inventario-search-shell .resmap-search-clear {
+            right: 5px;
+            width: 32px;
+            height: 32px;
+        }
+        .product-picker > .resmap-search-clear {
+            top: auto;
+            bottom: 3px;
+            transform: none;
+        }
+    </style>
+    <script src="{{ asset('js/search-clear.js') }}"></script>
+    <script>
+        document.addEventListener('click', event => {
+            const label = event.target.closest('label[for]');
+            if (!label) return;
+            const select = document.getElementById(label.htmlFor);
+            if (!(select instanceof HTMLSelectElement)) return;
+            if (select.closest(
+                '.resumen-custom-control, .movement-select-control, .pos-custom-select, .servicio-select-control, .solicitud-select-control, .inventario-custom-select, .cliente-custom-select'
+            )) {
+                event.preventDefault();
+            }
+        });
+
+        document.addEventListener('click', event => {
+            if (!event.target.closest('.movement-date-control, .actividad-date-control, .report-custom-control')) {
+                document.querySelectorAll('.movement-date-menu, .actividad-date-menu, .report-custom-menu').forEach(menu => {
+                    menu.hidden = true;
+                    menu.closest('.movement-date-control, .actividad-date-control, .report-custom-control')
+                        ?.querySelector('.movement-select-trigger, .actividad-select-trigger, .report-custom-trigger')
+                        ?.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+        document.querySelectorAll('input[name="numero_oc"], input[name="documento_proveedor"], #numero_oc').forEach(input => {
+            const numericOnly = input.name === 'documento_proveedor';
+            input.addEventListener('input', event => {
+                event.currentTarget.value = numericOnly
+                    ? event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 10)
+                    : event.currentTarget.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+            });
+        });
+    </script>
     <script>
         const mobileMenuButton = document.getElementById('mobile-menu-button');
         const staffNavigation = mobileMenuButton && document.getElementById(mobileMenuButton.getAttribute('aria-controls'));

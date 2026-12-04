@@ -27,7 +27,7 @@ class NuevaCotizacionPendiente extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ConfiguracionSistema::notificacionActiva('cotizaciones') ? ['database', 'mail'] : [];
+        return ConfiguracionSistema::notificacionActiva('cotizaciones') ? ['mail'] : [];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -47,16 +47,5 @@ class NuevaCotizacionPendiente extends Notification implements ShouldQueue
                     $message->embedFromPath($rutaLogo, 'resmap-logo');
                 }
             });
-    }
-
-    public function toArray(object $notifiable): array
-    {
-        return [
-            'tipo' => 'cotizacion_pendiente',
-            'cotizacion_id' => $this->cotizacion->id_cotizacion,
-            'titulo' => 'Nueva cotización B2B',
-            'mensaje' => 'Cotización #'.$this->cotizacion->solicitud_id.' pendiente de revisión comercial.',
-            'url' => route('solicitudes.show', $this->cotizacion->solicitud_id, false),
-        ];
     }
 }

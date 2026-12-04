@@ -202,7 +202,7 @@
             <div class="product-picker relative" data-picker-required="false">
                 <label for="movement-filter-product-search" class="mb-1 block text-sm font-medium text-gray-700">Producto</label>
                 <div class="resmap-search-shell relative">
-                <input id="movement-filter-product-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="movement-filter-product-options" autocomplete="off" placeholder="Todos los productos" value="{{ $productoFiltrado ? $productoFiltrado->nombre.' | Cat: '.($productoFiltrado->categoria->nombre_categoria ?? 'Sin Categoría').' | Stock: '.$productoFiltrado->stock : '' }}" class="w-full rounded-md border border-gray-300 p-2 text-sm focus:border-[#b52f25] focus:outline-none">
+                <input id="movement-filter-product-search" type="text" name="buscar_producto" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="movement-filter-product-options" autocomplete="off" placeholder="Nombre o código del producto" value="{{ request('buscar_producto') ?: ($productoFiltrado ? $productoFiltrado->nombre.' | Cat: '.($productoFiltrado->categoria->nombre_categoria ?? 'Sin Categoría').' | Stock: '.$productoFiltrado->stock : '') }}" class="w-full rounded-md border border-gray-300 p-2 text-sm focus:border-[#b52f25] focus:outline-none">
                 </div>
                 <input type="hidden" id="movement-filter-product-value" name="producto" value="{{ request('producto') }}">
                 <div id="movement-filter-product-options" role="listbox" class="absolute left-0 top-full z-30 mt-1 hidden max-h-60 w-full overflow-y-auto rounded-md border border-gray-300 bg-white shadow-lg">
@@ -327,7 +327,7 @@
                 </ul>
             </div>
         @endif
-        <form id="movement-form" action="{{ route('inventario.movimientos.store') }}" method="POST" class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2" data-confirm-title="Confirmar movimiento de inventario" data-confirm-text="Registrar movimiento">
+        <form id="movement-form" action="{{ route('inventario.movimientos.store') }}" method="POST" class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2" data-unsaved-changes data-confirm-title="Confirmar movimiento de inventario" data-confirm-text="Registrar movimiento">
             @csrf
             <input type="hidden" name="_form_context" value="movement">
 
@@ -337,7 +337,6 @@
                     <option value="" @selected(!old('tipo'))>Selecciona primero el tipo</option>
                     <option value="ingreso" @selected(old('tipo') === 'ingreso')>Ingreso (+)</option>
                     <option value="egreso" @selected(old('tipo') === 'egreso')>Egreso (-)</option>
-                    <option value="ajuste" @selected(old('tipo') === 'ajuste')>Ajuste de Stock</option>
                 </select>
             </div>
             <div class="movement-modal-field movement-select-control">
@@ -347,7 +346,6 @@
                     <option data-types="ingreso" value="Compra / Adquisición" @selected(old('motivo') === 'Compra / Adquisición')>Compra / Adquisición</option>
                     <option data-types="egreso" value="Merma / Daño" @selected(old('motivo') === 'Merma / Daño')>Merma / Daño</option>
                     <option data-types="egreso" value="Devolución" @selected(old('motivo') === 'Devolución')>Devolución al proveedor</option>
-                    <option data-types="ajuste" value="Ajuste de inventario" @selected(old('motivo') === 'Ajuste de inventario')>Ajuste de inventario</option>
                     <option data-types="egreso" value="Uso interno" @selected(old('motivo') === 'Uso interno')>Uso interno</option>
                 </select>
             </div>
@@ -370,7 +368,7 @@
             </div>
             <div id="movement-document-field" class="hidden">
                 <label for="movement-document" class="mb-1 block text-sm font-medium text-gray-700">Número de folio / documento</label>
-                <input id="movement-document" name="documento_proveedor" value="{{ old('documento_proveedor') }}" maxlength="100" class="w-full rounded-md border border-gray-300 p-2 text-sm">
+                <input id="movement-document" name="documento_proveedor" type="text" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" value="{{ old('documento_proveedor') }}" class="w-full rounded-md border border-gray-300 p-2 text-sm">
             </div>
             <div class="md:col-span-1">
                 <label for="movement-observations" class="mb-1 block text-sm font-medium text-gray-700">Observaciones</label>
@@ -399,7 +397,9 @@
                             <input type="hidden" name="productos[{{ $index }}][aplicar_precio_venta]" value="0" class="movement-apply-price">
                             <input type="hidden" name="productos[{{ $index }}][precio_venta_manual]" value="" class="movement-sale-price">
                         </div>
-                        <button type="button" class="remove-movement-line justify-self-start text-sm font-medium text-red-700 underline">Quitar producto</button>
+                        <button type="button" class="remove-movement-line inline-flex h-9 w-9 items-center justify-center justify-self-start rounded-md text-red-700 hover:bg-red-50" aria-label="Quitar producto" title="Quitar producto">
+                            <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                        </button>
                     </div>
                 @endforeach
             </div>
@@ -415,7 +415,7 @@
 </div>
 <div id="movement-provider-modal" class="fixed inset-0 z-60 hidden overflow-y-auto bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="movement-provider-modal-title">
     <div class="mx-auto my-6 w-full max-w-md rounded-lg bg-white shadow-2xl">
-        <form id="movement-provider-form" action="{{ route('proveedores.store') }}" method="POST">
+        <form id="movement-provider-form" action="{{ route('proveedores.store') }}" method="POST" data-unsaved-changes>
             @csrf
             <div class="flex items-center justify-between border-b px-6 py-4">
                 <h3 id="movement-provider-modal-title" class="text-lg font-bold text-gray-800">Nuevo proveedor</h3>
@@ -982,6 +982,8 @@
 
         const closeProviderModal = () => {
             if (providerSubmit.disabled) return;
+            providerForm.reset();
+            providerForm.dispatchEvent(new CustomEvent('resmap:form-reset'));
             providerModal.classList.add('hidden');
             newProviderButton.focus();
         };
@@ -1016,6 +1018,7 @@
                 providerSelect.add(option);
                 providerSuccess.textContent = data.message;
                 providerForm.reset();
+                providerForm.dispatchEvent(new CustomEvent('resmap:form-saved'));
                 providerSubmit.disabled = false;
                 closeProviderModal();
             } catch (error) {
@@ -1034,6 +1037,11 @@
 
             movementModal.classList.add('hidden');
             document.body.classList.remove('overflow-hidden');
+            if (movementForm) {
+                movementForm.reset();
+                updateReasons();
+                movementForm.dispatchEvent(new CustomEvent('resmap:form-reset'));
+            }
             previousFocus?.focus();
         };
 
@@ -1070,31 +1078,36 @@
                 ).then((confirmed) => {
                     if (confirmed) {
                         (async () => {
-                            if (movementReason.value === 'Compra / Adquisición') {
-                                for (const line of Array.from(movementLines.querySelectorAll('.movement-line'))) {
-                                    const productId = line.querySelector('input[type="hidden"][name$="[id_producto]"]')?.value;
-                                    const product = productCatalog.find((item) => String(item.id) === productId);
-                                    const unitCost = Number(line.querySelector('.movement-price')?.value || 0);
-                                    if (!product || unitCost <= 0) continue;
-                                    const recommended = Math.round(unitCost * (1 + porcentajeGanancia / 100) * (1 + porcentajeIva / 100) * 100) / 100;
-                                    const money = (amount) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(amount)}`;
-                                    const decision = await window.resmapPriceDecision(
-                                        `${product.etiqueta}\n\nPrecio de venta anterior: ${money(product.precio)}\nPrecio recomendado nuevo: ${money(recommended)}\n\nGanancia configurada: ${porcentajeGanancia}% · IVA configurado: ${porcentajeIva}%`,
-                                        {
-                                            title: 'Confirmar precio de venta',
-                                            confirmText: 'Confirmar decisión',
-                                            currentPrice: product.precio,
-                                            recommendedPrice: recommended,
-                                        },
-                                    );
-                                    const applyPrice = line.querySelector('.movement-apply-price');
-                                    const manualPrice = line.querySelector('.movement-sale-price');
-                                    applyPrice.value = decision?.accion === 'cambiar' ? '1' : '0';
-                                    manualPrice.value = decision?.accion === 'cambiar' ? String(decision.precio) : '';
+                            try {
+                                if (movementReason.value === 'Compra / Adquisición' && typeof window.resmapPriceDecision === 'function') {
+                                    for (const line of Array.from(movementLines.querySelectorAll('.movement-line'))) {
+                                        const productId = line.querySelector('input[name$="[id_producto]"][type="hidden"]')?.value;
+                                        const product = productCatalog.find((item) => String(item.id) === productId);
+                                        const unitCost = Number(line.querySelector('.movement-price')?.value || 0);
+                                        if (!product || unitCost <= 0) continue;
+                                        const recommended = Math.round(unitCost * (1 + porcentajeGanancia / 100) * (1 + porcentajeIva / 100) * 100) / 100;
+                                        const money = (amount) => `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(amount)}`;
+                                        const decision = await window.resmapPriceDecision(
+                                            `${product.etiqueta}\n\nPrecio de venta anterior: ${money(product.precio)}\nPrecio recomendado nuevo: ${money(recommended)}\n\nGanancia configurada: ${porcentajeGanancia}% · IVA configurado: ${porcentajeIva}%`,
+                                            {
+                                                title: 'Confirmar precio de venta',
+                                                confirmText: 'Confirmar decisión',
+                                                recommendedPrice: recommended,
+                                            },
+                                        );
+                                        const applyPrice = line.querySelector('.movement-apply-price');
+                                        const manualPrice = line.querySelector('.movement-sale-price');
+                                        applyPrice.value = decision?.accion === 'cambiar' ? '1' : '0';
+                                        manualPrice.value = decision?.accion === 'cambiar' ? String(decision.precio) : '';
+                                    }
                                 }
+                            } catch (error) {
+                                console.error('No se pudo completar la confirmación del precio.', error);
+                            } finally {
+                                window.resmapLoading?.iniciarFormulario(movementForm, event.submitter);
+                                movementForm.dispatchEvent(new CustomEvent('resmap:submitting'));
+                                movementForm.submit();
                             }
-                            window.resmapLoading?.iniciarFormulario(movementForm, event.submitter);
-                            movementForm.submit();
                         })();
                     }
                 });
@@ -1120,39 +1133,26 @@
         }
         const movementFilterSearch = document.getElementById('movement-filter-product-search');
         const movementFilterPicker = movementFilterSearch?.closest('.product-picker');
-        initializePicker(movementFilterPicker);
+        movementFilterPicker?.querySelector('[role="listbox"]')?.classList.add('hidden');
         movementFilterSearch?.addEventListener('input', () => {
             window.clearTimeout(movementFilterTimer);
-            movementFilterTimer = window.setTimeout(submitMovementFilters, 400);
-        });
-        movementFilterPicker?.addEventListener('productchange', () => {
-            window.clearTimeout(movementFilterTimer);
-            movementFilterTimer = window.setTimeout(submitMovementFilters, 80);
-        });
-        document.querySelectorAll('#movement-filter-form label[for]').forEach(label => {
-            const control = document.getElementById(label.htmlFor);
-            if (!control) return;
-            label.addEventListener('click', event => {
-                const custom = control.closest('.movement-select-control, .movement-date-control');
-                if (!custom) return;
-                event.preventDefault();
-                custom.querySelector('.movement-select-trigger')?.click();
-            });
-        });
-        document.querySelectorAll('#movement-modal label[for]').forEach(label => {
-            const control = document.getElementById(label.htmlFor);
-            if (!control) return;
-            label.addEventListener('click', event => {
-                const custom = control.closest('.movement-select-control, .movement-date-control');
-                if (!custom) return;
-                event.preventDefault();
-                custom.querySelector('.movement-select-trigger')?.click();
-            });
+            const hiddenProduct = document.getElementById('movement-filter-product-value');
+            if (hiddenProduct) hiddenProduct.value = '';
+            const termino = movementFilterSearch.value.trim();
+            movementFilterTimer = window.setTimeout(() => {
+                if (movementFilterSearch.value.trim() !== termino) return;
+                const params = new URLSearchParams(new FormData(movementFilterForm));
+                window.location.assign(`${movementFilterForm.action}?${params.toString()}`);
+            }, 1000);
         });
         document.addEventListener('click', event => {
             if (!event.target.closest('.movement-select-control') && !event.target.closest('.movement-date-control')) {
                 closeMovementMenus();
             }
+        });
+        const movementDocument = document.getElementById('movement-document');
+        movementDocument?.addEventListener('input', event => {
+            event.currentTarget.value = event.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 10);
         });
         movementLines.querySelectorAll('.movement-line').forEach(setupMovementLine);
         updateReasons();

@@ -26,25 +26,30 @@
     }
 </style>
 <div class="cliente-edit-panel max-w-2xl mx-auto shadow-md rounded-lg p-6">
-    <h2 class="text-2xl font-bold text-gray-800 mb-6">Editar Cliente: {{ $cliente->nombre }}</h2>
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">Editar Cliente: {{ $cliente->nombreCompleto() }}</h2>
 
-    <form action="{{ route('clientes.update', $cliente->id_cliente) }}" method="POST" class="space-y-4">
+    <form action="{{ route('clientes.update', $cliente->id_cliente) }}" method="POST" class="space-y-4" data-unsaved-changes>
         @csrf
         @method('PUT')
 
         <div>
-            <label class="block text-sm font-medium text-gray-700">RUT (empresa) / RUN (persona)</label>
-            <input type="text" name="rut" data-rut maxlength="12" placeholder="12.345.678-9" value="{{ old('rut', $cliente->rut_formateado) }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+            <label class="block text-sm font-medium text-gray-700">RUT (empresa) / RUN (persona, opcional)</label>
+            <input type="text" name="rut" data-rut maxlength="12" placeholder="12.345.678-9" value="{{ old('rut', $cliente->rut_formateado) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
         </div>
 
         <div>
             <label class="block text-sm font-medium text-gray-700">Razón Social / Nombre</label>
-            <input type="text" name="nombre" value="{{ old('nombre', $cliente->nombre) }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+            <input type="text" name="nombre" value="{{ old('nombre', $cliente->nombre) }}" required maxlength="{{ filled($cliente->rut) ? 50 : 25 }}" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Apellido(s)</label>
+            <input type="text" name="apellido" value="{{ old('apellido', $cliente->apellido) }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
         </div>
 
         <div>
             <label for="contacto_cliente" class="block text-sm font-medium text-gray-700">Contacto</label>
-            <input id="contacto_cliente" type="text" name="contacto" maxlength="255" value="{{ old('contacto', $cliente->contacto) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
+            <input id="contacto_cliente" type="text" name="contacto" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras value="{{ old('contacto', $cliente->contacto) }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

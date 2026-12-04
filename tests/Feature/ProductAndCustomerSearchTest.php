@@ -99,6 +99,89 @@ class ProductAndCustomerSearchTest extends TestCase
         $this->assertSame([$inactiveProductId], $inactivos->viewData('productos')->pluck('id_producto')->all());
     }
 
+    public function test_inventory_integrates_the_critical_stock_alert_and_navigation_badge(): void
+    {
+        $categoryId = DB::table('categorias')->insertGetId([
+            'nombre_categoria' => 'Stock crítico',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $criticalProductId = $this->createProduct($categoryId, [
+            'codigo_barra' => 'STOCK-CRITICO',
+            'codigo_origen' => 'STOCK-CRITICO',
+            'nombre' => 'Repuesto crítico',
+            'stock' => 0,
+            'stock_critico' => 1,
+        ]);
+        $inactiveCriticalProductId = $this->createProduct($categoryId, [
+            'codigo_barra' => 'STOCK-INACTIVO',
+            'codigo_origen' => 'STOCK-INACTIVO',
+            'nombre' => 'Repuesto crítico inactivo',
+            'stock' => 0,
+            'stock_critico' => 1,
+        ]);
+        DB::table('productos')->where('id_producto', $inactiveCriticalProductId)->update(['activo' => false]);
+
+        $response = $this->actingAs(User::factory()->create(['rol' => 'Administrador']))
+            ->get(route('productos.index'));
+
+        $response->assertOk()
+            ->assertViewHas('cantidadStockCritico', 1)
+            ->assertSee('inventario-stock-alert', false)
+            ->assertSee('1 producto con stock bajo')
+            ->assertSee(route('productos.index', ['stock' => 'critico']), false)
+            ->assertSee('<span>Inventario</span> <span class="nav-badge', false)
+            ->assertSee('>1</span>', false);
+        $this->assertContains(
+            $criticalProductId,
+            $response->viewData('productos')->pluck('id_producto')->all()
+        );
+    }
+
+    public function test_inventory_product_details_show_current_sale_price_and_net_price_with_configured_tax(): void
+    {
+        $categoryId = DB::table('categorias')->insertGetId([
+            'nombre_categoria' => 'Repuestos',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $productId = $this->createProduct($categoryId, [
+            'codigo_barra' => 'BAR-PRECIO',
+            'codigo_origen' => 'ORG-PRECIO',
+            'nombre' => 'Repuesto con precio',
+            'stock' => 5,
+            'stock_critico' => 1,
+        ]);
+        $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
+
+        foreach ([
+            [null, false, '1.190,00', '1.000,00'],
+            [10, true, '550,00', '500,00'],
+            [0, false, '1.190,00', '1.190,00'],
+        ] as [$iva, $enOferta, $venta, $neto]) {
+            if ($iva !== null) {
+                DB::table('configuraciones')->updateOrInsert(
+                    ['clave' => 'precio_porcentaje_iva'],
+                    ['valor' => (string) $iva]
+                );
+            }
+            DB::table('productos')->where('id_producto', $productId)->update([
+                'precio' => 1190,
+                'activo' => true,
+                'oferta_activa' => $enOferta,
+                'precio_oferta' => 550,
+            ]);
+
+            $this->get(route('productos.index', ['nombre' => 'ORG-PRECIO']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])->assertOk()
+                ->assertSee('Precio de venta unitario (IVA incluido)')
+                ->assertSee('Neto unitario (sin IVA)')
+                ->assertSee('data-producto-precio-venta="'.$venta.'"', false)
+                ->assertSee('data-producto-precio-neto="'.$neto.'"', false);
+        }
+    }
+
     public function test_pos_search_is_authenticated_bounded_and_excludes_inactive_products(): void
     {
         $categoryId = DB::table('categorias')->insertGetId([

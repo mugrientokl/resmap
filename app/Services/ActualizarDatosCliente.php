@@ -15,10 +15,13 @@ class ActualizarDatosCliente
     public function actualizarDesdeSolicitud(array $datos, string $origen): Cliente
     {
         return DB::transaction(function () use ($datos, $origen): Cliente {
-            $cliente = Cliente::query()
-                ->where('rut', $datos['rut'])
-                ->lockForUpdate()
-                ->first();
+            $cliente = null;
+            if (filled($datos['rut'] ?? null)) {
+                $cliente = Cliente::query()
+                    ->where('rut', $datos['rut'])
+                    ->lockForUpdate()
+                    ->first();
+            }
 
             if (! $cliente) {
                 $cliente = $this->actividad->sinRegistrar(

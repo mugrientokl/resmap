@@ -36,11 +36,10 @@
     <h1>ORDEN DE COMPRA</h1>
     <p class="muted">N.º {{ $ordenCompra->numero }} · Fecha {{ $ordenCompra->created_at->format('d/m/Y') }}</p>
     <table class="data">
-        <tr><td class="label">CLIENTE</td><td>{{ $cliente->nombre }}</td></tr>
+        <tr><td class="label">CLIENTE</td><td>{{ $cliente->nombreCompleto() }}</td></tr>
         <tr><td class="label">RUT</td><td>{{ $cliente->rut_formateado }}</td></tr>
         <tr><td class="label">COTIZACIÓN</td><td>#{{ $version->cotizacion->solicitud_id }} · Versión {{ $version->numero_version }}</td></tr>
         <tr><td class="label">VENTA</td><td>#{{ $venta->id_venta }}</td></tr>
-        <tr><td class="label">ENTREGA</td><td>{{ $version->metodo_entrega === 'despacho' ? 'Despacho a domicilio' : 'Retiro en tienda' }}@if($version->metodo_entrega === 'despacho')<br>{{ $version->calle }} {{ $version->numero }}, {{ $version->comuna }}, {{ $version->ciudad }}, {{ $version->region }}@endif</td></tr>
     </table>
     <table class="items">
         <thead><tr><th>Producto</th><th>Código</th><th>Cantidad</th><th class="right">Precio unitario</th><th class="right">Subtotal</th></tr></thead>
@@ -53,7 +52,6 @@
     <table class="totals">
         <tr><td>Neto</td><td class="right">$ {{ number_format($version->neto, 0, ',', '.') }}</td></tr>
         <tr><td>IVA</td><td class="right">$ {{ number_format($version->iva, 0, ',', '.') }}</td></tr>
-        <tr><td>Despacho</td><td class="right">$ {{ number_format($version->costo_despacho, 0, ',', '.') }}</td></tr>
         <tr class="total"><td>TOTAL</td><td class="right">$ {{ number_format($version->total, 0, ',', '.') }}</td></tr>
     </table>
     <div class="notice"><strong>Autorización registrada:</strong> el cliente autorizó expresamente la generación de este documento al aceptar la cotización. Esta constancia comercial no reemplaza un documento de compra emitido por el cliente ni es un documento tributario.</div>

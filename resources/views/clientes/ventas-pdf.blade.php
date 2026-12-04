@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Historial de ventas - {{ $cliente->nombre }}</title>
+    <title>Historial de ventas - {{ $cliente->nombreCompleto() }}</title>
     <style>
         @page { margin: 28px 34px; }
         body { color: #241817; font-family: DejaVu Sans, sans-serif; font-size: 9px; }
@@ -46,7 +46,7 @@
             <tr>
                 <td style="border: 0; padding: 0;">
                     <div class="label">Cliente</div>
-                    <strong>{{ $cliente->nombre }}</strong><br>
+                    <strong>{{ $cliente->nombreCompleto() }}</strong><br>
                     RUT: {{ $cliente->rut_formateado }}
                 </td>
                 <td class="right" style="border: 0; padding: 0;">

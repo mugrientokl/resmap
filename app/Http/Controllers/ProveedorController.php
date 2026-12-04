@@ -65,8 +65,8 @@ class ProveedorController extends Controller
         ]);
 
         return $request->validate([
-            'nombre' => ['required', 'string', 'max:255', Rule::unique('proveedores', 'nombre')->ignore($proveedor?->id)],
-            'contacto' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', ...TextoPersona::reglas(50), Rule::unique('proveedores', 'nombre')->ignore($proveedor?->id)],
+            'contacto' => ['required', ...TextoPersona::reglas(25)],
             'telefono' => ['required', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
             'correo' => ['required', 'string', 'email', new CorreoConDominio, 'max:255'],
             'pagina_web' => ['nullable', 'string', 'url:http,https', 'max:255'],

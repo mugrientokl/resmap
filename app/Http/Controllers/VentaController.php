@@ -7,9 +7,7 @@ use App\Models\DetalleVenta;
 use App\Models\InventarioMovimiento;
 use App\Models\Producto;
 use App\Models\ReservaInventario;
-use App\Models\User;
 use App\Models\Venta;
-use App\Notifications\ProductoStockCritico;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
 use App\Services\ResumenInternoVentaPdf;
@@ -51,40 +49,77 @@ class VentaController extends Controller
             $request->merge(['telefono_cliente' => TelefonoChileno::normalizar($request->input('telefono_cliente'))]);
         }
         $request->merge([
+            'tipo_cliente' => $request->input(
+                'tipo_cliente',
+                $request->input('tipo_documento') === 'Factura Electrónica' ? 'Empresa' : 'Persona'
+            ),
             'nombre_cliente' => TextoPersona::normalizar($request->input('nombre_cliente')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
             'razon_social_cliente' => TextoPersona::normalizar($request->input('razon_social_cliente')),
             'con_datos_cliente' => $request->has('con_datos_cliente')
                 ? $request->boolean('con_datos_cliente')
-                : true,
+                : false,
         ]);
 
         $conDatosCliente = $request->boolean('con_datos_cliente');
 
+        $maximoNombre = $request->input('tipo_documento') === 'Factura Electrónica' ? 50 : 25;
         $reglas = [
             'con_datos_cliente' => ['required', 'boolean'],
+            'tipo_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'in:Persona,Empresa'],
             'tipo_documento' => ['required_if:con_datos_cliente,true', 'string', 'in:Boleta Electrónica,Factura Electrónica'],
             'medio_pago' => ['required', 'string', 'in:Efectivo,Transferencia,Tarjeta,Crédito'],
             'folio_sii' => [
-                $conDatosCliente ? 'nullable' : 'required',
+                Rule::requiredIf(! $conDatosCliente && $request->input('medio_pago') === 'Tarjeta'),
+                'nullable',
                 'integer',
                 'min:1',
-                'max:999999999',
+                'max:9999999999',
             ],
             'forma_pago' => ['nullable', 'string', 'in:Contado,Crédito'],
-            'rut' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:20', new RutChileno],
-            'nombre_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:255'],
-            'contacto' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:255'],
-            'cargo' => 'nullable|string|max:255',
-            'razon_social_cliente' => 'nullable|string|max:255',
+            'rut' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                'string',
+                'max:20',
+                new RutChileno,
+            ],
+            'nombre_cliente' => [
+                Rule::requiredIf($conDatosCliente),
+                'nullable',
+                ...TextoPersona::reglas($maximoNombre),
+            ],
+            'apellido' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Boleta Electrónica'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'contacto' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
+            'razon_social_cliente' => ['nullable', ...TextoPersona::reglas(50)],
             'giro_cliente' => [
                 Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
                 'nullable',
-                'string',
+                ...TextoPersona::reglas(100),
+            ],
+            'correo_cliente' => [
+                Rule::requiredIf($conDatosCliente),
+                'nullable',
+                'email',
+                new CorreoConDominio,
                 'max:255',
             ],
-            'correo_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'email', new CorreoConDominio, 'max:255'],
-            'telefono_cliente' => ['nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
+            'telefono_cliente' => [
+                Rule::requiredIf($conDatosCliente),
+                'nullable',
+                'string',
+                'regex:/^\+56[2-9][0-9]{8}$/',
+            ],
             'direccion_cliente' => [
                 Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
                 'nullable',
@@ -92,36 +127,53 @@ class VentaController extends Controller
                 'max:255',
             ],
             'region_cliente' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                Rule::requiredIf($conDatosCliente),
                 'nullable',
                 'string',
                 'max:100',
             ],
             'comuna_cliente' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                Rule::requiredIf($conDatosCliente),
                 'nullable',
                 'string',
                 'max:100',
             ],
             'ciudad_cliente' => [
-                Rule::requiredIf($request->input('tipo_documento') === 'Factura Electrónica'),
+                Rule::requiredIf($conDatosCliente),
                 'nullable',
                 'string',
                 'max:100',
             ],
             'acteco_emisor' => [
-                $conDatosCliente ? 'required' : 'nullable',
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
                 Rule::in(array_keys(config('services.cotizaciones.actividades_emisor'))),
             ],
-            'tipo_venta' => [$conDatosCliente ? 'required' : 'nullable', Rule::in(['del_giro'])],
-            'tipo_compra' => [$conDatosCliente ? 'required' : 'nullable', Rule::in(['del_giro'])],
-            'numero_oc' => 'nullable|string|max:100',
+            'tipo_venta' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                Rule::in(['del_giro']),
+            ],
+            'tipo_compra' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_documento') === 'Factura Electrónica'),
+                'nullable',
+                Rule::in(['del_giro']),
+            ],
+            'numero_oc' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{1,20}$/'],
             'detalles' => 'required|array|min:1',
             'detalles.*.id_producto' => 'required|exists:productos,id_producto',
             'detalles.*.cantidad' => 'required|integer|min:1|max:2147483647',
         ];
 
         $datos = $request->validate($reglas);
+        if ($conDatosCliente) {
+            $tipoEsperado = $datos['tipo_documento'] === 'Factura Electrónica' ? 'Empresa' : 'Persona';
+            if ($datos['tipo_cliente'] !== $tipoEsperado) {
+                throw ValidationException::withMessages([
+                    'tipo_cliente' => 'El tipo de cliente seleccionado no corresponde al documento.',
+                ]);
+            }
+        }
         $claveIdempotencia = $request->header('Idempotency-Key');
         if ($claveIdempotencia !== null && ! Str::isUuid($claveIdempotencia)) {
             throw ValidationException::withMessages([
@@ -152,14 +204,16 @@ class VentaController extends Controller
                 $conDatosCliente = (bool) $datos['con_datos_cliente'];
                 $cliente = null;
                 $giroCliente = null;
+                $tipoDocumento = $conDatosCliente ? $datos['tipo_documento'] : 'Boleta Electrónica';
                 $datosResumen = [
                     'tipo_venta' => 'del_giro',
                     'tipo_compra' => 'del_giro',
                     'forma_pago' => 'Contado',
-                    'giro_emisor' => null,
+                    'giro_emisor' => reset($actividades),
                 ];
+                $datosClienteVenta = null;
 
-                if ($conDatosCliente) {
+                if ($tipoDocumento === 'Factura Electrónica') {
                     $cliente = Cliente::query()->lockForUpdate()->firstOrCreate(
                         ['rut' => $datos['rut']],
                         [
@@ -207,6 +261,19 @@ class VentaController extends Controller
                         'forma_pago' => $datos['forma_pago'] ?? 'Contado',
                         'giro_emisor' => $actividades[$datos['acteco_emisor']],
                     ];
+                } elseif ($conDatosCliente) {
+                    $datosClienteVenta = array_filter([
+                        'tipo_cliente' => $datos['tipo_cliente'],
+                        'nombre' => $datos['nombre_cliente'] ?? null,
+                        'apellido' => $datos['apellido'] ?? null,
+                        'contacto' => $datos['contacto'] ?? null,
+                        'correo' => $datos['correo_cliente'] ?? null,
+                        'telefono' => $datos['telefono_cliente'] ?? null,
+                        'region' => $datos['region_cliente'] ?? null,
+                        'comuna' => $datos['comuna_cliente'] ?? null,
+                        'ciudad' => $datos['ciudad_cliente'] ?? null,
+                    ], fn (mixed $valor): bool => filled($valor));
+                    $cliente = Cliente::create($datosClienteVenta);
                 }
 
                 $neto = 0;
@@ -246,8 +313,8 @@ class VentaController extends Controller
                 $venta = Venta::create([
                     'clave_idempotencia' => $claveIdempotencia,
                     'fecha' => now(),
-                    'tipo_documento' => $conDatosCliente ? $datos['tipo_documento'] : 'Boleta Electrónica',
-                    'folio_sii' => $conDatosCliente ? null : $datos['folio_sii'],
+                    'tipo_documento' => $tipoDocumento,
+                    'folio_sii' => $conDatosCliente ? null : ($datos['folio_sii'] ?? null),
                     'neto' => $montoNeto,
                     'iva' => $montoIva,
                     'total' => $totalBruto,
@@ -260,7 +327,7 @@ class VentaController extends Controller
                     'stock_descontado_at' => now(),
                     'user_id' => $request->user()->id,
                     'id_cliente' => $cliente?->id_cliente,
-                    'datos_cliente' => $cliente?->snapshotDatos(),
+                    'datos_cliente' => $cliente?->snapshotDatos() ?? $datosClienteVenta,
                     'contacto' => $datos['contacto'] ?? null,
                     'cargo' => $datos['cargo'] ?? null,
                     'datos_resumen' => $datosResumen,
@@ -296,23 +363,6 @@ class VentaController extends Controller
             });
 
             $resultado['venta']->load('detalles.producto');
-            foreach ($resultado['venta']->detalles as $detalle) {
-                if ($detalle->producto->stock <= $detalle->producto->stock_critico) {
-                    User::whereIn('rol', ['Administrador', 'Vendedor'])->get()
-                        ->filter(fn (User $user): bool => $user->tienePermiso('productos.ver'))->each(function (User $user) use ($detalle): void {
-                            try {
-                                $user->notify(new ProductoStockCritico($detalle->producto));
-                            } catch (\Throwable $exception) {
-                                Log::warning('La venta se registró, pero no se pudo enviar un aviso de stock crítico.', [
-                                    'venta_id' => $detalle->id_venta,
-                                    'producto_id' => $detalle->id_producto,
-                                    'usuario_id' => $user->id,
-                                    'error' => $exception->getMessage(),
-                                ]);
-                            }
-                        });
-                }
-            }
 
             return $this->respuestaVenta(
                 $request,
@@ -359,7 +409,7 @@ class VentaController extends Controller
     ): JsonResponse {
         $request->session()->flash('success', '¡Venta completada correctamente! El stock fue actualizado.');
         $request->session()->flash('resumen_venta_id', $venta->id_venta);
-        $request->session()->flash('resumen_venta_imprimible', $venta->id_cliente !== null);
+        $request->session()->flash('resumen_venta_imprimible', true);
 
         return response()->json([
             'message' => $repetida

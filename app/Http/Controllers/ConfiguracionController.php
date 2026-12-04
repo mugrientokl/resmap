@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -63,17 +64,55 @@ class ConfiguracionController extends Controller
             'porcentaje_iva.max' => 'El IVA no puede superar 100%.',
         ]);
 
+        $autorizacion = $request->session()->pull('configuracion_precios_autorizada');
+        $ganancia = number_format((float) $validated['porcentaje_ganancia'], 2, '.', '');
+        $iva = number_format((float) $validated['porcentaje_iva'], 2, '.', '');
+        abort_unless(
+            is_array($autorizacion)
+                && ($autorizacion['usuario_id'] ?? null) === $request->user()->id
+                && ($autorizacion['porcentaje_ganancia'] ?? null) === $ganancia
+                && ($autorizacion['porcentaje_iva'] ?? null) === $iva
+                && ($autorizacion['expira_at'] ?? 0) >= now()->timestamp,
+            403,
+            'Debes confirmar tu clave antes de guardar la configuración de precios.'
+        );
+
         DB::table('configuraciones')->updateOrInsert(
             ['clave' => 'precio_porcentaje_ganancia'],
-            ['valor' => number_format((float) $validated['porcentaje_ganancia'], 2, '.', '')],
+            ['valor' => $ganancia],
         );
         DB::table('configuraciones')->updateOrInsert(
             ['clave' => 'precio_porcentaje_iva'],
-            ['valor' => number_format((float) $validated['porcentaje_iva'], 2, '.', '')],
+            ['valor' => $iva],
         );
 
         return redirect()->route('configuracion.index', ['seccion' => 'precios'])
             ->with('success', 'La configuración de ganancia e IVA fue actualizada.');
+    }
+
+    public function autorizarPrecios(Request $request)
+    {
+        $datos = $request->validate([
+            'password' => ['required', 'string'],
+            'porcentaje_ganancia' => ['required', 'numeric', 'min:0', 'max:999.99'],
+            'porcentaje_iva' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        if (! Hash::check($datos['password'], $request->user()->password)) {
+            return response()->json([
+                'message' => 'La clave ingresada no es correcta.',
+                'errors' => ['password' => ['La clave ingresada no es correcta.']],
+            ], 422);
+        }
+
+        $request->session()->put('configuracion_precios_autorizada', [
+            'usuario_id' => $request->user()->id,
+            'porcentaje_ganancia' => number_format((float) $datos['porcentaje_ganancia'], 2, '.', ''),
+            'porcentaje_iva' => number_format((float) $datos['porcentaje_iva'], 2, '.', ''),
+            'expira_at' => now()->addMinutes(5)->timestamp,
+        ]);
+
+        return response()->json(['message' => 'Clave confirmada. Pulsa Guardar configuración nuevamente para continuar.']);
     }
 
     public function agregarZona(Request $request): RedirectResponse
@@ -171,11 +210,11 @@ class ConfiguracionController extends Controller
     {
         $validated = $request->validate([
             'notificaciones' => ['nullable', 'array'],
-            'notificaciones.*' => ['string', 'in:solicitudes,cotizaciones,stock_critico'],
+            'notificaciones.*' => ['string', 'in:solicitudes,cotizaciones'],
         ]);
 
         $activas = $validated['notificaciones'] ?? [];
-        foreach (['solicitudes', 'cotizaciones', 'stock_critico'] as $tipo) {
+        foreach (['solicitudes', 'cotizaciones'] as $tipo) {
             DB::table('configuraciones')->updateOrInsert(
                 ['clave' => 'notificacion_'.$tipo],
                 ['valor' => in_array($tipo, $activas, true) ? '1' : '0'],
@@ -416,7 +455,6 @@ class ConfiguracionController extends Controller
         $tipos = [
             'solicitudes' => 'Solicitudes y servicios web',
             'cotizaciones' => 'Cotizaciones pendientes',
-            'stock_critico' => 'Stock crítico de productos',
         ];
 
         foreach ($tipos as $tipo => $nombre) {

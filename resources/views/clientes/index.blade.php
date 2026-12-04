@@ -174,19 +174,30 @@
 
     <div id="cliente-create-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 p-4">
         <div class="cliente-create-modal mx-auto my-6 w-full max-w-2xl overflow-y-auto rounded-lg shadow-lg">
-            <form action="{{ route('clientes.store') }}" method="POST" class="space-y-0">
+            <form action="{{ route('clientes.store') }}" method="POST" class="space-y-0" data-unsaved-changes>
                 @csrf
                 <div class="flex items-center justify-between border-b px-6 py-4">
                     <h2 class="text-lg font-bold text-gray-800">Nuevo cliente</h2>
                     <button type="button" data-close-cliente-create class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
                 </div>
                 <div class="grid gap-4 p-6 sm:grid-cols-2">
-                    <div><label for="cliente-create-rut" class="block text-sm font-medium text-gray-700">RUT / RUN *</label><input id="cliente-create-rut" name="rut" data-rut required maxlength="12" placeholder="12.345.678-9" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div><label for="cliente-create-nombre" class="block text-sm font-medium text-gray-700">Razón social / Nombre *</label><input id="cliente-create-nombre" name="nombre" required maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div><label for="cliente-create-contacto" class="block text-sm font-medium text-gray-700">Contacto</label><input id="cliente-create-contacto" name="contacto" maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div><label for="cliente-create-correo" class="block text-sm font-medium text-gray-700">Correo electrónico</label><input id="cliente-create-correo" name="correo" type="email" maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div class="sm:col-span-2"><label for="cliente-create-telefono" class="block text-sm font-medium text-gray-700">Teléfono</label><div class="mt-1 flex"><select id="cliente-create-phone-prefix" aria-label="Código de país"></select><input id="cliente-create-telefono" name="telefono" type="tel" pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" placeholder="912345678" class="min-w-0 flex-1 rounded-r-md border border-l-0 border-gray-300 p-2"></div></div>
-                    <div class="sm:col-span-2"><label for="cliente-create-direccion" class="block text-sm font-medium text-gray-700">Dirección / Faena</label><input id="cliente-create-direccion" name="direccion" maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-gray-700">Tipo de cliente *</legend>
+                        <label class="mr-4 inline-flex items-center gap-2"><input type="radio" name="tipo_cliente" value="Persona" checked required> Persona</label>
+                        <label class="inline-flex items-center gap-2"><input type="radio" name="tipo_cliente" value="Empresa"> Empresa</label>
+                    </fieldset>
+                    <div data-cliente-empresa hidden><label for="cliente-create-rut" class="block text-sm font-medium text-gray-700">RUT *</label><input id="cliente-create-rut" name="rut" data-rut maxlength="12" placeholder="12.345.678-9" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label id="cliente-create-nombre-label" for="cliente-create-nombre" class="block text-sm font-medium text-gray-700">Nombre *</label><input id="cliente-create-nombre" name="nombre" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div data-cliente-persona><label for="cliente-create-apellido" class="block text-sm font-medium text-gray-700">Apellido(s) *</label><input id="cliente-create-apellido" name="apellido" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div data-cliente-empresa hidden><label for="cliente-create-contacto" class="block text-sm font-medium text-gray-700">Contacto *</label><input id="cliente-create-contacto" name="contacto" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div data-cliente-empresa hidden><label for="cliente-create-giro" class="block text-sm font-medium text-gray-700">Giro *</label><input id="cliente-create-giro" name="giro" maxlength="100" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div data-cliente-empresa hidden><label for="cliente-create-cargo" class="block text-sm font-medium text-gray-700">Cargo (opcional)</label><input id="cliente-create-cargo" name="cargo" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-create-correo" class="block text-sm font-medium text-gray-700">Correo electrónico *</label><input id="cliente-create-correo" name="correo" type="email" required maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-create-telefono" class="block text-sm font-medium text-gray-700">Teléfono WhatsApp *</label><div class="mt-1 flex"><select id="cliente-create-phone-prefix" aria-label="Código de país"></select><input id="cliente-create-telefono" name="telefono" type="tel" required pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" placeholder="912345678" class="min-w-0 flex-1 rounded-r-md border border-l-0 border-gray-300 p-2"></div></div>
+                    <div data-cliente-empresa class="sm:col-span-2" hidden><label for="cliente-create-direccion" class="block text-sm font-medium text-gray-700">Dirección *</label><input id="cliente-create-direccion" name="direccion" maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-create-region" class="block text-sm font-medium text-gray-700">Región *</label><select id="cliente-create-region" name="region" required></select></div>
+                    <div><label for="cliente-create-comuna" class="block text-sm font-medium text-gray-700">Comuna *</label><select id="cliente-create-comuna" name="comuna" required disabled></select></div>
+                    <div><label for="cliente-create-ciudad" class="block text-sm font-medium text-gray-700">Ciudad *</label><select id="cliente-create-ciudad" name="ciudad" required disabled></select></div>
                 </div>
                 <div class="flex justify-end gap-2 border-t px-6 py-4">
                     <button type="button" data-close-cliente-create class="rounded-md border border-[#d9aaa3] px-4 py-2 font-bold text-[#9f2f25]">Cancelar</button>
@@ -198,7 +209,7 @@
 
     <div id="cliente-edit-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/60 p-4">
         <div class="cliente-create-modal mx-auto my-6 w-full max-w-2xl overflow-y-auto rounded-lg shadow-lg">
-            <form id="cliente-edit-form" method="POST" class="space-y-0">
+            <form id="cliente-edit-form" method="POST" class="space-y-0" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <div class="flex items-center justify-between border-b px-6 py-4">
@@ -206,9 +217,10 @@
                     <button type="button" data-close-cliente-edit class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
                 </div>
                 <div class="grid gap-4 p-6 sm:grid-cols-2">
-                    <div><label for="cliente-edit-rut" class="block text-sm font-medium text-gray-700">RUT / RUN *</label><input id="cliente-edit-rut" name="rut" data-rut required maxlength="12" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div><label for="cliente-edit-nombre" class="block text-sm font-medium text-gray-700">Razón social / Nombre *</label><input id="cliente-edit-nombre" name="nombre" required maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
-                    <div><label for="cliente-edit-contacto" class="block text-sm font-medium text-gray-700">Contacto</label><input id="cliente-edit-contacto" name="contacto" maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-edit-rut" class="block text-sm font-medium text-gray-700">RUT / RUN (opcional)</label><input id="cliente-edit-rut" name="rut" data-rut maxlength="12" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-edit-nombre" class="block text-sm font-medium text-gray-700">Razón social / Nombre *</label><input id="cliente-edit-nombre" name="nombre" required maxlength="50" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-edit-apellido" class="block text-sm font-medium text-gray-700">Apellido(s)</label><input id="cliente-edit-apellido" name="apellido" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
+                    <div><label for="cliente-edit-contacto" class="block text-sm font-medium text-gray-700">Contacto</label><input id="cliente-edit-contacto" name="contacto" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
                     <div><label for="cliente-edit-correo" class="block text-sm font-medium text-gray-700">Correo electrónico</label><input id="cliente-edit-correo" name="correo" type="email" maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
                     <div class="sm:col-span-2"><label for="cliente-edit-telefono" class="block text-sm font-medium text-gray-700">Teléfono</label><div class="mt-1 flex"><select id="cliente-edit-phone-prefix" aria-label="Código de país"></select><input id="cliente-edit-telefono" name="telefono" type="tel" pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" class="min-w-0 flex-1 rounded-r-md border border-l-0 border-gray-300 p-2"></div></div>
                     <div class="sm:col-span-2"><label for="cliente-edit-direccion" class="block text-sm font-medium text-gray-700">Dirección / Faena</label><input id="cliente-edit-direccion" name="direccion" maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2"></div>
@@ -256,12 +268,12 @@
                 @forelse($clientes as $cliente)
                     <tr class="hover:bg-gray-50">
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-mono font-bold text-gray-700">
-                            {{ $cliente->rut_formateado }}
+                            {{ $cliente->rut_formateado ?: 'Sin RUT / RUN' }}
                         </td>
 
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <span class="font-bold text-gray-800">
-                                {{ $cliente->nombre }}
+                                {{ $cliente->nombreCompleto() }}
                             </span>
                         </td>
 
@@ -293,6 +305,7 @@
                                         data-id="{{ $cliente->id_cliente }}"
                                         data-rut="{{ $cliente->rut_formateado }}"
                                         data-nombre="{{ $cliente->nombre }}"
+                                        data-apellido="{{ $cliente->apellido }}"
                                         data-contacto="{{ $cliente->contacto }}"
                                         data-correo="{{ $cliente->correo }}"
                                         data-telefono="{{ $cliente->telefono }}"
@@ -383,6 +396,58 @@
 <script src="{{ asset('js/chile-location.js') }}"></script>
 <script>
 (() => {
+    const estilosSelectCliente = document.createElement('style');
+    estilosSelectCliente.textContent = `
+        .cliente-custom-select { position: relative; min-width: 0; }
+        .cliente-native-select { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        .cliente-select-trigger { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; gap: 8px; margin-top: .25rem; padding: .5rem; border: 1px solid #d1d5db; border-radius: .375rem; background: transparent; text-align: left; }
+        .cliente-select-trigger svg { width: 16px; height: 16px; fill: none; stroke: #721d18; stroke-width: 2; }
+        .cliente-select-menu { position: absolute; z-index: 9999; top: calc(100% + 6px); width: 100%; min-width: 11rem; max-height: 240px; overflow-y: auto; padding: 6px; border: 1px solid #d9aaa3; border-radius: 10px; background: #fffaf8; box-shadow: 0 14px 34px rgba(72,28,24,.22); }
+        .cliente-select-menu[hidden] { display: none; }
+        .cliente-select-menu button { display: block; width: 100%; padding: 8px 10px; border-radius: 7px; text-align: left; }
+        .cliente-select-menu button:hover, .cliente-select-menu button[aria-selected="true"] { background: rgba(181,47,37,.16); color: #721d18; font-weight: 700; }
+    `;
+    document.head.append(estilosSelectCliente);
+    const inicializarSelectCliente = select => {
+        if (!select || select.dataset.clienteCustom === 'true') return;
+        select.dataset.clienteCustom = 'true';
+        select.classList.add('cliente-native-select');
+        const control = document.createElement('div');
+        control.className = 'cliente-custom-select';
+        select.before(control);
+        control.append(select);
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'cliente-select-trigger';
+        trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+        control.append(trigger);
+        const menu = document.createElement('div');
+        menu.className = 'cliente-select-menu';
+        menu.hidden = true;
+        control.append(menu);
+        const render = () => {
+            trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
+            menu.replaceChildren();
+            Array.from(select.options).forEach(option => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.textContent = option.textContent;
+                item.setAttribute('aria-selected', String(option.value === select.value));
+                item.addEventListener('click', () => {
+                    select.value = option.value;
+                    menu.hidden = true;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    render();
+                });
+                menu.append(item);
+            });
+        };
+        trigger.addEventListener('click', () => menu.hidden = !menu.hidden);
+        select.addEventListener('change', render);
+        new MutationObserver(render).observe(select, { childList: true, attributes: true });
+        render();
+    };
+
     const modal = document.getElementById('cliente-create-modal');
     const openButton = document.getElementById('open-cliente-create');
     if (!modal) return;
@@ -394,9 +459,12 @@
         modal.classList.remove('hidden');
         modal.classList.add('is-open');
         document.body.classList.add('overflow-hidden');
-        document.getElementById('cliente-create-rut')?.focus();
+        document.getElementById('cliente-create-nombre')?.focus();
     };
     const closeModal = () => {
+        modal.querySelector('form')?.reset();
+        modal.querySelectorAll('select').forEach(select => select.dispatchEvent(new Event('change', { bubbles: true })));
+        modal.querySelector('form')?.dispatchEvent(new CustomEvent('resmap:form-reset'));
         modal.classList.add('hidden');
         modal.classList.remove('is-open');
         document.body.classList.remove('overflow-hidden');
@@ -413,12 +481,37 @@
     });
 
     inicializarSelectorTelefono('cliente-create-phone-prefix', 'cliente-create-telefono');
+    inicializarZonaAtencion('cliente-create-region', 'cliente-create-comuna', 'cliente-create-ciudad');
+    ['cliente-create-phone-prefix', 'cliente-create-region', 'cliente-create-comuna', 'cliente-create-ciudad'].forEach(id => inicializarSelectCliente(document.getElementById(id)));
+    const formCrearCliente = modal.querySelector('form');
+    const actualizarTipoClienteManual = () => {
+        const empresa = formCrearCliente.querySelector('input[name="tipo_cliente"]:checked')?.value === 'Empresa';
+        formCrearCliente.querySelectorAll('[data-cliente-persona]').forEach(campo => {
+            campo.hidden = empresa;
+            campo.querySelectorAll('input, select').forEach(input => {
+                input.disabled = empresa;
+                input.required = !empresa;
+            });
+        });
+        formCrearCliente.querySelectorAll('[data-cliente-empresa]').forEach(campo => {
+            campo.hidden = !empresa;
+            campo.querySelectorAll('input, select').forEach(input => {
+                input.disabled = !empresa;
+                input.required = empresa && input.name !== 'cargo';
+            });
+        });
+        document.getElementById('cliente-create-nombre-label').textContent = empresa ? 'Razón social *' : 'Nombre *';
+        document.getElementById('cliente-create-nombre').maxLength = empresa ? 50 : 25;
+    };
+    formCrearCliente.querySelectorAll('input[name="tipo_cliente"]').forEach(radio => radio.addEventListener('change', actualizarTipoClienteManual));
+    actualizarTipoClienteManual();
     const editModal = document.getElementById('cliente-edit-modal');
     const editForm = document.getElementById('cliente-edit-form');
     const openEditModal = button => {
         if (!editModal || !editForm) return;
         const rut = document.getElementById('cliente-edit-rut');
         const nombre = document.getElementById('cliente-edit-nombre');
+        const apellido = document.getElementById('cliente-edit-apellido');
         const contacto = document.getElementById('cliente-edit-contacto');
         const correo = document.getElementById('cliente-edit-correo');
         const telefono = document.getElementById('cliente-edit-telefono');
@@ -426,6 +519,8 @@
         editForm.action = @json(route('clientes.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(button.dataset.id));
         rut.value = button.dataset.rut || '';
         nombre.value = button.dataset.nombre || '';
+        nombre.maxLength = rut.value ? 50 : 25;
+        apellido.value = button.dataset.apellido || '';
         contacto.value = button.dataset.contacto || '';
         correo.value = button.dataset.correo || '';
         direccion.value = button.dataset.direccion || '';
@@ -443,7 +538,10 @@
         document.body.classList.remove('overflow-hidden');
     };
     document.querySelectorAll('[data-edit-cliente]').forEach(button => {
-        button.addEventListener('click', () => openEditModal(button));
+        button.addEventListener('click', () => {
+            openEditModal(button);
+            window.resmapUnsavedChanges?.reset(editForm);
+        });
     });
     editModal?.querySelectorAll('[data-close-cliente-edit]').forEach(button => button.addEventListener('click', closeEditModal));
     editModal?.addEventListener('click', event => {

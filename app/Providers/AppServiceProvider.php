@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Listeners\RegistrarEventoAutenticacion;
 use App\Models\Cliente;
+use App\Models\Producto;
 use App\Models\User;
 use App\Observers\AuditoriaObserver;
 use App\Observers\ClienteContactoObserver;
@@ -31,7 +32,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('layouts.app', function ($view): void {
-            $view->with('zonasAtencion', ZonasAtencion::disponibles());
+            $usuario = auth()->user();
+            $cantidadStockCritico = $usuario?->tienePermiso('productos.ver')
+                ? Producto::query()
+                    ->where('activo', true)
+                    ->whereColumn('stock', '<=', 'stock_critico')
+                    ->count()
+                : 0;
+
+            $view->with([
+                'zonasAtencion' => ZonasAtencion::disponibles(),
+                'cantidadStockCritico' => $cantidadStockCritico,
+            ]);
         });
 
         View::composer('*', function ($view): void {

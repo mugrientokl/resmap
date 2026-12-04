@@ -12,7 +12,6 @@ use App\Notifications\NuevaCotizacionPendiente;
 use App\Notifications\SolicitudWebRecibida;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
-use App\Services\ActualizarDatosCliente;
 use App\Services\InventarioReservaService;
 use App\Support\Rut;
 use App\Support\TextoPersona;
@@ -143,31 +142,42 @@ class CatalogoController extends Controller
     public function storeRequest(
         Request $request,
         InventarioReservaService $reservas,
-        ActualizarDatosCliente $actualizarCliente,
     ) {
         $request->merge([
+            'tipo_cliente' => $request->input('tipo_cliente', 'Persona'),
             'rut' => Rut::normalizar((string) $request->input('rut')),
             'nombre' => TextoPersona::normalizar($request->input('nombre')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
         ]);
 
+        $maximoNombre = $request->input('tipo_cliente') === 'Empresa' ? 50 : 25;
         $data = $request->validate([
-            'tipo_cliente' => ['nullable', 'in:Persona,Empresa'],
+            'tipo_cliente' => ['required', 'in:Persona,Empresa'],
             'rut' => [
-                'required',
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
                 'string',
                 'max:20',
                 new RutChileno,
             ],
-            'nombre' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', ...TextoPersona::reglas($maximoNombre)],
+            'apellido' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Persona'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
             'giro' => [
                 Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
                 'nullable',
-                'string',
-                'max:255',
+                ...TextoPersona::reglas(100),
             ],
-            'contacto' => ['required', 'string', 'max:255'],
-            'cargo' => ['nullable', 'string', 'max:255'],
+            'contacto' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
             'correo' => ['required', 'email', new CorreoConDominio, 'max:255'],
             'prefijo_telefono' => ['required', 'in:+56,+569'],
             'telefono' => ['required', 'regex:/^[0-9]{8,9}$/'],
@@ -186,41 +196,10 @@ class CatalogoController extends Controller
                 'min:1',
                 'max:99',
             ],
-            'metodo_entrega' => ['nullable', 'in:retiro,despacho'],
-            'direccion_calle' => [
-                'required_if:metodo_entrega,despacho',
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'direccion_numero' => [
-                'required_if:metodo_entrega,despacho',
-                'nullable',
-                'string',
-                'max:50',
-            ],
-            'direccion_comuna' => [
-                'required_if:metodo_entrega,despacho',
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'direccion_ciudad' => [
-                'required_if:metodo_entrega,despacho',
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'direccion_region' => [
-                'required_if:metodo_entrega,despacho',
-                'nullable',
-                'string',
-                'max:100',
-            ],
-            'direccion_referencias' => ['nullable', 'string', 'max:1000'],
         ], [
-            'rut.required' => 'Escribe tu RUT o RUN, por ejemplo: 12.345.678-5.',
-            'nombre.required' => 'Escribe tu nombre o razón social.',
+            'rut.required' => 'Escribe el RUT de la empresa.',
+            'nombre.required' => 'Escribe el nombre o la razón social.',
+            'apellido.required' => 'Escribe uno o más apellidos.',
             'correo.email' => 'Escribe un correo electrónico válido.',
             'telefono.required' => 'Escribe tu teléfono chileno.',
             'telefono.regex' => 'El teléfono debe contener los dígitos nacionales.',
@@ -233,7 +212,6 @@ class CatalogoController extends Controller
         ]);
 
         ZonasAtencion::validar($data, ['region', 'comuna', 'ciudad']);
-        ZonasAtencion::validar($data, ['direccion_region', 'direccion_comuna', 'direccion_ciudad']);
 
         $telefono = $data['prefijo_telefono'].$data['telefono'];
         validator(['telefono' => $telefono], [
@@ -244,7 +222,6 @@ class CatalogoController extends Controller
             $data,
             $telefono,
             $reservas,
-            $actualizarCliente,
         ): SolicitudWeb {
             $cantidadesSolicitadas = collect($data['detalles_productos'])
                 ->groupBy(
@@ -304,45 +281,43 @@ class CatalogoController extends Controller
 
             $datosCliente = [
                 'tipo_cliente' => $data['tipo_cliente'] ?? 'Persona',
-                'rut' => $data['rut'],
+                'rut' => $data['tipo_cliente'] === 'Empresa' ? $data['rut'] : null,
                 'nombre' => $data['nombre'],
-                'contacto' => $data['contacto'],
-                'giro' => $data['giro'] ?? null,
-                'correo' => $data['correo'] ?? null,
+                'apellido' => $data['tipo_cliente'] === 'Persona' ? $data['apellido'] : null,
+                'contacto' => $data['tipo_cliente'] === 'Empresa' ? $data['contacto'] : null,
+                'giro' => $data['tipo_cliente'] === 'Empresa' ? ($data['giro'] ?? null) : null,
+                'correo' => $data['correo'],
                 'telefono' => $telefono,
                 'telefono_whatsapp' => $telefono,
-                'direccion' => $data['direccion'] ?? null,
+                'direccion' => $data['tipo_cliente'] === 'Empresa' ? ($data['direccion'] ?? null) : null,
                 'region' => $data['region'],
                 'comuna' => $data['comuna'],
                 'ciudad' => $data['ciudad'],
             ];
 
-            $clienteExistente = Cliente::query()->where('rut', $data['rut'])->lockForUpdate()->first();
-            if ($clienteExistente === null) {
-                $datosCliente['consentimiento_whatsapp_at'] = now();
+            $clienteExistente = filled($datosCliente['rut'])
+                ? Cliente::where('rut', $datosCliente['rut'])->lockForUpdate()->first()
+                : null;
+            if ($clienteExistente !== null) {
+                $datosCliente['consentimiento_whatsapp_at'] = $clienteExistente->consentimiento_whatsapp_at?->toIso8601String();
+                $datosCliente['consentimiento_whatsapp_origen'] = $clienteExistente->consentimiento_whatsapp_origen;
+            } else {
+                $datosCliente['consentimiento_whatsapp_at'] = now()->toIso8601String();
                 $datosCliente['consentimiento_whatsapp_origen'] = 'catalogo';
             }
-
-            $cliente = $actualizarCliente->actualizarDesdeSolicitud(
-                $datosCliente,
-                'la solicitud de cotización web'
-            );
+            if ($clienteExistente !== null && $clienteExistente->consentimiento_whatsapp_origen !== 'whatsapp_opt_out') {
+                $datosCliente['consentimiento_whatsapp_at'] = now()->toIso8601String();
+                $datosCliente['consentimiento_whatsapp_origen'] = 'catalogo';
+            }
 
             $solicitud = SolicitudWeb::create([
                 'fecha' => now(),
                 'estado' => 'Pendiente',
-                'id_cliente' => $cliente->id_cliente,
+                'id_cliente' => null,
                 'datos_cliente' => $datosCliente,
-                'contacto' => $data['contacto'],
-                'cargo' => $data['cargo'] ?? null,
+                'contacto' => $datosCliente['contacto'],
+                'cargo' => $data['tipo_cliente'] === 'Empresa' ? ($data['cargo'] ?? null) : null,
                 'detalles_productos' => $data['detalles_productos'],
-                'metodo_entrega' => $data['metodo_entrega'] ?? null,
-                'direccion_calle' => $data['direccion_calle'] ?? null,
-                'direccion_numero' => $data['direccion_numero'] ?? null,
-                'direccion_comuna' => $data['direccion_comuna'] ?? null,
-                'direccion_ciudad' => $data['direccion_ciudad'] ?? null,
-                'direccion_region' => $data['direccion_region'] ?? null,
-                'direccion_referencias' => $data['direccion_referencias'] ?? null,
             ]);
 
             $cotizacion = Cotizacion::create([

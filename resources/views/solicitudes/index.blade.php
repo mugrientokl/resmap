@@ -318,9 +318,7 @@
         }
     </style>
     <section class="solicitudes-filtros-panel resmap-glass mb-6 rounded-xl border p-6 shadow-sm">
-        <p class="text-sm font-bold uppercase tracking-wider text-[#9f2f25]">Atención comercial</p>
         <h1 class="mt-1 text-3xl font-black text-gray-900">Cotizaciones / Servicios</h1>
-        <p class="mt-2 text-gray-500">Gestiona las cotizaciones de repuestos y consulta las solicitudes de servicio recibidas desde el sitio.</p>
         <form id="filtros-solicitudes" method="GET" class="mt-5 flex flex-wrap items-end gap-3 border-t border-[#d9aaa3]/60 pt-5">
         <div id="tipo-control" class="solicitudes-custom-select">
             <label for="tipo" class="solicitudes-select-label block text-xs font-bold text-gray-600">Tipo</label>
@@ -410,8 +408,9 @@
     <div class="space-y-4">
         @forelse($solicitudes as $solicitud)
             @php($esPendiente = $solicitud->tipo_solicitud === 'servicio'
-                ? ! in_array($solicitud->estado, ['Entregado y completado', 'Rechazado'], true)
+                ? ! in_array($solicitud->estado, ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado', 'Rechazado'], true)
                 : ! in_array($solicitud->estado_comercial['estado'], ['cerrada', 'completada'], true))
+            @php($esRechazada = $solicitud->estado === 'Rechazado' || in_array($solicitud->cotizacion?->estado, ['rechazada', 'cancelada'], true))
             <article class="resmap-glass rounded-xl border p-6 shadow-sm">
                 <div class="flex flex-col justify-between gap-4 md:flex-row md:items-start">
                     <div>
@@ -419,7 +418,7 @@
                             <h2 class="text-lg font-black">
                                 {{ $solicitud->tipo_solicitud === 'servicio' ? 'Servicio' : 'Cotización' }} #{{ $solicitud->id_solicitud }}
                             </h2>
-                            <span class="rounded-full {{ $esPendiente ? 'bg-amber-200 text-amber-900' : 'bg-green-100 text-green-800' }} px-3 py-1 text-xs font-bold">
+                            <span class="rounded-full {{ $esRechazada ? 'bg-red-100 text-red-800' : ($esPendiente ? 'bg-amber-200 text-amber-900' : 'bg-green-100 text-green-800') }} px-3 py-1 text-xs font-bold">
                                 {{ $solicitud->estado_comercial['titulo'] }}
                             </span>
                         </div>
@@ -433,7 +432,7 @@
                         @endif
                     </div>
                 </div>
-                <p class="mt-4 border-t border-current/10 pt-4 text-sm {{ $esPendiente ? 'text-amber-900' : 'text-gray-600' }}">{{ $solicitud->estado_comercial['detalle'] }}</p>
+                <p class="mt-4 border-t border-current/10 pt-4 text-sm {{ $esRechazada ? 'text-red-800' : ($esPendiente ? 'text-amber-900' : 'text-gray-600') }}">{{ $solicitud->estado_comercial['detalle'] }}</p>
                 <p class="mt-2 text-xs text-gray-600">
                     {{ $solicitud->tipo_solicitud === 'servicio' ? 'Servicio de '.$solicitud->tipo_servicio : count($solicitud->detalles_productos).' producto(s) solicitados' }}
                 </p>

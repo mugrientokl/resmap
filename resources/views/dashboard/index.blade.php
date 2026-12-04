@@ -119,17 +119,17 @@
 
         <div class="stat-card">
             <div class="stat-content">
-                <h3>Ventas por cotización</h3>
-                <p class="stat-value">{{ number_format($resumen['cotizaciones']['cantidad'], 0, ',', '.') }}</p>
-                <small>{{ $dinero($resumen['cotizaciones']['monto']) }} originados en cotizaciones</small>
+                <h3>Cantidad de ventas totales</h3>
+                <p class="stat-value">{{ number_format($resumen['total']['cantidad'], 0, ',', '.') }}</p>
+                <small>{{ $seleccion['descripcion'] }}</small>
             </div>
         </div>
 
         <div class="stat-card">
             <div class="stat-content">
-                <h3>Cantidad de ventas totales</h3>
-                <p class="stat-value">{{ number_format($resumen['total']['cantidad'], 0, ',', '.') }}</p>
-                <small>{{ $seleccion['descripcion'] }}</small>
+                <h3>Ventas por cotización</h3>
+                <p class="stat-value">{{ number_format($resumen['cotizaciones']['cantidad'], 0, ',', '.') }}</p>
+                <small>{{ $dinero($resumen['cotizaciones']['monto']) }} originados en cotizaciones</small>
             </div>
         </div>
 

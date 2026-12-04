@@ -78,6 +78,55 @@ class SeguimientoCotizacionTest extends TestCase
             ->assertSee('Venta completada');
     }
 
+    public function test_tracking_supports_requests_without_a_related_customer_and_rejected_quotes_are_red(): void
+    {
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $solicitud = SolicitudWeb::create([
+            'fecha' => now(),
+            'estado' => 'Pendiente',
+            'tipo_solicitud' => 'productos',
+            'datos_cliente' => [
+                'tipo_cliente' => 'Persona',
+                'nombre' => 'Cliente',
+                'apellido' => 'Histórico',
+                'correo' => 'cliente@example.test',
+                'region' => 'Biobío',
+                'comuna' => 'Los Ángeles',
+                'ciudad' => 'Los Ángeles',
+            ],
+            'detalles_productos' => [],
+        ]);
+        $cotizacion = Cotizacion::create([
+            'solicitud_id' => $solicitud->id_solicitud,
+            'creada_por' => $admin->id,
+            'estado' => 'rechazada',
+            'ultima_version' => 1,
+        ]);
+        CotizacionVersion::create([
+            'cotizacion_id' => $cotizacion->id_cotizacion,
+            'revisada_por' => $admin->id,
+            'numero_version' => 1,
+            'estado' => 'rechazada',
+            'neto' => 0,
+            'iva' => 0,
+            'costo_despacho' => 0,
+            'total' => 0,
+            'metodo_entrega' => 'retiro',
+            'vigente_hasta' => now()->addWeek(),
+            'rechazada_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('solicitudes.seguimiento', $solicitud->id_solicitud))
+            ->assertOk()
+            ->assertSee('Cliente Histórico')
+            ->assertSee('Cotización rechazada');
+
+        $this->get(route('solicitudes.index'))
+            ->assertOk()
+            ->assertSee('bg-red-100 text-red-800', false);
+    }
+
     public function test_tracking_is_not_available_for_service_requests(): void
     {
         $admin = User::factory()->create(['rol' => 'Administrador']);

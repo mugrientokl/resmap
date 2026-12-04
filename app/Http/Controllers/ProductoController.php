@@ -54,7 +54,19 @@ class ProductoController extends Controller
                 $registro->modelo_id => $registro->datos_nuevos['motivo'] ?? null,
             ]);
 
-        return view('productos.index', compact('productos', 'categorias', 'motivosDesactivacion'));
+        $factorIva = ConfiguracionSistema::factorIva();
+        $cantidadStockCritico = Producto::query()
+            ->where('activo', true)
+            ->whereColumn('stock', '<=', 'stock_critico')
+            ->count();
+
+        return view('productos.index', compact(
+            'productos',
+            'categorias',
+            'motivosDesactivacion',
+            'factorIva',
+            'cantidadStockCritico'
+        ));
     }
 
     public function exportarExcel(Request $request)

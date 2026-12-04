@@ -56,9 +56,9 @@ class UserController extends Controller
         ]);
 
         $validated = $request->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'apellido_paterno' => ['required', 'string', 'max:255'],
-            'apellido_materno' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', ...TextoPersona::reglas(25)],
+            'apellido_paterno' => ['required', ...TextoPersona::reglas(25)],
+            'apellido_materno' => ['required', ...TextoPersona::reglas(25)],
             'run' => ['required', 'string', 'max:20', new RutChileno, 'unique:users,run'],
             'correo' => ['required', 'email', new CorreoConDominio, 'max:255', 'unique:users,email'],
             'telefono' => ['required', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
@@ -301,7 +301,6 @@ class UserController extends Controller
 
             DB::table(config('session.table'))->where('user_id', $usuario->id)->delete();
             DB::table(config('auth.passwords.users.table'))->where('email', $usuario->email)->delete();
-            $usuario->notifications()->delete();
             $usuario->forceDelete();
         });
 

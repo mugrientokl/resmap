@@ -81,6 +81,9 @@
             padding-top: clamp(1.5rem, 7vw, 6rem);
             pointer-events: none;
         }
+        body.estilo-moderno .home-services-section {
+            margin-top: -1px;
+        }
         .home-service-card {
             position: relative;
             display: flex;
@@ -212,7 +215,7 @@
             </div>
         </section>
 
-        <section id="catalogo-destacado" class="pb-10">
+        <section id="catalogo-destacado">
             @if($productosOferta->isNotEmpty())
             <section class="home-section-gutter border-y border-[#e8c8c3] py-10" aria-labelledby="ofertas-title">
                 <div>
@@ -336,7 +339,7 @@
                 </div>
             </section>
         </section>
-        <section aria-label="Servicios en terreno">
+        <section aria-label="Servicios en terreno" class="home-services-section">
             <h2 class="sr-only">Servicios en terreno de mantención, reparación y soldadura</h2>
             <div class="home-service-frame">
                 <img src="{{ asset('images/banner-servicios-seccion.png') }}" alt="Servicios en terreno de mantención, reparación y soldadura" width="1536" height="768" loading="lazy" class="h-auto w-full">

@@ -11,7 +11,6 @@ use App\Http\Controllers\CotizacionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DetalleVentaController;
 use App\Http\Controllers\InventarioMovimientoController;
-use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\PosServicioController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
@@ -70,7 +69,7 @@ Route::middleware([
         ->withoutMiddleware(ValidateCsrfToken::class)
         ->name('whatsapp.webhook.recibir');
 
-    Route::get('/servicios', [ServicioController::class, 'index'])
+    Route::get('/servicios', fn () => abort(404))
         ->name('servicios.index');
 
     Route::post('/servicios', [ServicioController::class, 'store'])
@@ -121,18 +120,6 @@ Route::middleware([
     Route::get('/dashboard/exportar/pdf', [DashboardController::class, 'exportarPdf'])
         ->middleware(['auth', 'permiso:dashboard.ver'])
         ->name('dashboard.exportar.pdf');
-
-    Route::get('/notificaciones', [NotificacionController::class, 'index'])
-        ->middleware('auth')
-        ->name('notificaciones.index');
-
-    Route::post('/notificaciones/{id}/leer', [NotificacionController::class, 'read'])
-        ->middleware('auth')
-        ->name('notificaciones.read');
-
-    Route::post('/notificaciones/leer-todas', [NotificacionController::class, 'readAll'])
-        ->middleware('auth')
-        ->name('notificaciones.read-all');
 
     Route::get('/categorias', [CategoriaController::class, 'index'])
         ->middleware(['auth', 'permiso:categorias.ver'])
@@ -419,6 +406,10 @@ Route::middleware([
     Route::put('/administracion/precios', [ConfiguracionController::class, 'actualizarPrecios'])
         ->middleware(['auth', 'role:Administrador'])
         ->name('configuracion.precios.actualizar');
+
+    Route::post('/administracion/precios/autorizar', [ConfiguracionController::class, 'autorizarPrecios'])
+        ->middleware(['auth', 'role:Administrador', 'throttle:5,1'])
+        ->name('configuracion.precios.autorizar');
 
     Route::put('/administracion/fondo', [ConfiguracionController::class, 'actualizarFondo'])
         ->middleware(['auth', 'role:Administrador'])

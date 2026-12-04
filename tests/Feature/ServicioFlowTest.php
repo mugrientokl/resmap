@@ -21,7 +21,7 @@ class ServicioFlowTest extends TestCase
 
     public function test_public_pages_offer_the_service_form_without_leaving_the_page(): void
     {
-        foreach (['home', 'catalogo.index', 'servicios.index'] as $page) {
+        foreach (['home', 'catalogo.index'] as $page) {
             $this->get(route($page))->assertOk()
                 ->assertSee('data-open-servicio', false)
                 ->assertSee('id="servicio-modal"', false)
@@ -37,12 +37,31 @@ class ServicioFlowTest extends TestCase
     public function test_service_links_open_the_form_with_the_selected_type(): void
     {
         foreach (['Mantención', 'Reparación', 'Soldadura'] as $tipo) {
-            $response = $this->get(route('servicios.index', ['tipo_servicio' => $tipo]))
+            $this->get(route('home'))
                 ->assertOk()
-                ->assertSee('name="tipo_servicio" value="'.$tipo.'"', false);
-
-            $this->assertMatchesRegularExpression('/id="servicio-modal" class="[^"]*(?<!hidden)"/', $response->getContent());
+                ->assertSee('data-open-servicio data-tipo-servicio="'.$tipo.'"', false);
         }
+    }
+
+    public function test_service_page_returns_not_found(): void
+    {
+        $this->get(route('servicios.index'))->assertNotFound();
+    }
+
+    public function test_service_request_returns_to_the_catalogue_when_opened_there(): void
+    {
+        Notification::fake();
+
+        $this->post(route('servicios.store'), [
+            'tipo_cliente' => 'Empresa',
+            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'giro' => 'Servicios',
+            'correo' => 'cliente@example.test', 'prefijo_telefono' => '+569',
+            'telefono' => '12345678', 'direccion' => 'Calle 123', 'region' => 'Biobío',
+            'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
+            'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
+            'pagina_origen' => 'catalogo',
+        ])->assertRedirect(route('catalogo.index'));
     }
 
     public function test_service_validation_errors_reopen_the_service_form_on_the_catalogue(): void
@@ -67,7 +86,7 @@ class ServicioFlowTest extends TestCase
         $this->solicitarServicio();
 
         foreach ([$admin, $vendedor] as $usuario) {
-            Notification::assertSentTo($usuario, SolicitudWebRecibida::class, fn ($notificacion, $canales): bool => $canales === ['database', 'mail']
+            Notification::assertSentTo($usuario, SolicitudWebRecibida::class, fn ($notificacion, $canales): bool => $canales === ['mail']
                 && $notificacion->solicitud->tipo_solicitud === 'servicio');
         }
     }
@@ -78,30 +97,30 @@ class ServicioFlowTest extends TestCase
         $vendedor = User::factory()->create(['rol' => 'Vendedor']);
         Event::listen(MessageSending::class, fn () => throw new TransportException('Fallo de prueba'));
         $this->post(route('servicios.store'), [
+            'tipo_cliente' => 'Empresa',
             'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'giro' => 'Servicios',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
             'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
-        ])->assertRedirect(route('servicios.index'))
-            ->assertSessionHas('warning', 'Tu solicitud quedó registrada y el equipo recibió un aviso en el sistema, pero no se pudo enviar algún correo interno.');
+        ])->assertRedirect(route('home'))
+            ->assertSessionHas('warning', 'Tu solicitud quedó registrada, pero no se pudo enviar algún correo interno al equipo.');
         $this->assertDatabaseHas('solicitud_webs', ['tipo_solicitud' => 'servicio', 'estado' => 'Pendiente']);
-        foreach ([$admin, $vendedor] as $usuario) {
-            $aviso = $usuario->notifications()->firstOrFail();
-            $this->assertSame('Nuevo servicio solicitado', $aviso->data['titulo']);
-            $this->assertSame(route('solicitudes.show', SolicitudWeb::firstOrFail(), false), $aviso->data['url']);
-        }
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_service_requires_address_without_public_rut_lookup(): void
     {
-        $this->get(route('servicios.index'))->assertOk()
+        $this->get(route('home'))->assertOk()
             ->assertDontSee(asset('js/cliente-por-rut.js'), false)
             ->assertDontSee('/catalogo/cliente-por-rut', false)
-            ->assertSee('name="direccion" value="" required', false);
+            ->assertSee('name="apellido" value=""', false)
+            ->assertDontSee('id="rut_servicio" name="rut" value="" required', false);
 
         $this->post(route('servicios.store'), [
-            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'tipo_cliente' => 'Empresa',
+            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana', 'giro' => 'Servicios',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
             'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
@@ -112,11 +131,12 @@ class ServicioFlowTest extends TestCase
 
     public function test_service_requires_a_valid_email(): void
     {
-        $this->get(route('servicios.index'))->assertOk()
+        $this->get(route('home'))->assertOk()
             ->assertSee('name="correo" type="email" value="" required', false);
 
         $datos = [
-            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'tipo_cliente' => 'Empresa', 'rut' => '12345678-5',
+            'nombre' => 'Empresa', 'contacto' => 'Ana', 'giro' => 'Servicios',
             'prefijo_telefono' => '+569', 'telefono' => '12345678',
             'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
@@ -130,17 +150,19 @@ class ServicioFlowTest extends TestCase
 
     public function test_service_defaults_to_person_for_the_identification_type(): void
     {
-        $this->get(route('servicios.index'))->assertOk()
+        $this->get(route('home'))->assertOk()
             ->assertSee('value="Persona" required checked', false)
             ->assertDontSee('value="Empresa" checked', false)
-            ->assertSee('id="tipo-identificacion-servicio">RUN', false);
+            ->assertSee('name="apellido"', false)
+            ->assertDontSee('id="rut_servicio" name="rut" value="" required', false);
     }
 
     public function test_service_accepts_chilean_national_numbers_and_rejects_foreign_or_duplicate_prefixes(): void
     {
         Notification::fake();
         $datos = [
-            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'tipo_cliente' => 'Empresa', 'rut' => '12345678-5',
+            'nombre' => 'Empresa', 'contacto' => 'Ana', 'giro' => 'Servicios',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+56', 'telefono' => '223456789',
             'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
@@ -195,7 +217,7 @@ class ServicioFlowTest extends TestCase
 
         $solicitud = SolicitudWeb::where('tipo_solicitud', 'servicio')->firstOrFail();
         $venta = $solicitud->venta;
-        $this->assertSame('Entregado y completado', $solicitud->estado);
+        $this->assertSame('Finalizado y pagado', $solicitud->estado);
         $this->assertSame('Mantención', $solicitud->tipo_servicio);
         $this->assertSame('pagado', $venta->estado_pago);
         $this->assertDatabaseHas('detalle_ventas', [
@@ -207,6 +229,50 @@ class ServicioFlowTest extends TestCase
         $this->assertDatabaseHas('productos', ['id_producto' => $producto, 'stock' => 3]);
     }
 
+    public function test_public_and_pos_services_accept_person_without_rut_or_company_fields(): void
+    {
+        Notification::fake();
+        $this->post(route('servicios.store'), [
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'Elena',
+            'apellido' => 'Fuentes Rojas',
+            'correo' => 'elena@example.test',
+            'prefijo_telefono' => '+569',
+            'telefono' => '87654321',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+            'tipo_servicio' => 'Reparación',
+            'descripcion_servicio' => 'Diagnóstico de equipo en terreno.',
+        ])->assertSessionHasNoErrors();
+
+        $solicitudPublica = SolicitudWeb::query()->whereNull('venta_id')->firstOrFail();
+        $this->assertSame('Fuentes Rojas', $solicitudPublica->snapshotDatosCliente()['apellido']);
+        $this->assertNull($solicitudPublica->snapshotDatosCliente()['rut']);
+
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $this->actingAs($admin)->postJson(route('pos.servicios.store'), [
+            'con_datos_cliente' => true,
+            'tipo_cliente' => 'Persona',
+            'nombre_cliente' => 'Marco',
+            'apellido' => 'Vega',
+            'correo_cliente' => 'marco@example.test',
+            'telefono_cliente' => '+56976543210',
+            'region_cliente' => 'Biobío',
+            'comuna_cliente' => 'Los Ángeles',
+            'ciudad_cliente' => 'Los Ángeles',
+            'tipo_servicio' => 'Soldadura',
+            'descripcion_servicio' => 'Soldadura estructural finalizada.',
+            'precio_servicio' => 5000,
+            'medio_pago' => 'Efectivo',
+        ])->assertCreated();
+
+        $solicitudInterna = SolicitudWeb::query()->whereNotNull('venta_id')->firstOrFail();
+        $this->assertSame('Vega', $solicitudInterna->snapshotDatosCliente()['apellido']);
+        $this->assertNull($solicitudInterna->snapshotDatosCliente()['rut']);
+        $this->assertNull($solicitudInterna->snapshotDatosCliente()['contacto']);
+    }
+
     public function test_paid_service_with_parts_is_registered_once_and_uses_shared_summary(): void
     {
         Notification::fake();
@@ -214,7 +280,10 @@ class ServicioFlowTest extends TestCase
         $producto = $this->crearProducto();
         $solicitud = $this->solicitarServicio();
         $this->actingAs($admin)->get(route('solicitudes.show', $solicitud))
-            ->assertOk()->assertSee('Registrar servicio completado')->assertSee('Revisión preventiva del equipo');
+            ->assertOk()->assertDontSee('Registrar servicio y venta')->assertSee('Revisión preventiva del equipo');
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'En proceso'])->assertSessionHasNoErrors();
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Finalizado y pagado'])->assertSessionHasNoErrors();
+        $this->get(route('solicitudes.show', $solicitud))->assertOk()->assertSee('Registrar servicio y venta');
 
         $datos = $this->datosCierre([
             'repuestos' => [['id_producto' => $producto, 'cantidad' => 2]],
@@ -223,7 +292,7 @@ class ServicioFlowTest extends TestCase
         $this->post(route('solicitudes.registrar-servicio', $solicitud), $datos)->assertSessionHasNoErrors();
         $solicitud->refresh();
         $venta = $solicitud->venta;
-        $this->assertSame('Entregado y completado', $solicitud->estado);
+        $this->assertSame('Finalizado y pagado', $solicitud->estado);
         $this->assertSame('confirmada', $venta->estado_venta);
         $this->assertSame('pagado', $venta->estado_pago);
         $this->assertSame(7380.0, (float) $venta->total);
@@ -244,6 +313,8 @@ class ServicioFlowTest extends TestCase
             ->assertSee(route('ventas.generar-resumen', $venta), false)
             ->assertDontSee('Registrar servicio completado');
         $this->getJson(route('reportes.ventas.detalle', $venta->id_venta))
+            ->assertJsonPath('resumen_disponible', false);
+        $this->getJson(route('reportes.ventas.detalle', $venta->id_venta))
             ->assertOk()->assertJsonPath('detalles.0.producto', 'Mantención preventiva');
         $venta->load(['solicitudServicio', 'detalles.producto', 'user', 'cotizacionVersion', 'ordenesCompra', 'creditoAutorizadoPor']);
         $this->view('reportes.venta-pdf', [
@@ -257,7 +328,7 @@ class ServicioFlowTest extends TestCase
             ->assertSee('Mantención preventiva');
 
         $this->post(route('ventas.generar-resumen', $venta), [
-            'tipo_documento' => 'Boleta Electrónica',
+            'tipo_documento' => 'Factura Electrónica',
             'acteco_emisor' => array_key_first(config('services.cotizaciones.actividades_emisor')),
             'tipo_venta' => 'del_giro',
             'rut' => '12345678-5',
@@ -270,26 +341,40 @@ class ServicioFlowTest extends TestCase
             'contacto' => 'Ana',
             'tipo_compra' => 'del_giro',
             'correo' => 'cliente@example.test',
-        ])->assertOk()->assertHeader('content-type', 'application/pdf');
+            'telefono' => '+56912345678',
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Agricultura', $venta->fresh()->datos_resumen['giro']);
+        $this->getJson(route('reportes.ventas.detalle', $venta->id_venta))
+            ->assertJsonPath('resumen_disponible', true);
+        $this->get(route('solicitudes.show', $solicitud))
+            ->assertDontSee('id="form-resumen"', false)
+            ->assertSee('Descargar resumen interno');
+        $this->get(route('ventas.resumen-interno', $venta))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         $this->post(route('solicitudes.registrar-servicio', $solicitud), $datos)->assertSessionHasErrors('servicio');
         $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Rechazado']);
         $this->assertDatabaseCount('ventas', 1);
         $this->assertDatabaseCount('inventario_movimientos', 1);
-        $this->assertDatabaseHas('solicitud_webs', ['id_solicitud' => $solicitud->id_solicitud, 'estado' => 'Entregado y completado']);
+        $this->assertDatabaseHas('solicitud_webs', ['id_solicitud' => $solicitud->id_solicitud, 'estado' => 'Finalizado y pagado']);
     }
 
     public function test_service_without_parts_and_old_completion_endpoint(): void
     {
         Notification::fake();
         $solicitud = $this->solicitarServicio();
-        $this->actingAs(User::factory()->create(['rol' => 'Vendedor']));
+        $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
         $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'En proceso'])
             ->assertSessionHasNoErrors();
         $this->get(route('solicitudes.show', $solicitud))->assertSee('Servicio: En proceso');
-        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Entregado y completado'])
-            ->assertSessionHasErrors('estado');
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Finalizado y pagado'])
+            ->assertSessionHasNoErrors();
+        $this->get(route('solicitudes.show', $solicitud))
+            ->assertSee('Registrar servicio y venta')
+            ->assertSee('¿Registrar el servicio como venta', false);
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Finalizado pendiente de pago'])
+            ->assertSessionHas('error');
         $this->assertDatabaseCount('ventas', 0);
         $this->post(route('solicitudes.registrar-servicio', $solicitud), $this->datosCierre())
             ->assertRedirect(route('solicitudes.show', $solicitud));
@@ -298,18 +383,58 @@ class ServicioFlowTest extends TestCase
         $this->assertDatabaseCount('inventario_movimientos', 0);
     }
 
+    public function test_service_finished_pending_payment_can_be_registered_with_unpaid_sale(): void
+    {
+        $solicitud = $this->solicitarServicio();
+        $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'En proceso'])
+            ->assertSessionHasNoErrors();
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Finalizado pendiente de pago'])
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('solicitudes.show', $solicitud))
+            ->assertOk()
+            ->assertSee('Registrar servicio y venta')
+            ->assertSee('La venta quedará con pago pendiente.');
+        $this->post(route('solicitudes.registrar-servicio', $solicitud), [
+            ...$this->datosCierre(),
+            'medio_pago' => null,
+        ])->assertSessionHasNoErrors();
+
+        $venta = $solicitud->fresh()->venta;
+        $this->get(route('solicitudes.show', $solicitud))
+            ->assertOk()
+            ->assertSee('Confirmar pago total');
+        $this->assertSame('pendiente', $venta->estado_pago);
+        $this->assertSame('Pendiente de pago', $venta->medio_pago);
+        $this->assertSame(0.0, (float) $venta->monto_pagado);
+
+        $this->post(route('ventas.confirmar-pago', $venta), [
+            'medio_pago' => 'Transferencia',
+        ])->assertSessionHasNoErrors();
+        $venta->refresh();
+        $solicitud->refresh();
+        $this->assertSame('pagado', $venta->estado_pago);
+        $this->assertSame('Transferencia', $venta->medio_pago);
+        $this->assertSame('Finalizado y pagado', $solicitud->estado);
+        $this->assertSame((float) $venta->total, (float) $venta->monto_pagado);
+    }
+
     public function test_reserved_stock_and_invalid_prices_do_not_create_a_sale(): void
     {
         Notification::fake();
         $producto = $this->crearProducto();
         $this->post(route('catalogo.solicitudes.store'), [
-            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'tipo_cliente' => 'Empresa', 'rut' => '12345678-5',
+            'nombre' => 'Empresa', 'contacto' => 'Ana', 'giro' => 'Servicios',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+569',
             'telefono' => '12345678', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'detalles_productos' => [['id_producto' => $producto, 'cantidad' => 4]],
         ])->assertSessionHasNoErrors();
         $solicitud = $this->solicitarServicio();
-        $this->actingAs(User::factory()->create(['rol' => 'Vendedor']));
+        $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'En proceso'])->assertSessionHasNoErrors();
+        $this->patch(route('solicitudes.estado', $solicitud), ['estado' => 'Finalizado y pagado'])->assertSessionHasNoErrors();
         $this->post(route('solicitudes.registrar-servicio', $solicitud), $this->datosCierre([
             'repuestos' => [['id_producto' => $producto, 'cantidad' => 2]],
         ]))->assertSessionHasErrors('repuestos');
@@ -322,7 +447,7 @@ class ServicioFlowTest extends TestCase
         $this->assertDatabaseCount('ventas', 0);
         $this->assertDatabaseCount('inventario_movimientos', 0);
         $this->assertDatabaseHas('productos', ['id_producto' => $producto, 'stock' => 5]);
-        $this->assertDatabaseHas('solicitud_webs', ['id_solicitud' => $solicitud->id_solicitud, 'estado' => 'Pendiente', 'venta_id' => null]);
+        $this->assertDatabaseHas('solicitud_webs', ['id_solicitud' => $solicitud->id_solicitud, 'estado' => 'Finalizado y pagado', 'venta_id' => null]);
     }
 
     public function test_service_registration_requires_staff_and_rejects_closed_requests(): void
@@ -361,11 +486,12 @@ class ServicioFlowTest extends TestCase
     private function solicitarServicio(): SolicitudWeb
     {
         $this->post(route('servicios.store'), [
-            'rut' => '12345678-5', 'nombre' => 'Empresa', 'contacto' => 'Ana',
+            'tipo_cliente' => 'Empresa', 'rut' => '12345678-5',
+            'nombre' => 'Empresa', 'contacto' => 'Ana', 'giro' => 'Servicios',
             'correo' => 'cliente@example.test', 'prefijo_telefono' => '+569',
             'telefono' => '12345678', 'direccion' => 'Calle 123', 'region' => 'Biobío', 'comuna' => 'Los Ángeles', 'ciudad' => 'Los Ángeles',
             'tipo_servicio' => 'Mantención', 'descripcion_servicio' => 'Revisión preventiva del equipo',
-        ])->assertRedirect(route('servicios.index'));
+        ])->assertRedirect(route('home'));
 
         return SolicitudWeb::where('tipo_solicitud', 'servicio')->latest('id_solicitud')->firstOrFail();
     }

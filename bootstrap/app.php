@@ -42,9 +42,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('actividad:verificar')
             ->dailyAt('03:30')
             ->withoutOverlapping();
-        $schedule->command('notificaciones:depurar')
-            ->dailyAt('03:45')
-            ->withoutOverlapping();
         $schedule->command('app:marcar-cotizaciones-vencidas')
             ->everyFiveMinutes()
             ->withoutOverlapping();

@@ -284,6 +284,7 @@ class DashboardTest extends TestCase
             ->assertSee('7 productos con stock bajo')
             ->assertSee('stock=critico')
             ->assertSee('class="alert-card stock-alert"', false)
+            ->assertSee('<span>Inventario</span> <span class="nav-badge', false)
             ->assertViewHas('cantidadStockCritico', 7);
     }
 }

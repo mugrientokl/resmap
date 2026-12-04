@@ -13,12 +13,12 @@
     <div class="mt-7 grid gap-6 lg:grid-cols-2">
     <section class="min-w-0 rounded-xl border border-[#e8c8c3] p-5 sm:p-7" aria-labelledby="name-settings-title">
         <h2 id="name-settings-title" class="text-xl font-black">Cambiar nombre de usuario</h2>
-        <form method="POST" action="{{ route('perfil.nombre.update') }}" class="mt-5 space-y-4">
+        <form method="POST" action="{{ route('perfil.nombre.update') }}" class="mt-5 space-y-4" data-unsaved-changes>
             @csrf
             @method('PUT')
             <div>
                 <label for="profile-name" class="block text-sm font-bold">Nombre visible</label>
-                <input id="profile-name" type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required maxlength="255" class="mt-2 w-full max-w-xl border border-gray-300 p-3">
+                <input id="profile-name" type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full max-w-xl border border-gray-300 p-3">
                 @error('name')<p class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
             </div>
             <div>
@@ -37,7 +37,7 @@
 
     <section class="min-w-0 rounded-xl border border-[#e8c8c3] p-5 sm:p-7" aria-labelledby="password-settings-title">
         <h2 id="password-settings-title" class="text-xl font-black">Cambiar contraseña</h2>
-        <form method="POST" action="{{ route('perfil.contrasena.update') }}" class="mt-5 space-y-4">
+        <form method="POST" action="{{ route('perfil.contrasena.update') }}" class="mt-5 space-y-4" data-unsaved-changes>
             @csrf
             @method('PUT')
             <div>

@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Jobs\EnviarCotizacionEmail;
 use App\Jobs\EnviarCotizacionWhatsApp;
+use App\Mail\CotizacionCliente;
 use App\Models\CotizacionVersion;
 use App\Models\User;
 use App\Services\CotizacionPdf;
 use App\Services\WhatsAppCloudApi;
+use App\Support\ConfiguracionSistema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -34,13 +36,51 @@ class CotizacionAsincronaTest extends TestCase
             );
 
         Queue::assertPushed(EnviarCotizacionEmail::class, fn (EnviarCotizacionEmail $job): bool => $job->versionId === $version->id_version);
-        Queue::assertPushed(EnviarCotizacionWhatsApp::class, fn (EnviarCotizacionWhatsApp $job): bool => $job->versionId === $version->id_version);
+        Queue::assertPushed(EnviarCotizacionWhatsApp::class, fn (EnviarCotizacionWhatsApp $job): bool => $job->versionId === $version->id_version
+            && $job->telefono === '+56912345678');
+        $this->assertSame('cliente@example.test', $version->snapshotDatosCliente()['correo']);
         $this->assertDatabaseHas('cotizacion_versiones', [
             'id_version' => $version->id_version,
             'estado' => 'enviada',
             'email_estado' => 'en_cola',
             'whatsapp_estado' => 'en_cola',
         ]);
+    }
+
+    public function test_quote_sender_marks_whatsapp_as_authorized_from_the_request_snapshot(): void
+    {
+        $version = $this->createQuote();
+        Queue::fake();
+
+        $this->post(route('cotizaciones.enviar', $version))->assertSessionHasNoErrors();
+
+        Queue::assertPushed(EnviarCotizacionWhatsApp::class);
+        $this->assertDatabaseHas('cotizacion_versiones', [
+            'id_version' => $version->id_version,
+            'whatsapp_estado' => 'en_cola',
+        ]);
+    }
+
+    public function test_quote_email_uses_the_address_stored_in_the_request_snapshot(): void
+    {
+        $version = $this->createQuote();
+        Queue::fake();
+        Mail::fake();
+        $this->post(route('cotizaciones.enviar', $version))->assertSessionHasNoErrors();
+        DB::table('clientes')->where('id_cliente', $version->cotizacion->solicitud->id_cliente)
+            ->update(['correo' => 'cambiado@example.test', 'telefono_whatsapp' => '+56999999999']);
+        $pdf = Mockery::mock(CotizacionPdf::class);
+        $pdf->shouldReceive('generar')->once()->withArgs(
+            fn (CotizacionVersion $jobVersion): bool => $jobVersion->id_version === $version->id_version
+        )->andReturn('%PDF-1.4 prueba');
+
+        (new EnviarCotizacionEmail($version->id_version, 'https://example.test/pdf'))->handle($pdf);
+
+        Mail::assertSent(
+            CotizacionCliente::class,
+            fn (CotizacionCliente $mail): bool => $mail->hasTo('cliente@example.test')
+                && ! $mail->hasTo('cambiado@example.test')
+        );
     }
 
     public function test_delivery_status_requires_permission_and_reports_changes_without_writing_data(): void
@@ -123,6 +163,63 @@ class CotizacionAsincronaTest extends TestCase
         ]);
     }
 
+    public function test_public_delivery_uses_direct_download_and_the_commercial_quote_number(): void
+    {
+        $version = $this->createQuote();
+        $datos = $version->snapshotDatosCliente();
+        $nuevaSolicitudId = DB::table('solicitud_webs')->insertGetId([
+            'fecha' => now(),
+            'estado' => 'Pendiente',
+            'tipo_solicitud' => 'productos',
+            'id_cliente' => $version->cotizacion->solicitud->id_cliente,
+            'datos_cliente' => json_encode($datos),
+            'detalles_productos' => json_encode([]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $version->cotizacion->update(['solicitud_id' => $nuevaSolicitudId]);
+        Queue::fake();
+
+        $this->post(route('cotizaciones.enviar', $version))->assertRedirect();
+
+        $correo = Queue::pushed(EnviarCotizacionEmail::class)->first();
+        $whatsapp = Queue::pushed(EnviarCotizacionWhatsApp::class)->first();
+        $this->assertNotNull($correo);
+        $this->assertNotNull($whatsapp);
+        $this->assertStringContainsString('/cotizaciones/'.$version->id_version.'/documento?', $correo->urlPdf);
+        $this->assertStringContainsString(''.$version->id_version.'/documento-externo?', $whatsapp->sufijoUrl);
+        $this->assertStringNotContainsString('documento-externo', $correo->urlPdf);
+
+        $version = $version->fresh(['cotizacion', 'detalles']);
+        $mail = new CotizacionCliente($version, $correo->urlPdf, '%PDF-1.4');
+        $this->assertSame(
+            'Cotización RESMAP #'.$nuevaSolicitudId.' - versión '.$version->numero_version,
+            $mail->envelope()->subject,
+        );
+        $this->assertSame('cotizacion-'.$nuevaSolicitudId.'-v'.$version->numero_version.'.pdf', $mail->attachments()[0]->as);
+        $this->assertStringContainsString('Descargar cotización PDF', $mail->render());
+
+        auth()->logout();
+        $ruta = (string) parse_url($correo->urlPdf, PHP_URL_PATH).'?'.(string) parse_url($correo->urlPdf, PHP_URL_QUERY);
+        $this->get($ruta)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader(
+                'content-disposition',
+                'attachment; filename="cotizacion-'.$nuevaSolicitudId.'-v'.$version->numero_version.'.pdf"',
+            );
+    }
+
+    public function test_quote_email_uses_the_selected_system_logo_path(): void
+    {
+        DB::table('configuraciones')->updateOrInsert(
+            ['clave' => 'logo_sistema'],
+            ['valor' => 'logo-sin-fondo'],
+        );
+
+        $this->assertStringEndsWith('images/resmap sin fondo.png', (string) ConfiguracionSistema::logoRutaFisica());
+    }
+
     private function createQuote(): CotizacionVersion
     {
         Notification::fake();
@@ -146,7 +243,8 @@ class CotizacionAsincronaTest extends TestCase
         ]);
         $this->post(route('catalogo.solicitudes.store'), [
             'rut' => '12345678-5',
-            'nombre' => 'Cliente de prueba',
+            'nombre' => 'Cliente',
+            'apellido' => 'De Prueba',
             'contacto' => 'Contacto',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569',

@@ -25,7 +25,7 @@ class ContactoClienteTest extends TestCase
         $this->post(route('catalogo.solicitudes.store'), [
             ...$datos,
             'contacto' => 'Ana',
-            'cargo' => 'OT-101',
+            'cargo' => 'Operaciones',
             'detalles_productos' => [['id_producto' => $producto, 'cantidad' => 1]],
         ])->assertSessionHasNoErrors();
 
@@ -38,14 +38,14 @@ class ContactoClienteTest extends TestCase
         $this->assertDatabaseHas('solicitud_webs', [
             'id_cliente' => $cliente->id_cliente,
             'contacto' => 'Ana',
-            'cargo' => 'OT-101',
+            'cargo' => 'Operaciones',
         ]);
         $this->assertDatabaseCount('cliente_contactos_historial', 0);
 
         $this->post(route('servicios.store'), [
             ...$datos,
             'contacto' => 'Beatriz',
-            'cargo' => 'Equipo 12',
+            'cargo' => 'Equipo Taller',
             'direccion' => 'Calle 123',
             'tipo_servicio' => 'Mantención',
             'descripcion_servicio' => 'Revisión preventiva del equipo.',
@@ -56,7 +56,7 @@ class ContactoClienteTest extends TestCase
             'rut' => $datos['rut'],
             'nombre_cliente' => $datos['nombre'],
             'contacto' => 'Ana',
-            'cargo' => 'Patente ABCD12',
+            'cargo' => 'Patente Vehiculo',
             'giro_cliente' => 'Comercio',
             'correo_cliente' => 'cliente@example.test',
             'direccion_cliente' => 'Calle 123',
@@ -76,9 +76,9 @@ class ContactoClienteTest extends TestCase
         $this->assertDatabaseHas('solicitud_webs', [
             'tipo_solicitud' => 'servicio',
             'contacto' => 'Beatriz',
-            'cargo' => 'Equipo 12',
+            'cargo' => 'Equipo Taller',
         ]);
-        $this->assertDatabaseHas('ventas', ['contacto' => 'Ana', 'cargo' => 'Patente ABCD12']);
+        $this->assertDatabaseHas('ventas', ['contacto' => 'Ana', 'cargo' => 'Patente Vehiculo']);
 
         $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
         $this->put(route('clientes.update', $cliente->id_cliente), [
@@ -104,8 +104,48 @@ class ContactoClienteTest extends TestCase
             ->assertSee('Contacto actual:')
             ->assertSee('Camila')
             ->assertDontSee('Beatriz')
-            ->assertDontSee('OT-101')
-            ->assertDontSee('Patente ABCD12');
+            ->assertDontSee('Operaciones')
+            ->assertDontSee('Patente Vehiculo');
+    }
+
+    public function test_clients_can_be_created_manually_as_person_or_company(): void
+    {
+        $this->actingAs(User::factory()->create(['rol' => 'Administrador']));
+
+        $this->post(route('clientes.store'), [
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'Gabriela',
+            'apellido' => 'Soto Pérez',
+            'correo' => 'gabriela@example.test',
+            'telefono' => '912345678',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+        ])->assertSessionHasNoErrors();
+
+        $this->post(route('clientes.store'), [
+            'tipo_cliente' => 'Empresa',
+            'rut' => '12345678-5',
+            'nombre' => 'Empresa de prueba',
+            'contacto' => 'Ana',
+            'giro' => 'Comercio',
+            'correo' => 'empresa@example.test',
+            'telefono' => '912345679',
+            'direccion' => 'Calle 123',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('clientes', [
+            'nombre' => 'Gabriela',
+            'apellido' => 'Soto Pérez',
+            'rut' => null,
+        ]);
+        $this->assertDatabaseHas('clientes', [
+            'rut' => '12345678-5',
+            'nombre' => 'Empresa De Prueba',
+        ]);
     }
 
     public function test_contact_is_required_and_cargo_is_optional_and_limited_in_each_flow(): void
@@ -129,12 +169,48 @@ class ContactoClienteTest extends TestCase
             ->postJson('/ventas', [
                 'rut' => $datos['rut'],
                 'nombre_cliente' => $datos['nombre'],
-                'tipo_documento' => 'Boleta Electrónica',
+                'tipo_documento' => 'Factura Electrónica',
                 'medio_pago' => 'Efectivo',
                 'detalles' => [['id_producto' => $producto, 'cantidad' => 1]],
             ])->assertUnprocessable()->assertJsonValidationErrors('contacto');
 
         $this->assertDatabaseCount('clientes', 0);
+    }
+
+    public function test_personal_and_business_text_fields_reject_numbers_and_respect_limits(): void
+    {
+        $producto = $this->crearProducto();
+
+        $this->postJson(route('catalogo.solicitudes.store'), [
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'Gabriel Dos',
+            'apellido' => 'Soto2',
+            'correo' => 'gabriel@example.test',
+            'prefijo_telefono' => '+569',
+            'telefono' => '12345678',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+            'detalles_productos' => [['id_producto' => $producto, 'cantidad' => 1]],
+        ])->assertJsonValidationErrors('apellido');
+
+        $this->postJson(route('servicios.store'), [
+            'tipo_cliente' => 'Empresa',
+            'rut' => '12345678-5',
+            'nombre' => str_repeat('a', 51),
+            'contacto' => 'Ana Dos',
+            'giro' => str_repeat('a', 101),
+            'cargo' => str_repeat('a', 26),
+            'correo' => 'empresa@example.test',
+            'prefijo_telefono' => '+569',
+            'telefono' => '12345678',
+            'direccion' => 'Calle Uno',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+            'tipo_servicio' => 'Mantención',
+            'descripcion_servicio' => 'Revisión preventiva del equipo',
+        ])->assertJsonValidationErrors(['nombre', 'giro', 'cargo']);
     }
 
     public function test_customer_edit_preserves_chilean_numbers_and_rejects_foreign_numbers(): void
@@ -359,8 +435,10 @@ class ContactoClienteTest extends TestCase
     private function datosCliente(): array
     {
         return [
+            'tipo_cliente' => 'Empresa',
             'rut' => '12345678-5',
             'nombre' => 'Empresa de prueba',
+            'giro' => 'Comercio',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',

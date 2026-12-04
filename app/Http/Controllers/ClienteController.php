@@ -10,6 +10,7 @@ use App\Services\ResumenInternoVentaPdf;
 use App\Support\Rut;
 use App\Support\TelefonoChileno;
 use App\Support\TextoPersona;
+use App\Support\ZonasAtencion;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -35,21 +36,43 @@ class ClienteController extends Controller
     {
         $this->normalizarRutDeSolicitud($request);
         $request->merge([
+            'tipo_cliente' => $request->input('tipo_cliente', 'Persona'),
             'nombre' => TextoPersona::normalizar($request->input('nombre')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
         ]);
         if (is_string($request->input('telefono'))) {
             $request->merge(['telefono' => TelefonoChileno::normalizar($request->input('telefono'))]);
         }
 
+        $maximoNombre = $request->input('tipo_cliente') === 'Empresa' ? 50 : 25;
         $datos = $request->validate([
-            'rut' => ['required', 'string', 'max:20', new RutChileno, Rule::unique('clientes', 'rut')],
-            'nombre' => ['required', 'string', 'max:255'],
-            'contacto' => ['nullable', 'string', 'max:255'],
-            'correo' => ['nullable', 'email', new CorreoConDominio, 'max:255'],
-            'telefono' => ['nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
-            'direccion' => ['nullable', 'string', 'max:255'],
+            'tipo_cliente' => ['required', 'in:Persona,Empresa'],
+            'rut' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                'string',
+                'max:20',
+                new RutChileno,
+                Rule::unique('clientes', 'rut'),
+            ],
+            'nombre' => ['required', ...TextoPersona::reglas($maximoNombre)],
+            'apellido' => [Rule::requiredIf($request->input('tipo_cliente') === 'Persona'), 'nullable', ...TextoPersona::reglas(25)],
+            'contacto' => [Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'), 'nullable', ...TextoPersona::reglas(25)],
+            'giro' => [Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'), 'nullable', ...TextoPersona::reglas(100)],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
+            'correo' => ['required', 'email', new CorreoConDominio, 'max:255'],
+            'telefono' => ['required', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
+            'direccion' => [Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'), 'nullable', 'string', 'max:255'],
+            'region' => ['required', 'string', 'max:100'],
+            'comuna' => ['required', 'string', 'max:100'],
+            'ciudad' => ['required', 'string', 'max:100'],
         ]);
+        $datos['rut'] = $datos['tipo_cliente'] === 'Empresa' ? $datos['rut'] : null;
+        $datos['apellido'] = $datos['tipo_cliente'] === 'Persona' ? $datos['apellido'] : null;
+        $datos['contacto'] = $datos['tipo_cliente'] === 'Empresa' ? $datos['contacto'] : null;
+        $datos['giro'] = $datos['tipo_cliente'] === 'Empresa' ? $datos['giro'] : null;
+        ZonasAtencion::validar($datos, ['region', 'comuna', 'ciudad']);
 
         DB::transaction(fn (): Cliente => Cliente::create($datos));
 
@@ -60,12 +83,13 @@ class ClienteController extends Controller
 
     public function sugerencias(Request $request): JsonResponse
     {
+        $maximoNombre = filled($cliente->rut) ? 50 : 25;
         $datos = $request->validate([
             'buscar' => ['required', 'string', 'min:2', 'max:255'],
         ]);
 
         $clientes = $this->filtrarClientes(
-            Cliente::query()->select('id_cliente', 'nombre', 'rut', 'correo'),
+            Cliente::query()->select('id_cliente', 'nombre', 'apellido', 'rut', 'correo'),
             trim($datos['buscar'])
         )
             ->orderBy('nombre')
@@ -73,7 +97,7 @@ class ClienteController extends Controller
             ->get()
             ->map(fn (Cliente $cliente): array => [
                 'id_cliente' => $cliente->id_cliente,
-                'nombre' => $cliente->nombre,
+                'nombre' => $cliente->nombreCompleto(),
                 'rut' => $cliente->rut_formateado,
                 'correo' => $cliente->correo,
             ]);
@@ -94,6 +118,7 @@ class ClienteController extends Controller
 
             $query->where(function (Builder $coincidencias) use ($palabra, $rutNormalizado, $buscarRutNormalizado): void {
                 $coincidencias->where('nombre', 'like', '%'.$palabra.'%')
+                    ->orWhere('apellido', 'like', '%'.$palabra.'%')
                     ->orWhere('correo', 'like', '%'.$palabra.'%')
                     ->orWhere('telefono', 'like', '%'.$palabra.'%')
                     ->orWhere('telefono_whatsapp', 'like', '%'.$palabra.'%')
@@ -261,23 +286,26 @@ class ClienteController extends Controller
         $this->normalizarRutDeSolicitud($request);
         $request->merge([
             'nombre' => TextoPersona::normalizar($request->input('nombre')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
         ]);
         if (is_string($request->input('telefono'))) {
             $request->merge(['telefono' => TelefonoChileno::normalizar($request->input('telefono'))]);
         }
 
+        $maximoNombre = filled($cliente->rut) ? 50 : 25;
         $datos = $request->validate([
             'rut' => [
-                'required',
+                'nullable',
                 'string',
                 'max:20',
                 new RutChileno,
                 Rule::unique('clientes', 'rut')
                     ->ignore($cliente->id_cliente, 'id_cliente'),
             ],
-            'nombre' => ['required', 'string', 'max:255'],
-            'contacto' => ['nullable', 'string', 'max:255'],
+            'nombre' => ['required', ...TextoPersona::reglas($maximoNombre)],
+            'apellido' => ['nullable', ...TextoPersona::reglas(25)],
+            'contacto' => ['nullable', ...TextoPersona::reglas(25)],
             'correo' => ['nullable', 'email', new CorreoConDominio, 'max:255'],
             'telefono' => ['nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
             'direccion' => ['nullable', 'string', 'max:255'],

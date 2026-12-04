@@ -21,12 +21,12 @@
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }
-    .inventario-search-shell svg {
+    .inventario-search-shell > svg {
         position: absolute;
-        right: .75rem;
+        right: 11px;
         left: auto;
-        top: 21px;
-        transform: none;
+        top: 50%;
+        transform: translateY(-50%);
     }
     .inventario-shell {
         border: 1px solid rgba(192, 106, 96, .28);
@@ -332,9 +332,70 @@
         background: rgba(36, 24, 23, .62);
         backdrop-filter: blur(3px);
     }
+
+    .inventario-stock-alert {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding: 1rem 1.25rem;
+        border: 1px solid #f1dda5;
+        border-left: 5px solid #e8a900;
+        border-radius: 12px;
+        background: #fff3cd;
+        color: #000;
+    }
+
+    .inventario-stock-alert h3,
+    .inventario-stock-alert p {
+        margin: 0;
+        color: #000;
+    }
+
+    .inventario-stock-alert h3 {
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .inventario-stock-alert p {
+        margin-top: .2rem;
+        font-size: .8rem;
+    }
+
+    .inventario-stock-alert .btn-alert {
+        display: inline-flex;
+        flex: none;
+        padding: 7px 14px;
+        border-radius: 6px;
+        background: #ffc107;
+        color: #000;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .inventario-stock-alert .btn-alert:hover {
+        background: #ffb300;
+    }
+
+    @media (max-width: 639px) {
+        .inventario-stock-alert {
+            align-items: stretch;
+            flex-direction: column;
+        }
+    }
 </style>
 
 <div class="inventario-shell overflow-hidden p-6">
+    @if($cantidadStockCritico > 0)
+        <div class="inventario-stock-alert" role="status">
+            <div>
+                <h3>Stock crítico actual</h3>
+                <p>{{ number_format($cantidadStockCritico, 0, ',', '.') }} {{ $cantidadStockCritico === 1 ? 'producto con stock bajo' : 'productos con stock bajo' }}</p>
+            </div>
+            <a href="{{ route('productos.index', ['stock' => 'critico']) }}" class="btn-alert">Ver stock crítico</a>
+        </div>
+    @endif
 
     <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold text-gray-800">
@@ -358,11 +419,13 @@
             @endif
 
             <a href="{{ route('productos.exportar.excel', request()->query()) }}"
+               data-inventario-exportar
                class="rounded-md border border-[#b52f25] px-4 py-2 font-medium text-[#9f2f25] hover:bg-[#f7e8e6]">
                 Excel
             </a>
 
             <a href="{{ route('productos.exportar.pdf', request()->query()) }}"
+               data-inventario-exportar
                target="_blank"
                class="rounded-md bg-[#b52f25] px-4 py-2 font-medium text-white hover:bg-[#8f241d]">
                 PDF
@@ -384,7 +447,7 @@
                 placeholder="Buscar por nombre, código de barras u origen"
                 class="inventario-search-input border-gray-300 rounded-md shadow-sm border p-2 pr-10"
             >
-            <svg class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#b52f25]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg class="pointer-events-none h-5 w-5 text-[#b52f25]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="6"/>
                 <path stroke-linecap="round" d="m16 16 4 4"/>
             </svg>
@@ -465,6 +528,9 @@
 
     </form>
 
+    <p id="inventario-filtros-estado" class="mb-3 text-sm text-[#9f2f25]" role="status" aria-live="polite"></p>
+
+    <div id="inventario-resultados">
     <div class="inventario-table-shell mx-auto max-w-6xl overflow-x-auto">
         <table class="inventario-table min-w-full divide-y divide-gray-200 text-center">
             <thead class="bg-gray-50">
@@ -498,6 +564,8 @@
                                 data-producto-imagen="{{ $producto->imagen ? asset('storage/'.$producto->imagen) : '' }}"
                                 data-producto-stock="{{ $producto->stock_disponible }}"
                                 data-producto-stock-critico="{{ $producto->stock_critico }}"
+                                data-producto-precio-venta="{{ number_format($producto->precioVigente(), 2, ',', '.') }}"
+                                data-producto-precio-neto="{{ number_format($producto->precioVigente() / $factorIva, 2, ',', '.') }}"
                                 class="text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]">
                                 {{ $producto->nombre }}
                             </button>
@@ -670,7 +738,7 @@
 
     @foreach($productos as $producto)
         <dialog id="estado-oferta-{{ $producto->id_producto }}" class="estado-oferta-dialog rounded-2xl border-0 p-0 shadow-2xl">
-            <form method="POST" action="{{ route('productos.estado-oferta', $producto->id_producto) }}" class="bg-white">
+            <form method="POST" action="{{ route('productos.estado-oferta', $producto->id_producto) }}" class="bg-white" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="_dialog_id" value="estado-oferta-{{ $producto->id_producto }}">
@@ -735,6 +803,7 @@
         @endif
         {{ $productos->onEachSide(1)->links('vendor.pagination.report-sales') }}
     </div>
+    </div>
 
 </div>
 
@@ -747,6 +816,8 @@
 
         let temporizador = null;
         let controlador = null;
+        const resultados = document.getElementById('inventario-resultados');
+        const estado = document.getElementById('inventario-filtros-estado');
 
         document.querySelectorAll('.inventario-custom-select').forEach(control => {
             const trigger = control.querySelector('.inventario-select-trigger');
@@ -789,34 +860,85 @@
             }
         });
 
+        const actualizarResultados = async (url) => {
+            controlador?.abort();
+            controlador = new AbortController();
+            const actual = controlador;
+            estado.textContent = 'Actualizando productos…';
+            resultados.setAttribute('aria-busy', 'true');
+
+            try {
+                const respuesta = await fetch(url, {
+                    headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: actual.signal,
+                });
+                if (!respuesta.ok || respuesta.redirected) {
+                    throw new Error(`No se pudo consultar el inventario (${respuesta.status}).`);
+                }
+                const pagina = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+                if (actual !== controlador || actual.signal.aborted) return;
+                const nuevoListado = pagina.getElementById('inventario-resultados');
+                if (!nuevoListado) throw new Error('La respuesta no contiene el listado de inventario.');
+
+                resultados.replaceChildren(...nuevoListado.childNodes);
+                inicializarOfertas(resultados);
+                window.history.replaceState(null, '', url);
+                document.querySelectorAll('[data-inventario-exportar]').forEach(enlace => {
+                    const destino = new URL(enlace.href);
+                    destino.search = new URL(url).search;
+                    enlace.href = destino.toString();
+                });
+                estado.textContent = '';
+            } catch (error) {
+                if (actual === controlador && !actual.signal.aborted) {
+                    console.error('Error al filtrar el inventario:', error);
+                    estado.textContent = 'No se pudo actualizar la lista de productos. Inténtalo nuevamente con Filtrar.';
+                }
+            } finally {
+                if (actual === controlador) resultados.removeAttribute('aria-busy');
+            }
+        };
+
         const aplicarFiltros = () => {
             if (temporizador) window.clearTimeout(temporizador);
-            if (controlador) controlador.abort();
-
-            controlador = new AbortController();
             const parametros = new URLSearchParams(new FormData(formulario));
             const url = `${formulario.action}?${parametros.toString()}`;
-
-            window.location.href = url;
+            actualizarResultados(url);
         };
 
         formulario.querySelectorAll('select').forEach(select => {
             select.addEventListener('change', aplicarFiltros);
         });
 
-        const buscador = formulario.querySelector('input[type="search"]');
+        const buscador = formulario.querySelector('input[name="nombre"]');
         buscador?.addEventListener('input', () => {
             if (temporizador) window.clearTimeout(temporizador);
-            temporizador = window.setTimeout(aplicarFiltros, 350);
+            controlador?.abort();
+            resultados.removeAttribute('aria-busy');
+            estado.textContent = '';
+            const termino = buscador.value.trim();
+            temporizador = window.setTimeout(() => {
+                if (buscador.value.trim() !== termino) return;
+                aplicarFiltros();
+            }, 1000);
         });
 
         formulario.addEventListener('submit', event => {
             event.preventDefault();
             aplicarFiltros();
         });
+
+        resultados.addEventListener('click', event => {
+            const enlace = event.target.closest('.inventario-pagination a');
+            if (!enlace || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (temporizador) window.clearTimeout(temporizador);
+            actualizarResultados(enlace.href);
+        });
     })();
 
-    document.querySelectorAll('dialog[id^="estado-oferta-"]').forEach((dialog) => {
+    function inicializarOfertas(contenedor) {
+    contenedor.querySelectorAll('dialog[id^="estado-oferta-"]').forEach((dialog) => {
         const form = dialog.querySelector('form');
         const oferta = dialog.querySelector('.oferta-activa');
         const campos = dialog.querySelector('.campos-oferta');
@@ -881,6 +1003,9 @@
         actualizarOferta();
         actualizarMotivo();
     });
+    }
+
+    inicializarOfertas(document.getElementById('inventario-resultados'));
 
     @if($errors->any() && old('_dialog_id'))
         const dialogConErrores = document.getElementById(@json(old('_dialog_id')));

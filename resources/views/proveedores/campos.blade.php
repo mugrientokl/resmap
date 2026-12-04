@@ -1,8 +1,8 @@
 <label class="block text-sm font-medium text-gray-700">Nombre de la marca o proveedor <span class="text-[#b52f25]" aria-hidden="true">*</span>
-    <input id="{{ $prefix }}-name" name="nombre" value="{{ $useOld ? old('nombre') : '' }}" required maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2">
+    <input id="{{ $prefix }}-name" name="nombre" value="{{ $useOld ? old('nombre') : '' }}" required maxlength="50" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2">
 </label>
 <label class="block text-sm font-medium text-gray-700">Vendedor o contacto <span class="text-[#b52f25]" aria-hidden="true">*</span>
-    <input id="{{ $prefix }}-contact" name="contacto" value="{{ $useOld ? old('contacto') : '' }}" required maxlength="255" class="mt-1 w-full rounded-md border border-gray-300 p-2">
+    <input id="{{ $prefix }}-contact" name="contacto" value="{{ $useOld ? old('contacto') : '' }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-gray-300 p-2">
 </label>
 <div>
     <label for="{{ $prefix }}-phone" class="block text-sm font-medium text-gray-700">Teléfono chileno <span class="text-[#b52f25]" aria-hidden="true">*</span></label>

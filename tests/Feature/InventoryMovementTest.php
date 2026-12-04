@@ -151,7 +151,7 @@ class InventoryMovementTest extends TestCase
             'fecha_evento' => '2026-10-15',
             'proveedor_id' => $proveedor->id,
             'precio_entrada' => 850.50,
-            'documento_proveedor' => 'F-1024',
+            'documento_proveedor' => '1024',
             'observaciones' => 'Entrega parcial de la orden de compra.',
         ])->assertRedirect(route('inventario.movimientos'));
 
@@ -163,7 +163,7 @@ class InventoryMovementTest extends TestCase
             'proveedor' => 'Proveedor Central SpA',
             'proveedor_id' => $proveedor->id,
             'contacto_proveedor' => 'Contacto inicial',
-            'documento_proveedor' => 'F-1024',
+            'documento_proveedor' => '1024',
             'precio_entrada' => 5953.50,
             'cantidad_adquirida' => 7,
             'costo_unitario_neto' => 850.50,
@@ -249,7 +249,7 @@ class InventoryMovementTest extends TestCase
 
         $this->actingAs($admin)->post(route('inventario.movimientos.store'), [
             'tipo' => 'ingreso', 'motivo' => 'Compra / Adquisición', 'fecha_evento' => '2026-10-15',
-            'proveedor_id' => $proveedor->id, 'documento_proveedor' => 'F-123',
+            'proveedor_id' => $proveedor->id, 'documento_proveedor' => '123',
             'productos' => [
                 ['id_producto' => $firstProductId, 'cantidad' => 2, 'precio_entrada' => 1000],
                 ['id_producto' => $secondProductId, 'cantidad' => 4, 'precio_entrada' => 8000],
@@ -260,7 +260,7 @@ class InventoryMovementTest extends TestCase
         $this->assertDatabaseHas('productos', ['id_producto' => $secondProductId, 'stock' => 11]);
         $this->assertDatabaseHas('inventario_movimientos', [
             'id_producto' => $firstProductId, 'cantidad' => 2, 'precio_entrada' => 2000,
-            'cantidad_adquirida' => 2, 'proveedor_id' => $proveedor->id, 'documento_proveedor' => 'F-123',
+            'cantidad_adquirida' => 2, 'proveedor_id' => $proveedor->id, 'documento_proveedor' => '123',
         ]);
         $this->assertDatabaseCount('inventario_movimientos', 2);
         $this->get(route('catalogo.index'))->assertOk()->assertSee('1.190');
@@ -721,21 +721,21 @@ class InventoryMovementTest extends TestCase
         $otherSupplier = Proveedor::factory()->create();
         $base = [
             'tipo' => 'ingreso', 'motivo' => 'Compra / Adquisición', 'fecha_evento' => now()->toDateString(),
-            'proveedor_id' => $supplier->id, 'documento_proveedor' => ' ab-001 ',
+            'proveedor_id' => $supplier->id, 'documento_proveedor' => '123001',
             'productos' => [
                 ['id_producto' => $productId, 'cantidad' => 2, 'precio_entrada' => 100],
                 ['id_producto' => $secondProductId, 'cantidad' => 2, 'precio_entrada' => 100],
             ],
         ];
         $this->actingAs($admin)->post(route('inventario.movimientos.store'), $base)->assertSessionHasNoErrors();
-        $this->assertSame(2, InventarioMovimiento::where('documento_proveedor', 'AB-001')->count());
+        $this->assertSame(2, InventarioMovimiento::where('documento_proveedor', '123001')->count());
 
-        DB::table('inventario_movimientos')->where('proveedor_id', $supplier->id)->update(['documento_proveedor' => ' ab-001 ']);
-        $this->post(route('inventario.movimientos.store'), [...$base, 'documento_proveedor' => 'Ab-001'])
+        DB::table('inventario_movimientos')->where('proveedor_id', $supplier->id)->update(['documento_proveedor' => '123001']);
+        $this->post(route('inventario.movimientos.store'), [...$base, 'documento_proveedor' => '123001'])
             ->assertSessionHasErrors('documento_proveedor');
         $this->post(route('inventario.movimientos.store'), [
             'tipo' => 'adquisicion', 'motivo' => 'Compra / Adquisición', 'fecha_evento' => now()->toDateString(),
-            'proveedor_id' => $supplier->id, 'documento_proveedor' => 'AB-001',
+            'proveedor_id' => $supplier->id, 'documento_proveedor' => '123001',
             'id_producto' => $productId, 'cantidad' => 2, 'precio_entrada' => 100,
         ])->assertSessionHasErrors('documento_proveedor');
         $this->assertDatabaseCount('inventario_movimientos', 2);
@@ -864,6 +864,52 @@ class InventoryMovementTest extends TestCase
             ]],
         ])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('productos', ['id_producto' => $productId, 'precio' => 500]);
+    }
+
+    public function test_supplier_document_accepts_only_ten_digits(): void
+    {
+        [$admin, $productId] = $this->createInventoryFixture(3);
+        $supplier = Proveedor::factory()->create();
+        $base = [
+            'tipo' => 'ingreso',
+            'motivo' => 'Compra / Adquisición',
+            'fecha_evento' => now()->toDateString(),
+            'proveedor_id' => $supplier->id,
+            'productos' => [['id_producto' => $productId, 'cantidad' => 1, 'precio_entrada' => 100]],
+        ];
+        $this->actingAs($admin)
+            ->post(route('inventario.movimientos.store'), [...$base, 'documento_proveedor' => '123ABC'])
+            ->assertSessionHasErrors('documento_proveedor');
+        $this->post(route('inventario.movimientos.store'), [...$base, 'documento_proveedor' => '12345678901'])
+            ->assertSessionHasErrors('documento_proveedor');
+        $this->post(route('inventario.movimientos.store'), [...$base, 'documento_proveedor' => '1234567890'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_inventory_filter_searches_name_or_code_and_keeps_the_submitted_text(): void
+    {
+        [$admin, $productId] = $this->createInventoryFixture(3);
+        InventarioMovimiento::create([
+            'id_producto' => $productId,
+            'tipo' => 'ajuste',
+            'cantidad' => 0,
+            'stock_anterior' => 3,
+            'stock_nuevo' => 3,
+            'motivo' => 'Ajuste de inventario',
+            'fecha_evento' => now()->toDateString(),
+        ]);
+        $this->actingAs($admin)
+            ->get(route('inventario.movimientos', ['buscar_producto' => 'Producto de prueba']))
+            ->assertOk()
+            ->assertViewHas('movimientos', fn ($movimientos): bool => $movimientos->total() === 1)
+            ->assertSee('name="buscar_producto"', false)
+            ->assertSee('value="Producto de prueba"', false);
+
+        $product = DB::table('productos')->where('id_producto', $productId)->first();
+        $this->get(route('inventario.movimientos', ['buscar_producto' => $product->codigo_barra]))
+            ->assertOk()
+            ->assertViewHas('movimientos', fn ($movimientos): bool => $movimientos->total() === 1)
+            ->assertSee('value="'.$product->codigo_barra.'"', false);
     }
 
     private function createInventoryFixture(int $stock): array

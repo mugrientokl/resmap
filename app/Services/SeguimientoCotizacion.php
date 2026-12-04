@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\CotizacionVersion;
 use App\Models\OrdenCompra;
@@ -96,11 +97,11 @@ class SeguimientoCotizacion
         $nombre = fn (?int $id): ?string => $id ? ($usuarios[$id] ?? null) : null;
 
         $unidades = collect($solicitud->detalles_productos ?? [])->sum(fn (array $detalle): int => (int) ($detalle['cantidad'] ?? 0));
+        $cliente = Cliente::desdeSnapshot($solicitud->snapshotDatosCliente());
         $agregar(
             $solicitud->fecha,
             'Solicitud recibida',
-            $solicitud->cliente->nombre.' solicitó '.$unidades.' unidad(es)'
-                .($solicitud->metodo_entrega ? ' con '.($solicitud->metodo_entrega === 'despacho' ? 'despacho' : 'retiro en tienda') : '').'.'
+            $cliente->nombreCompleto().' solicitó '.$unidades.' unidad(es).'
         );
 
         $primeraReserva = $cotizacion?->reservas->sortBy('created_at')->first();
@@ -114,7 +115,7 @@ class SeguimientoCotizacion
             $agregar(
                 $version->created_at,
                 "Versión {$numero} creada",
-                'Total '.$pesos($version->total).($responsable ? ' · preparada por '.$responsable : '').' · válida hasta '.$version->vigente_hasta->format('d/m/Y H:i').'.'
+                'Total '.$pesos($version->total).($responsable ? ' · preparada por '.$responsable : '').' · válida hasta '.($version->vigente_hasta?->format('d/m/Y H:i') ?? 'fecha no informada').'.'
             );
 
             if ($version->enviada_at) {
@@ -192,7 +193,7 @@ class SeguimientoCotizacion
                 $agregar($venta->stock_descontado_at, 'Stock descontado del inventario', 'Salida registrada para esta venta.', 'exito');
             }
             if ($venta->estado_entrega === 'entregada') {
-                $agregar($venta->entregada_at, 'Entrega registrada', $venta->metodo_entrega === 'despacho' ? 'Despacho entregado al cliente.' : 'Retiro realizado por el cliente.', 'exito');
+                $agregar($venta->entregada_at, 'Entrega registrada', 'Venta entregada al cliente.', 'exito');
             }
         }
 

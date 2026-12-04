@@ -14,7 +14,7 @@
         </div>
     @endif
 
-    <form action="{{ route('productos.update', $producto->id_producto, absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-codigo-original="{{ $producto->codigo_barra }}" onsubmit="return validateProductForm(this)">
+    <form action="{{ route('productos.update', $producto->id_producto, absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-unsaved-changes data-codigo-original="{{ $producto->codigo_barra }}" onsubmit="return validateProductForm(this)">
         @csrf
         @method('PUT')
 

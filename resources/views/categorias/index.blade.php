@@ -121,7 +121,7 @@
 
 <div id="createModal" class="categorias-modal-backdrop" hidden>
     <div role="dialog" aria-modal="true" aria-labelledby="create-modal-title" class="categorias-modal-panel overflow-hidden">
-        <form action="{{ route('categorias.store', absolute: false) }}" method="POST" onsubmit="return validateCategoryForm(this)">
+        <form action="{{ route('categorias.store', absolute: false) }}" method="POST" data-unsaved-changes onsubmit="return validateCategoryForm(this)">
             @csrf
             <input type="hidden" name="form_type" value="create">
             <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
@@ -163,7 +163,7 @@
 
 <div id="editModal" class="categorias-modal-backdrop" hidden>
     <div role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="categorias-modal-panel overflow-hidden">
-        <form id="editForm" method="POST" onsubmit="return validateCategoryForm(this)">
+        <form id="editForm" method="POST" data-unsaved-changes onsubmit="return validateCategoryForm(this)">
             @csrf
             @method('PUT')
             <input type="hidden" name="form_type" value="edit">
@@ -225,9 +225,11 @@
     }
 
     function openEditModal(id, nombre, descripcion) {
-        document.getElementById('editForm').action = "/categorias/" + id;
+        const form = document.getElementById('editForm');
+        form.action = "/categorias/" + id;
         document.getElementById('edit_nombre_categoria').value = nombre;
         document.getElementById('edit_descripcion').value = descripcion;
+        window.resmapUnsavedChanges?.reset(form);
         const modal = document.getElementById('editModal');
         modal.hidden = false;
         modal.classList.add('is-open');

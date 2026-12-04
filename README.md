@@ -1,6 +1,6 @@
 # RESMAP
 
-Sistema web para administrar repuestos y maquinaria: catálogo público, inventario, ventas POS, solicitudes web, clientes, usuarios, notificaciones, reportes, auditoría y respaldos.
+Sistema web para administrar repuestos y maquinaria: catálogo público, inventario, ventas POS, solicitudes web, clientes, usuarios, reportes, auditoría y respaldos.
 
 ## Requisitos
 
@@ -35,7 +35,7 @@ Las cuentas de prueba del `UserSeeder` son `admin` y `vendedor1`. Sus contraseñ
 - `/catalogo`: búsqueda de productos y creación de solicitudes web.
 - `/login`: inicio de sesión por usuario o correo.
 - `/password/forgot`: recuperación de contraseña.
-- `/productos`: inventario paginado, etiquetas, búsqueda y exportación CSV/PDF.
+- `/productos`: inventario paginado, etiquetas, búsqueda y exportación CSV/PDF. La búsqueda filtra tras un segundo sin escribir y actualiza solo el listado y su paginación, conservando el foco y la selección del buscador; la X permite borrar la búsqueda. El detalle muestra el precio de venta unitario vigente con IVA y su neto sin IVA, respetando las ofertas y el IVA configurado.
 - `/pos`: búsqueda por código de barras, carrito y registro de ventas.
 - `/solicitudes-web`: gestión de solicitudes por administrador y vendedor.
 - `/inventario/movimientos`: ajustes y trazabilidad del stock; exige seleccionar primero el tipo y un movimiento compatible. Las cantidades y el nuevo stock admiten hasta cinco dígitos (99999), y la fecha del evento no puede ser futura. Un folio opcional no puede reutilizarse para el mismo proveedor en otra operación; varios productos de una misma operación comparten el folio. Los folios se comparan sin distinguir mayúsculas ni espacios iniciales/finales. Permite registrar proveedores al ingresar una adquisición cuando se cuenta con los permisos correspondientes.
@@ -49,7 +49,7 @@ Las cuentas de prueba del `UserSeeder` son `admin` y `vendedor1`. Sus contraseñ
 - `/perfil`: permite cambiar la contraseña indicando la contraseña actual.
 - `/categorias`: gestión de categorías mediante modales.
 - `/clientes`: gestión de clientes.
-- `/notificaciones`: avisos de stock crítico y solicitudes nuevas; la papelera permite restaurar o eliminar definitivamente todos los avisos propios.
+- El stock crítico se muestra directamente en el dashboard y en inventario; la navegación de inventario indica la cantidad pendiente. Cotizaciones y servicios conservan su indicador dentro de su propio módulo.
 
 Los administradores pueden configurar permisos individuales de vendedores en `/usuarios`; las cuentas existentes conservan sus accesos anteriores hasta que se guarden sus permisos. Al habilitar una acción se habilita también la visualización del módulo. El dashboard incluye indicadores de ventas y stock; los reportes incluyen ventas y stock. El POS y las cotizaciones usan datos de clientes y productos, y registrar una venta puede actualizar clientes y descontar inventario. Registrar una venta desde una cotización o servicio requiere permisos de gestión de cotizaciones y de registro de ventas. Usuarios, respaldos y actividad siguen reservados a administradores.
 
@@ -65,7 +65,7 @@ Las ofertas se activan y retiran manualmente, indicando un precio de oferta infe
 - `app/Models`: representa tablas y relaciones Eloquent.
 - `app/Observers/AuditoriaObserver.php`: registra automáticamente creación, edición y eliminación.
 - `app/Rules/RutChileno.php`: valida formato y dígito verificador de RUT.
-- `app/Notifications`: notificaciones de solicitudes y stock crítico.
+- `app/Notifications`: correos internos de solicitudes, cotizaciones y recuperación de contraseña.
 - `app/Console/Commands/BackupDatabase.php`: crea backups ZIP verificados de toda la base de datos y de los archivos subidos.
 - `app/Console/Commands/RestoreDatabaseBackup.php`: restaura un ZIP verificado tras crear primero un backup de seguridad.
 - `app/Http/Middleware/RoleMiddleware.php`: restringe rutas por rol.

@@ -37,6 +37,7 @@ class InventarioMovimientoController extends Controller
     {
         $filters = $request->validate([
             'producto' => ['nullable', 'integer', 'exists:productos,id_producto'],
+            'buscar_producto' => ['nullable', 'string', 'max:255'],
             'tipo' => ['nullable', 'string', 'in:adquisicion,merma,ajuste,ingreso,egreso'],
             'motivo' => ['nullable', 'string', 'max:255'],
             'fecha_desde' => ['nullable', 'date_format:Y-m-d'],
@@ -46,6 +47,19 @@ class InventarioMovimientoController extends Controller
         $movimientos = InventarioMovimiento::with(['producto.categoria', 'usuario', 'venta.cliente'])
             ->when(isset($filters['producto']), function ($query) use ($filters): void {
                 $query->where('id_producto', $filters['producto']);
+            })
+            ->when(isset($filters['buscar_producto']) && ! isset($filters['producto']), function ($query) use ($filters): void {
+                $busqueda = trim($filters['buscar_producto']);
+                if ($busqueda !== '') {
+                    $query->whereHas('producto', function ($producto) use ($busqueda): void {
+                        $termino = '%'.mb_strtolower($busqueda, 'UTF-8').'%';
+                        $producto->where(function ($consulta) use ($termino): void {
+                            $consulta->whereRaw('LOWER(nombre) LIKE ?', [$termino])
+                                ->orWhereRaw('LOWER(codigo_barra) LIKE ?', [$termino])
+                                ->orWhereRaw('LOWER(codigo_origen) LIKE ?', [$termino]);
+                        });
+                    });
+                }
             })
             ->when(isset($filters['tipo']), function ($query) use ($filters): void {
                 $query->where('tipo', $filters['tipo']);
@@ -212,7 +226,10 @@ class InventarioMovimientoController extends Controller
     public function store(Request $request)
     {
         if (\is_string($request->input('documento_proveedor'))) {
-            $request->merge(['documento_proveedor' => mb_strtoupper(trim($request->input('documento_proveedor')))]);
+            $documento = trim((string) $request->input('documento_proveedor'));
+            $request->merge([
+                'documento_proveedor' => $documento === '' ? null : $documento,
+            ]);
         }
         $multiple = $request->has('productos');
         $requiereProveedor = $request->input('tipo') === 'adquisicion'
@@ -223,7 +240,7 @@ class InventarioMovimientoController extends Controller
             'motivo' => ['required', 'string', 'max:255'],
             'fecha_evento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'proveedor_id' => [Rule::requiredIf($requiereProveedor), 'nullable', 'integer', 'exists:proveedores,id'],
-            'documento_proveedor' => ['nullable', 'string', 'max:100'],
+            'documento_proveedor' => ['nullable', 'string', 'regex:/^[0-9]{1,10}$/'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ];
         $esCompra = $request->input('tipo') === 'adquisicion' || $request->input('motivo') === 'Compra / Adquisición';
@@ -256,6 +273,7 @@ class InventarioMovimientoController extends Controller
             'cantidad.regex' => 'La cantidad admite como máximo cinco dígitos.',
             'stock_nuevo.max' => 'El nuevo stock máximo es 99999.',
             'stock_nuevo.regex' => 'El nuevo stock admite como máximo cinco dígitos.',
+            'documento_proveedor.regex' => 'El folio admite solo números enteros y hasta 10 dígitos.',
         ], ['motivo' => 'movimiento']);
 
         if ($validated['motivo'] === 'Devolución' && ($validated['tipo'] ?? 'ajuste') !== 'egreso') {

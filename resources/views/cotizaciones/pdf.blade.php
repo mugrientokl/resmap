@@ -18,7 +18,7 @@
         .number { color: #9f2f25; font-size: 21px; font-weight: bold; text-align: right; }
         .number h1 { display: inline; font-size: 21px; margin: 0; }
         .number .quote-number { display: inline; margin-left: 8px; }
-        .client { background: #faf7f6; border-left: 3px solid #9f2f25; line-height: 1.45; margin: 20px 0; padding: 8px 10px; }
+        .client { background: #faf7f6; border-left: 3px solid #9f2f25; line-height: 1.35; margin: 14px 0; padding: 6px 8px; }
         .client-grid { border-collapse: collapse; table-layout: fixed; width: 100%; }
         .client-grid td { overflow-wrap: break-word; padding: 2px 6px 2px 0; vertical-align: top; }
         .client-grid strong.label { color: #57534e; }
@@ -69,36 +69,50 @@
     <div class="client">
         <strong>CLIENTE</strong>
         <table class="client-grid">
-            <tr>
-                <td style="width: 34%;"><strong class="label">Razón social:</strong> {{ $cliente->nombre }}</td>
-                <td style="width: 33%;"><strong class="label">RUT:</strong> {{ $cliente->rut_formateado }}</td>
-                <td style="width: 33%;"><strong class="label">Giro:</strong> {{ $cliente->giro ?: 'No informado' }}</td>
-            </tr>
-            <tr>
-                <td>@if(filled($cliente->contacto))<strong class="label">Atención / contacto:</strong> {{ $cliente->contacto }}@endif</td>
-                <td><strong class="label">Correo:</strong> {{ $cliente->correo ?: 'No informado' }}</td>
-                <td><strong class="label">Teléfono:</strong> {{ $cliente->telefono ?: 'No informado' }}</td>
-            </tr>
-            @if(filled($version->cotizacion->solicitud->cargo))
+            @if($cliente->tipo_cliente === 'Persona')
+                <tr>
+                    <td style="width: 50%;"><strong class="label">Nombre:</strong> {{ $cliente->nombreCompleto() }}</td>
+                    <td style="width: 50%;"><strong class="label">Teléfono:</strong> {{ $cliente->telefono ?: 'No informado' }}</td>
+                </tr>
+                <tr>
+                    <td><strong class="label">Correo:</strong> {{ $cliente->correo ?: 'No informado' }}</td>
+                    <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
+                </tr>
+                <tr>
+                    <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
+                    <td><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
+                </tr>
+            @else
+                <tr>
+                    <td style="width: 34%;"><strong class="label">Razón social:</strong> {{ $cliente->nombreCompleto() }}</td>
+                    <td style="width: 33%;"><strong class="label">RUT:</strong> {{ $cliente->rut_formateado }}</td>
+                    <td style="width: 33%;"><strong class="label">Giro:</strong> {{ $cliente->giro ?: 'No informado' }}</td>
+                </tr>
+                <tr>
+                    <td>@if(filled($cliente->contacto))<strong class="label">Atención / contacto:</strong> {{ $cliente->contacto }}@endif</td>
+                    <td><strong class="label">Correo:</strong> {{ $cliente->correo ?: 'No informado' }}</td>
+                    <td><strong class="label">Teléfono:</strong> {{ $cliente->telefono ?: 'No informado' }}</td>
+                </tr>
+            @endif
+            @if($cliente->tipo_cliente === 'Empresa' && filled($version->cotizacion->solicitud->cargo))
                 <tr>
                     <td><strong class="label">Cargo / área:</strong> {{ $version->cotizacion->solicitud->cargo }}</td>
                     <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
                     <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
                 </tr>
-            @else
+            @elseif($cliente->tipo_cliente !== 'Persona')
                 <tr>
                     <td><strong class="label">Región:</strong> {{ $cliente->region ?: 'No informada' }}</td>
                     <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
                     <td><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
                 </tr>
             @endif
-            @if(filled($version->cotizacion->solicitud->cargo))
+            @if($cliente->tipo_cliente === 'Empresa' && filled($version->cotizacion->solicitud->cargo))
                 <tr>
-                    <td><strong class="label">Comuna:</strong> {{ $cliente->comuna ?: 'No informada' }}</td>
-                    <td><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
+                    <td colspan="2"><strong class="label">Ciudad:</strong> {{ $cliente->ciudad ?: 'No informada' }}</td>
                     <td><strong class="label">Dirección:</strong> {{ $cliente->direccion ?: 'No informada' }}</td>
                 </tr>
-            @else
+            @elseif($cliente->tipo_cliente === 'Empresa')
                 <tr>
                     <td colspan="3"><strong class="label">Dirección:</strong> {{ $cliente->direccion ?: 'No informada' }}</td>
                 </tr>
@@ -130,7 +144,6 @@
                 <table class="totals">
                     <tr><td>Neto</td><td class="right">$ {{ number_format($version->neto, 0, ',', '.') }}</td></tr>
                     <tr><td>IVA</td><td class="right">$ {{ number_format($version->iva, 0, ',', '.') }}</td></tr>
-                    <tr><td>Despacho</td><td class="right">$ {{ number_format($version->costo_despacho, 0, ',', '.') }}</td></tr>
                     <tr class="grand-total"><td>TOTAL</td><td class="right">$ {{ number_format($version->total, 0, ',', '.') }}</td></tr>
                 </table>
             </td>

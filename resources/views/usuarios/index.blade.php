@@ -148,16 +148,16 @@
                 </div>
                 <button type="button" id="close-create-user" class="categorias-modal-close" aria-label="Cerrar formulario">&times;</button>
             </div>
-            <form id="create-user-form" method="POST" action="{{ route('usuarios.store') }}" class="mt-6 grid gap-4 md:grid-cols-2" data-confirm-message="¿Confirmas crear esta cuenta de usuario con los datos ingresados?" data-confirm-title="Crear usuario" data-confirm-text="Crear cuenta">
+            <form id="create-user-form" method="POST" action="{{ route('usuarios.store') }}" class="mt-6 grid gap-4 md:grid-cols-2" data-unsaved-changes data-confirm-message="¿Confirmas crear esta cuenta de usuario con los datos ingresados?" data-confirm-title="Crear usuario" data-confirm-text="Crear cuenta">
                 @csrf
                 <label for="nuevo-nombre" class="block text-sm font-bold text-gray-700">Nombre
-                    <input id="nuevo-nombre" name="nombre" value="{{ old('nombre') }}" required maxlength="255" class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
+                    <input id="nuevo-nombre" name="nombre" value="{{ old('nombre') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
                 </label>
                 <label for="nuevo-apellido-materno" class="block text-sm font-bold text-gray-700">Apellido materno
-                    <input id="nuevo-apellido-materno" name="apellido_materno" value="{{ old('apellido_materno') }}" required maxlength="255" class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
+                    <input id="nuevo-apellido-materno" name="apellido_materno" value="{{ old('apellido_materno') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
                 </label>
                 <label for="nuevo-apellido-paterno" class="block text-sm font-bold text-gray-700">Apellido paterno
-                    <input id="nuevo-apellido-paterno" name="apellido_paterno" value="{{ old('apellido_paterno') }}" required maxlength="255" class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
+                    <input id="nuevo-apellido-paterno" name="apellido_paterno" value="{{ old('apellido_paterno') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
                 </label>
                 <label for="nuevo-run" class="block text-sm font-bold text-gray-700">RUN
                     <input id="nuevo-run" name="run" value="{{ old('run') }}" required maxlength="20" placeholder="12.345.678-5" data-rut class="mt-2 w-full rounded-lg border border-gray-300 p-3 font-normal focus:border-[#b52f25] focus:outline-none focus:ring-2 focus:ring-[#f7e8e6]">
@@ -269,7 +269,7 @@
                                             <span data-permissions-count aria-live="polite" class="rounded-full bg-white px-2 py-1 text-xs">{{ count($permisosUsuario) }} {{ count($permisosUsuario) === 1 ? 'seleccionado' : 'seleccionados' }}</span>
                                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
                                         </summary>
-                                        <form method="POST" action="{{ route('usuarios.permisos.update', $usuario) }}" class="space-y-4 border-t border-[#ead8d5] p-4">
+                                        <form method="POST" action="{{ route('usuarios.permisos.update', $usuario) }}" class="space-y-4 border-t border-[#ead8d5] p-4" data-unsaved-changes>
                                             @csrf
                                             @method('PUT')
                                             @include('usuarios.permisos', ['seleccionados' => $permisosUsuario])

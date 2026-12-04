@@ -50,7 +50,7 @@ class ZonasAtencionTest extends TestCase
 
     public function test_public_form_and_configuration_render_available_cities(): void
     {
-        $this->get(route('servicios.index'))->assertOk()
+        $this->get(route('home'))->assertOk()
             ->assertSee('Los Ángeles')
             ->assertSee('id="ciudad_servicio"', false);
 
@@ -71,8 +71,9 @@ class ZonasAtencionTest extends TestCase
             'tipo_cliente' => 'Persona',
             'rut' => '12345678-5',
             'nombre_cliente' => 'Cliente',
-            'contacto' => 'Contacto',
+            'apellido' => 'Prueba',
             'correo_cliente' => 'cliente@example.test',
+            'telefono_cliente' => '+56912345678',
             'region_cliente' => 'Biobío',
             'comuna_cliente' => 'Los Ángeles',
             'ciudad_cliente' => 'Nacimiento',
@@ -81,7 +82,7 @@ class ZonasAtencionTest extends TestCase
         $this->assertDatabaseCount('ventas', 0);
     }
 
-    public function test_catalog_rejects_an_outside_city_and_outside_dispatch_address(): void
+    public function test_catalog_rejects_an_outside_city_and_ignores_removed_delivery_fields(): void
     {
         Notification::fake();
         $producto = $this->crearProducto();
@@ -99,11 +100,11 @@ class ZonasAtencionTest extends TestCase
             'direccion_region' => 'Biobío',
             'direccion_comuna' => 'Los Ángeles',
             'direccion_ciudad' => 'Nacimiento',
-        ])->assertSessionHasErrors('direccion_ciudad');
-        $this->assertDatabaseCount('solicitud_webs', 0);
-
-        $this->post(route('catalogo.solicitudes.store'), $datos)->assertSessionHasNoErrors();
+        ])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('solicitud_webs', 1);
+        $solicitud = DB::table('solicitud_webs')->first();
+        $this->assertNull($solicitud->metodo_entrega);
+        $this->assertNull($solicitud->direccion_calle);
     }
 
     public function test_pos_rejects_a_city_from_a_different_commune_without_discounting_stock(): void
@@ -111,6 +112,8 @@ class ZonasAtencionTest extends TestCase
         $producto = $this->crearProducto();
         $admin = User::factory()->create(['rol' => 'Administrador']);
         $this->actingAs($admin)->postJson('/ventas', [
+            'con_datos_cliente' => true,
+            'tipo_cliente' => 'Empresa',
             'tipo_documento' => 'Factura Electrónica',
             'medio_pago' => 'Efectivo',
             'rut' => '12345678-5',
@@ -118,6 +121,7 @@ class ZonasAtencionTest extends TestCase
             'contacto' => 'Contacto',
             'giro_cliente' => 'Comercio',
             'correo_cliente' => 'cliente@example.test',
+            'telefono_cliente' => '+56912345678',
             'direccion_cliente' => 'Calle 123',
             'region_cliente' => 'Biobío',
             'comuna_cliente' => 'Los Ángeles',
@@ -155,9 +159,11 @@ class ZonasAtencionTest extends TestCase
     private function datosServicio(): array
     {
         return [
+            'tipo_cliente' => 'Empresa',
             'rut' => '12345678-5',
             'nombre' => 'Cliente',
             'contacto' => 'Contacto',
+            'giro' => 'Servicios',
             'correo' => 'cliente@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',

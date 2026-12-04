@@ -8,6 +8,7 @@ use App\Models\CotizacionVersion;
 use App\Models\SolicitudWeb;
 use App\Models\User;
 use App\Models\Venta;
+use App\Services\ResumenInternoVentaPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -35,9 +36,17 @@ class ResumenInternoVentaTest extends TestCase
 
         $this->actingAs($vendedor)->postJson('/ventas', [
             'con_datos_cliente' => false,
+            'medio_pago' => 'Tarjeta',
             'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
         ])
             ->assertUnprocessable()
+            ->assertJsonValidationErrors('folio_sii');
+        $this->postJson('/ventas', [
+            'con_datos_cliente' => false,
+            'medio_pago' => 'Tarjeta',
+            'folio_sii' => 12345678901,
+            'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
+        ])->assertUnprocessable()
             ->assertJsonValidationErrors('folio_sii');
         $this->actingAs($vendedor)->postJson('/ventas', [
             'con_datos_cliente' => false,
@@ -63,6 +72,27 @@ class ResumenInternoVentaTest extends TestCase
         $this->assertSame(2380, (int) $venta->total);
         $this->assertDatabaseCount('clientes', 0);
         $this->assertSame(3, (int) DB::table('productos')->where('id_producto', $productoId)->value('stock'));
+
+        $this->postJson('/ventas', [
+            'con_datos_cliente' => false,
+            'medio_pago' => 'Efectivo',
+            'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
+        ])->assertCreated()
+            ->assertJsonPath('resultado.venta.folio_sii', null);
+
+        $ventaEfectivo = Venta::query()->latest('id_venta')->firstOrFail();
+        $this->assertNull($ventaEfectivo->folio_sii);
+        $this->assertSame(2, (int) DB::table('productos')->where('id_producto', $productoId)->value('stock'));
+
+        $this->postJson('/ventas', [
+            'con_datos_cliente' => false,
+            'medio_pago' => 'Transferencia',
+            'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
+        ])->assertCreated();
+
+        $ventaTransferencia = Venta::query()->latest('id_venta')->firstOrFail();
+        $this->assertNull($ventaTransferencia->folio_sii);
+        $this->assertSame(1, (int) DB::table('productos')->where('id_producto', $productoId)->value('stock'));
 
         $this->get('/pos')
             ->assertOk()
@@ -95,23 +125,8 @@ class ResumenInternoVentaTest extends TestCase
         $datosVenta = [
             'tipo_documento' => 'Boleta Electrónica',
             'medio_pago' => 'Efectivo',
-            'forma_pago' => 'Contado',
-            'rut' => '12.345.678-5',
-            'nombre_cliente' => 'Cliente POS',
-            'contacto' => 'Contacto POS',
-            'giro_cliente' => 'Comercio de repuestos',
-            'correo_cliente' => 'cliente@example.test',
-            'direccion_cliente' => 'Av. Norte 123',
-            'region_cliente' => 'Biobío',
-            'comuna_cliente' => 'Los Ángeles',
-            'ciudad_cliente' => 'Los Ángeles',
-            'acteco_emisor' => '453000',
-            'tipo_venta' => 'del_giro',
-            'tipo_compra' => 'del_giro',
             'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
         ];
-        $datosIncompletos = $datosVenta;
-        unset($datosIncompletos['acteco_emisor']);
 
         $this->actingAs($vendedor)
             ->postJson('/ventas', [...$datosVenta, 'detalles' => []])
@@ -119,28 +134,16 @@ class ResumenInternoVentaTest extends TestCase
             ->assertJsonValidationErrors('detalles');
         $this->assertDatabaseCount('clientes', 0);
 
-        $this->actingAs($vendedor)
-            ->postJson('/ventas', $datosIncompletos)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('acteco_emisor');
-        $this->assertDatabaseCount('ventas', 0);
-
         $this->actingAs($vendedor)->postJson('/ventas', $datosVenta)->assertCreated();
 
         $venta = Venta::firstOrFail();
-        $this->assertSame('Comercio de repuestos', $venta->datos_resumen['giro']);
-        $this->assertSame('Los Ángeles', $venta->datos_resumen['comuna']);
-        $this->assertSame('Contacto Pos', $venta->datos_resumen['contacto']);
-        $this->assertSame('Los Ángeles', $venta->datos_resumen['ciudad']);
+        $this->assertNull($venta->datos_cliente);
+        $this->assertArrayNotHasKey('giro', $venta->datos_resumen);
         $this->assertSame('del_giro', $venta->datos_resumen['tipo_venta']);
         $this->assertSame('del_giro', $venta->datos_resumen['tipo_compra']);
         $this->assertSame('Contado', $venta->datos_resumen['forma_pago']);
-        $this->assertSame('Venta de partes, piezas y accesorios para vehículos automotores', $venta->datos_resumen['giro_emisor']);
-        $this->assertDatabaseHas('clientes', [
-            'rut' => '12345678-5',
-            'comuna' => 'Los Ángeles',
-            'ciudad' => 'Los Ángeles',
-        ]);
+        $this->assertNotEmpty($venta->datos_resumen['giro_emisor']);
+        $this->assertDatabaseCount('clientes', 0);
 
         $this->get('/pos')
             ->assertOk()
@@ -163,10 +166,7 @@ class ResumenInternoVentaTest extends TestCase
             'despacho' => 0,
             'logoDataUri' => '',
         ])
-            ->assertSeeText('Giro: Comercio de repuestos')
-            ->assertSeeText('Comuna: Los Ángeles')
-            ->assertSeeText('Ciudad: Los Ángeles')
-            ->assertSeeText('Atención / contacto: Contacto Pos')
+            ->assertDontSeeText('CLIENTE / RECEPTOR')
             ->assertSeeText('Tipo de compra: Del giro')
             ->assertSeeInOrder(['Código', 'Producto'])
             ->assertDontSeeText('Modalidad de entrega');
@@ -218,7 +218,7 @@ class ResumenInternoVentaTest extends TestCase
         ];
 
         $this->actingAs($vendedor)->postJson('/ventas', $datos)->assertCreated();
-        $this->assertNull(Venta::firstOrFail()->datos_resumen['giro']);
+        $this->assertArrayNotHasKey('giro', Venta::firstOrFail()->datos_resumen);
 
         $datos['tipo_documento'] = 'Factura Electrónica';
         $datos['rut'] = '11.111.111-1';
@@ -227,6 +227,45 @@ class ResumenInternoVentaTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('giro_cliente');
         $this->assertDatabaseCount('ventas', 1);
+    }
+
+    public function test_pos_boleta_with_customer_uses_the_person_form_without_rut_or_company_fields(): void
+    {
+        $vendedor = User::factory()->create(['rol' => 'Vendedor']);
+        $categoriaId = DB::table('categorias')->insertGetId(['nombre_categoria' => 'Boleta Persona']);
+        $productoId = DB::table('productos')->insertGetId([
+            'codigo_barra' => 'BOL-PER-001',
+            'nombre' => 'Repuesto boleta persona',
+            'precio' => 1190,
+            'stock' => 2,
+            'stock_critico' => 1,
+            'id_categoria' => $categoriaId,
+        ]);
+
+        $this->actingAs($vendedor)->postJson('/ventas', [
+            'con_datos_cliente' => true,
+            'tipo_cliente' => 'Persona',
+            'tipo_documento' => 'Boleta Electrónica',
+            'medio_pago' => 'Transferencia',
+            'nombre_cliente' => 'María',
+            'apellido' => 'Soto Pérez',
+            'correo_cliente' => 'maria@example.test',
+            'telefono_cliente' => '+56987654321',
+            'region_cliente' => 'Biobío',
+            'comuna_cliente' => 'Los Ángeles',
+            'ciudad_cliente' => 'Los Ángeles',
+            'detalles' => [['id_producto' => $productoId, 'cantidad' => 1]],
+        ])->assertCreated();
+
+        $venta = Venta::query()->firstOrFail();
+        $this->assertSame('Boleta Electrónica', $venta->tipo_documento);
+        $this->assertSame('Soto Pérez', $venta->snapshotDatosCliente()['apellido']);
+        $this->assertNull($venta->snapshotDatosCliente()['rut']);
+        $this->assertDatabaseHas('clientes', [
+            'nombre' => 'María',
+            'apellido' => 'Soto Pérez',
+            'rut' => null,
+        ]);
     }
 
     public function test_quote_summary_is_only_available_when_the_sale_is_completed(): void
@@ -314,7 +353,8 @@ class ResumenInternoVentaTest extends TestCase
             'ciudad' => 'Los Ángeles',
             'contacto' => 'Contacto de prueba',
             'correo' => 'prueba@example.test',
-            'numero_oc' => 'OC-PRUEBA',
+            'telefono' => '+56912345678',
+            'numero_oc' => 'OCPRUEBA',
         ])->assertRedirect()->assertSessionHasNoErrors()
             ->assertSessionHas('success', 'Resumen interno generado. Puedes descargarlo desde el detalle de la cotización.');
         $pdfGuardado = base64_decode($venta->fresh()->resumen_interno_pdf, true);
@@ -335,6 +375,26 @@ class ResumenInternoVentaTest extends TestCase
         $this->actingAs($sinPermisos->fresh())->get($urlDescarga)->assertForbidden();
         $sinPermisos->forceFill(['permisos' => ['cotizaciones.ver']])->save();
         $this->actingAs($sinPermisos->fresh())->get($urlDescarga)->assertOk()->assertContent($pdfGuardado);
+    }
+
+    public function test_quote_summary_locks_the_only_available_service_area(): void
+    {
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        [$solicitud, $venta] = $this->crearCotizacionConVenta($admin, ['estado_venta' => 'confirmada']);
+        $venta->update(['stock_descontado_at' => now(), 'estado_pago' => 'pagado']);
+
+        $this->actingAs($admin)
+            ->get(route('solicitudes.show', $solicitud->id_solicitud))
+            ->assertOk()
+            ->assertSee('name="region" value="Biobío" data-zona-bloqueada="true"', false)
+            ->assertSee('name="comuna" value="Los Ángeles" data-zona-bloqueada="true"', false)
+            ->assertSee('name="ciudad" value="Los Ángeles" data-zona-bloqueada="true"', false)
+            ->assertSee('resumen-zona-bloqueada', false);
+
+        $html = app(ResumenInternoVentaPdf::class)->vista($venta)->render();
+        $this->assertStringContainsString('RESUMEN INTERNO', $html);
+        $this->assertStringContainsString('DOCUMENTO NO TRIBUTARIO', $html);
+        $this->assertStringContainsString('RESMAP SPA - LOS ÁNGELES', $html);
     }
 
     /**

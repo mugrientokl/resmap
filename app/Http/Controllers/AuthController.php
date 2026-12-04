@@ -37,7 +37,7 @@ class AuthController extends Controller
     {
         $request->merge(['name' => TextoPersona::normalizar($request->input('name'))]);
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', ...TextoPersona::reglas(25)],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username,'.auth()->id()],
             'current_password' => ['required', 'current_password'],
         ], [

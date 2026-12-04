@@ -5,14 +5,11 @@ namespace Tests\Feature;
 use App\Models\Cliente;
 use App\Models\User;
 use App\Models\Venta;
-use App\Notifications\NuevaCotizacionPendiente;
-use App\Notifications\ProductoStockCritico;
 use App\Services\RegistroActividad;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AccessControlTest extends TestCase
@@ -195,29 +192,6 @@ class AccessControlTest extends TestCase
         $this->get(route('perfil.show'))->assertOk()
             ->assertDontSee('href="'.route('dashboard').'"', false);
         $this->get(route('dashboard'))->assertForbidden();
-    }
-
-    public function test_revoked_modules_hide_existing_notifications(): void
-    {
-        $seller = User::factory()->create(['rol' => 'Vendedor']);
-        foreach ([
-            ['type' => ProductoStockCritico::class, 'titulo' => 'Producto privado'],
-            ['type' => NuevaCotizacionPendiente::class, 'titulo' => 'Cotización privada'],
-        ] as $aviso) {
-            DB::table('notifications')->insert([
-                'id' => (string) Str::uuid(),
-                'type' => $aviso['type'],
-                'notifiable_type' => User::class,
-                'notifiable_id' => $seller->id,
-                'data' => json_encode(['tipo' => 'solicitud', 'titulo' => $aviso['titulo'], 'mensaje' => 'Detalle']),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        $seller->forceFill(['permisos' => []])->save();
-        $this->actingAs($seller->fresh())->get(route('notificaciones.index'))->assertOk()
-            ->assertDontSee('Producto privado')->assertDontSee('Cotización privada');
     }
 
     public function test_administrator_can_create_a_seller_account(): void

@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Cliente;
 use App\Models\CotizacionVersion;
+use App\Services\CotizacionPdf;
 use App\Support\ConfiguracionSistema;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -26,11 +27,11 @@ class CotizacionCliente extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Cotización RESMAP - versión '.$this->version->numero_version,
+            subject: 'Cotización RESMAP #'.$this->version->cotizacion->solicitud_id.' - versión '.$this->version->numero_version,
             using: [
                 function (Email $message): void {
                     $rutaLogo = ConfiguracionSistema::logoRutaFisica();
-                    if ($rutaLogo !== null) {
+                    if ($rutaLogo !== null && is_file($rutaLogo)) {
                         $message->embedFromPath($rutaLogo, 'resmap-logo');
                     }
                 },
@@ -56,7 +57,7 @@ class CotizacionCliente extends Mailable
         return [
             Attachment::fromData(
                 fn (): string => $this->pdf,
-                'cotizacion-resmap-'.$this->version->id_version.'.pdf',
+                app(CotizacionPdf::class)->nombreArchivo($this->version),
             )->withMime('application/pdf'),
         ];
     }

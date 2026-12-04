@@ -2,11 +2,7 @@
 
 namespace App\Models;
 
-use App\Notifications\NuevaCotizacionPendiente;
-use App\Notifications\ProductoStockCritico;
 use App\Notifications\ResetPasswordNotification;
-use App\Notifications\SolicitudWebRecibida;
-use App\Support\ConfiguracionSistema;
 use App\Support\TextoPersona;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
@@ -14,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -69,25 +64,6 @@ class User extends Authenticatable implements CanResetPasswordContract
         return $this->rol === 'Vendedor'
             && array_key_exists($permiso, config('permisos.opciones'))
             && in_array($permiso, $this->permisos ?? config('permisos.vendedor_actual'), true);
-    }
-
-    public function notificacionesVisibles(): MorphMany
-    {
-        $consulta = $this->notifications();
-        $tipos = [];
-        if ($this->tienePermiso('productos.ver') && ConfiguracionSistema::notificacionActiva('stock_critico')) {
-            $tipos[] = ProductoStockCritico::class;
-        }
-        if ($this->tienePermiso('cotizaciones.ver')) {
-            if (ConfiguracionSistema::notificacionActiva('solicitudes')) {
-                $tipos[] = SolicitudWebRecibida::class;
-            }
-            if (ConfiguracionSistema::notificacionActiva('cotizaciones')) {
-                $tipos[] = NuevaCotizacionPendiente::class;
-            }
-        }
-
-        return $consulta->whereIn('type', $tipos);
     }
 
     public function ventas()

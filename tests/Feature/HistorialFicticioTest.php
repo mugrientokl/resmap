@@ -49,7 +49,7 @@ class HistorialFicticioTest extends TestCase
         $this->assertSame(80, DB::table('clientes')->where('correo', 'like', '%@jmail.com')->count());
         $this->assertSame(1, DB::table('auditorias')->count());
         $this->assertDatabaseHas('auditorias', ['descripcion' => 'Registro histórico']);
-        $this->assertGreaterThan(0, DB::table('notifications')->count());
+        $this->assertSame(0, DB::table('notifications')->count());
         $this->assertSame(0, DB::table('ordenes_compra')->count());
 
         $meses = DB::table('ventas')->selectRaw("strftime('%Y-%m', fecha) as mes, count(*) as cantidad")

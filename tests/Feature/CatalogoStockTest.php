@@ -19,7 +19,7 @@ class CatalogoStockTest extends TestCase
     {
         DB::table('configuraciones')->insert(['clave' => 'posicion_navegacion', 'valor' => 'izquierda']);
 
-        foreach (['home', 'catalogo.index', 'servicios.index'] as $page) {
+        foreach (['home', 'catalogo.index'] as $page) {
             $response = $this->get(route($page))->assertOk()
                 ->assertSee('navegacion-superior public-navigation')
                 ->assertSee('id="public-menu"', false)
@@ -164,6 +164,9 @@ class CatalogoStockTest extends TestCase
         $datos = [
             ...$this->validCustomerData(),
             'tipo_cliente' => 'Empresa',
+            'rut' => '12345678-5',
+            'nombre' => 'Cliente de prueba',
+            'contacto' => 'Contacto de prueba',
             'giro' => 'Venta de repuestos',
             'cargo' => 'Compras',
             'correo' => 'correo-invalido',
@@ -245,11 +248,68 @@ class CatalogoStockTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseCount('solicitud_webs', 1);
-        $this->assertDatabaseHas('clientes', [
-            'telefono' => '+56912345678',
-            'telefono_whatsapp' => '+56912345678',
-            'consentimiento_whatsapp_origen' => 'catalogo',
+        $this->assertDatabaseCount('clientes', 0);
+        $snapshot = json_decode(DB::table('solicitud_webs')->value('datos_cliente'), true);
+        $this->assertSame('+56912345678', $snapshot['telefono']);
+    }
+
+    public function test_person_quote_accepts_single_or_compound_surnames_without_rut_and_keeps_requests_separate(): void
+    {
+        $productId = $this->createProductWithStock(2);
+
+        foreach ([
+            [
+                'nombre' => 'Ana',
+                'apellido' => 'Pérez',
+                'correo' => 'ana@example.test',
+                'rut' => '12345678-5',
+                'contacto' => 'Contacto oculto',
+                'giro' => 'Giro oculto',
+                'cargo' => 'Cargo oculto',
+            ],
+            ['nombre' => 'Luis', 'apellido' => 'Soto Del Carmen', 'correo' => 'luis@example.test'],
+        ] as $persona) {
+            $this->post(route('catalogo.solicitudes.store'), [
+                ...$this->validCustomerData(),
+                ...$persona,
+                'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->assertDatabaseCount('clientes', 0);
+        $this->assertDatabaseCount('solicitud_webs', 2);
+        $this->assertDatabaseHas('solicitud_webs', [
+            'datos_cliente->nombre' => 'Ana',
+            'datos_cliente->apellido' => 'Pérez',
+            'datos_cliente->correo' => 'ana@example.test',
+            'datos_cliente->rut' => null,
+            'datos_cliente->contacto' => null,
+            'datos_cliente->giro' => null,
+            'cargo' => null,
         ]);
+        $this->assertDatabaseHas('solicitud_webs', [
+            'datos_cliente->nombre' => 'Luis',
+            'datos_cliente->apellido' => 'Soto Del Carmen',
+            'datos_cliente->correo' => 'luis@example.test',
+        ]);
+    }
+
+    public function test_person_quote_reports_each_missing_contact_and_location_field(): void
+    {
+        $productId = $this->createProductWithStock(1);
+        $datos = [
+            ...$this->validCustomerData(),
+            'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
+        ];
+
+        foreach (['correo', 'telefono', 'region', 'comuna', 'ciudad'] as $campo) {
+            $invalidos = $datos;
+            unset($invalidos[$campo]);
+            $this->post(route('catalogo.solicitudes.store'), $invalidos)
+                ->assertSessionHasErrors($campo);
+        }
+
+        $this->assertDatabaseCount('solicitud_webs', 0);
     }
 
     public function test_catalog_rejects_non_chilean_or_duplicated_phone_prefixes(): void
@@ -280,7 +340,7 @@ class CatalogoStockTest extends TestCase
             ->assertDontSee('<p class="text-base font-black">Operación completada</p>', false);
 
         $this->withSession(['success' => 'Operación de prueba'])
-            ->get(route('servicios.index'))
+            ->get(route('home'))
             ->assertOk()
             ->assertSee('Operación completada')
             ->assertSee('Operación de prueba');
@@ -292,7 +352,7 @@ class CatalogoStockTest extends TestCase
             'success' => 'Acción aprobada.',
             'rejected' => 'Acción rechazada.',
             'error' => 'No se pudo completar.',
-        ])->get(route('servicios.index'))
+        ])->get(route('home'))
             ->assertOk()
             ->assertSee('border-green-600 bg-green-50', false)
             ->assertSee('Acción aprobada.')
@@ -318,14 +378,9 @@ class CatalogoStockTest extends TestCase
         ])->assertRedirect(route('catalogo.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('clientes', [
-            'telefono' => '+56912345678',
-            'telefono_whatsapp' => '+56912345678',
-            'consentimiento_whatsapp_origen' => 'catalogo',
-        ]);
-        $this->assertDatabaseMissing('clientes', [
-            'consentimiento_whatsapp_at' => null,
-        ]);
+        $snapshot = json_decode(DB::table('solicitud_webs')->value('datos_cliente'), true);
+        $this->assertSame('+56912345678', $snapshot['telefono']);
+        $this->assertSame('catalogo', $snapshot['consentimiento_whatsapp_origen']);
     }
 
     public function test_request_can_send_whatsapp_to_the_same_number(): void
@@ -342,11 +397,8 @@ class CatalogoStockTest extends TestCase
         ])->assertRedirect(route('catalogo.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('clientes', [
-            'telefono' => '+56912345678',
-            'telefono_whatsapp' => '+56912345678',
-            'consentimiento_whatsapp_origen' => 'catalogo',
-        ]);
+        $snapshot = json_decode(DB::table('solicitud_webs')->value('datos_cliente'), true);
+        $this->assertSame('+56912345678', $snapshot['telefono_whatsapp']);
     }
 
     public function test_new_request_does_not_override_whatsapp_opt_out(): void
@@ -359,17 +411,19 @@ class CatalogoStockTest extends TestCase
             ],
         ];
         $this->post(route('catalogo.solicitudes.store'), $datos)->assertSessionHas('success');
-        DB::table('clientes')->update([
+        DB::table('clientes')->insert([
+            'rut' => '12345678-5',
+            'nombre' => 'Cliente',
             'consentimiento_whatsapp_at' => null,
             'consentimiento_whatsapp_origen' => 'whatsapp_opt_out',
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $this->post(route('catalogo.solicitudes.store'), $datos)->assertSessionHas('success');
-        $this->assertDatabaseHas('clientes', [
-            'telefono_whatsapp' => '+56912345678',
-            'consentimiento_whatsapp_at' => null,
-            'consentimiento_whatsapp_origen' => 'whatsapp_opt_out',
-        ]);
+        $snapshot = json_decode(DB::table('solicitud_webs')->latest('id_solicitud')->value('datos_cliente'), true);
+        $this->assertNull($snapshot['consentimiento_whatsapp_at']);
+        $this->assertSame('whatsapp_opt_out', $snapshot['consentimiento_whatsapp_origen']);
     }
 
     public function test_stale_alternate_number_is_ignored_when_same_number_is_selected(): void
@@ -387,9 +441,8 @@ class CatalogoStockTest extends TestCase
         ])->assertRedirect(route('catalogo.index'))
             ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('clientes', [
-            'telefono_whatsapp' => '+56912345678',
-        ]);
+        $snapshot = json_decode(DB::table('solicitud_webs')->value('datos_cliente'), true);
+        $this->assertSame('+56912345678', $snapshot['telefono_whatsapp']);
     }
 
     public function test_catalog_shows_clear_filters_button(): void
@@ -994,13 +1047,12 @@ class CatalogoStockTest extends TestCase
     private function validCustomerData(): array
     {
         return [
-            'rut' => '12345678-5',
-            'nombre' => 'Cliente de prueba',
-            'contacto' => 'Contacto de prueba',
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'Cliente',
+            'apellido' => 'De Prueba',
             'correo' => 'cliente@example.com',
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',
-            'preferencia_cotizacion' => 'solo_correo',
             'region' => 'Biobío',
             'comuna' => 'Los Ángeles',
             'ciudad' => 'Los Ángeles',

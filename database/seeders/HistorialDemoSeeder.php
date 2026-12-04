@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use App\Notifications\NuevaCotizacionPendiente;
 use App\Services\RegistroActividad;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -77,7 +75,7 @@ class HistorialDemoSeeder extends Seeder
                     'eventos_webhook_whatsapp', 'mensajes_whatsapp', 'eventos_reserva', 'reservas_inventario',
                     'eventos_facturacion', 'ordenes_compra', 'inventario_movimientos', 'cotizacion_detalles',
                     'cotizacion_versiones', 'cotizaciones', 'solicitud_webs', 'detalle_ventas', 'ventas',
-                    'notifications', 'auditorias', 'configuraciones', 'clientes', 'productos',
+                    'auditorias', 'configuraciones', 'clientes', 'productos',
                 ])
                 ->where('ENGINE', '!=', 'InnoDB')
                 ->count();
@@ -132,7 +130,6 @@ class HistorialDemoSeeder extends Seeder
             $this->crearVentasMensuales();
             $this->crearServicios();
             $this->ajustarStockFinal();
-            $this->crearNotificaciones();
             $this->validarHistoria();
             $evento = app(RegistroActividad::class)->evento(
                 'sistema',
@@ -166,7 +163,6 @@ class HistorialDemoSeeder extends Seeder
             'solicitud_webs',
             'detalle_ventas',
             'ventas',
-            'notifications',
             'auditorias',
         ] as $tabla) {
             DB::table($tabla)->delete();
@@ -778,39 +774,6 @@ class HistorialDemoSeeder extends Seeder
         }
 
         $this->resumen['Solicitudes de servicio'] = 36;
-    }
-
-    private function crearNotificaciones(): void
-    {
-        $cotizaciones = DB::table('cotizaciones')
-            ->join('solicitud_webs', 'cotizaciones.solicitud_id', '=', 'solicitud_webs.id_solicitud')
-            ->orderByDesc('solicitud_webs.fecha')
-            ->limit(36)
-            ->get(['cotizaciones.id_cotizacion', 'cotizaciones.solicitud_id', 'solicitud_webs.fecha']);
-
-        foreach ($cotizaciones as $cotizacion) {
-            $fecha = Carbon::parse($cotizacion->fecha);
-            foreach ($this->usuarios as $usuarioId) {
-                DB::table('notifications')->insert([
-                    'id' => (string) Str::uuid(),
-                    'type' => NuevaCotizacionPendiente::class,
-                    'notifiable_type' => User::class,
-                    'notifiable_id' => $usuarioId,
-                    'data' => json_encode([
-                        'tipo' => 'cotizacion_pendiente',
-                        'cotizacion_id' => $cotizacion->id_cotizacion,
-                        'titulo' => 'Nueva cotización B2B',
-                        'mensaje' => 'Cotización #'.$cotizacion->solicitud_id.' pendiente de revisión comercial.',
-                        'url' => route('solicitudes.show', $cotizacion->solicitud_id),
-                    ], JSON_THROW_ON_ERROR),
-                    'read_at' => $fecha->copy()->addHour()->min($this->ahora),
-                    'created_at' => $fecha,
-                    'updated_at' => $fecha,
-                ]);
-            }
-        }
-
-        $this->resumen['Notificaciones'] = $cotizaciones->count() * count($this->usuarios);
     }
 
     private function validarHistoria(): void

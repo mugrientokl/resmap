@@ -16,8 +16,11 @@ class VentaCotizacionService
     {
         return DB::transaction(function () use ($venta, $medioPago): Venta {
             $venta = Venta::query()->whereKey($venta->id_venta)->lockForUpdate()->firstOrFail();
-            if ($venta->cotizacion_version_id === null || $venta->estado_venta !== 'confirmada' || $venta->stock_descontado_at === null) {
-                throw ValidationException::withMessages(['venta' => 'Solo se puede confirmar el pago de una venta de cotización ya registrada.']);
+            $venta->loadMissing('solicitudServicio');
+            if (($venta->cotizacion_version_id === null && $venta->solicitudServicio === null)
+                || $venta->estado_venta !== 'confirmada'
+                || $venta->stock_descontado_at === null) {
+                throw ValidationException::withMessages(['venta' => 'Solo se puede confirmar el pago de una venta de cotización o servicio ya registrada.']);
             }
             if ($venta->estado_pago === 'pagado') {
                 return $venta;
@@ -29,6 +32,17 @@ class VentaCotizacionService
                 'medio_pago' => $medioPago,
                 'pago_confirmado_at' => now(),
             ]);
+            $venta->solicitudServicio?->update(['estado' => 'Finalizado y pagado']);
+            if ($venta->resumen_interno_pdf !== null || ! empty($venta->datos_resumen)) {
+                $datosResumen = $venta->datos_resumen ?? [];
+                $datosResumen['forma_pago'] = 'Contado';
+                $datosResumen['medio_pago'] = $medioPago;
+                $venta->update(['datos_resumen' => $datosResumen]);
+                $venta->refresh();
+                $venta->update([
+                    'resumen_interno_pdf' => base64_encode(app(ResumenInternoVentaPdf::class)->generar($venta)),
+                ]);
+            }
 
             return $venta;
         }, attempts: 3);

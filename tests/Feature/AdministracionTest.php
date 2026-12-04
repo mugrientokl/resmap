@@ -60,6 +60,12 @@ class AdministracionTest extends TestCase
                 ->assertDontSee('<section class="home-footer-info', false)
                 ->assertSee('© RESMAP 2026. Todos Los Derechos Reservados.');
         }
+
+        $this->app['auth']->forgetGuards();
+        $this->get(route('catalogo.index'))->assertOk()
+            ->assertSee('<section class="home-footer-info', false)
+            ->assertSee('© RESMAP 2026. Todos Los Derechos Reservados.')
+            ->assertSee('catalogo-filters catalogo-master-shell resmap-glass mt-2', false);
     }
 
     public function test_staff_navigation_is_lateral_and_respects_existing_permissions(): void
@@ -81,9 +87,9 @@ class AdministracionTest extends TestCase
             $this->assertStringContainsString(route('perfil.show'), $profileMenu);
             $this->assertStringContainsString(route('logout'), $profileMenu);
 
-            foreach (['notificaciones.index', 'reportes.index', 'inventario.movimientos', 'actividad.index'] as $route) {
+            foreach (['reportes.index', 'inventario.movimientos', 'actividad.index'] as $route) {
                 $this->assertStringNotContainsString(route($route), $profileMenu);
-                if ($route === 'notificaciones.index' || $role === 'Administrador') {
+                if ($role === 'Administrador') {
                     $this->assertStringContainsString('href="'.route($route).'"', $navigationLinks);
                 } else {
                     $response->assertDontSee('href="'.route($route).'"', false);
@@ -104,7 +110,7 @@ class AdministracionTest extends TestCase
     {
         $admin = User::factory()->create(['rol' => 'Administrador']);
 
-        foreach (['dashboard', 'categorias.index', 'proveedores.index', 'usuarios.index', 'backups.index', 'configuracion.index', 'notificaciones.index'] as $page) {
+        foreach (['dashboard', 'categorias.index', 'proveedores.index', 'usuarios.index', 'backups.index', 'configuracion.index'] as $page) {
             $response = $this->actingAs($admin)->get(route($page))->assertOk();
             $this->assertMatchesRegularExpression(
                 '/<a href="'.preg_quote(route($page), '/').'"[^>]*aria-current="page"/',
@@ -200,8 +206,8 @@ class AdministracionTest extends TestCase
         $this->actingAs($admin)
             ->get(route('configuracion.index', ['seccion' => 'notificaciones']))
             ->assertOk()
-            ->assertSee('Tipos de notificación')
-            ->assertSee('Stock crítico de productos');
+            ->assertSee('Correos operativos internos')
+            ->assertDontSee('Stock crítico de productos');
 
         $this->actingAs($admin)
             ->put(route('configuracion.notificaciones.actualizar'), [
@@ -209,10 +215,51 @@ class AdministracionTest extends TestCase
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('configuraciones', ['clave' => 'notificacion_stock_critico', 'valor' => '0']);
         $this->assertDatabaseHas('configuraciones', ['clave' => 'notificacion_cotizaciones', 'valor' => '0']);
         $this->assertDatabaseHas('configuraciones', ['clave' => 'notificacion_solicitudes', 'valor' => '1']);
         $this->assertDatabaseMissing('configuraciones', ['clave' => 'notificacion_ordenes_compra']);
+    }
+
+    public function test_price_configuration_requires_password_then_consumes_authorization_once(): void
+    {
+        $admin = User::factory()->create([
+            'rol' => 'Administrador',
+            'password' => 'Clave-Segura-Precios-2026',
+        ]);
+        $valores = [
+            'porcentaje_ganancia' => '35.50',
+            'porcentaje_iva' => '19.00',
+        ];
+
+        $this->actingAs($admin)->put(route('configuracion.precios.actualizar'), $valores)
+            ->assertForbidden();
+        $this->postJson(route('configuracion.precios.autorizar'), [
+            ...$valores,
+            'password' => 'clave-incorrecta',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->assertDatabaseMissing('configuraciones', ['clave' => 'precio_porcentaje_ganancia', 'valor' => '35.50']);
+
+        $this->postJson(route('configuracion.precios.autorizar'), [
+            ...$valores,
+            'password' => 'Clave-Segura-Precios-2026',
+        ])->assertOk();
+        $this->put(route('configuracion.precios.actualizar'), [
+            ...$valores,
+            'porcentaje_iva' => '20.00',
+        ])->assertForbidden();
+        $this->assertDatabaseMissing('configuraciones', ['clave' => 'precio_porcentaje_ganancia', 'valor' => '35.50']);
+
+        $this->postJson(route('configuracion.precios.autorizar'), [
+            ...$valores,
+            'password' => 'Clave-Segura-Precios-2026',
+        ])->assertOk();
+        $this->put(route('configuracion.precios.actualizar'), $valores)
+            ->assertRedirect(route('configuracion.index', ['seccion' => 'precios']))
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'precio_porcentaje_ganancia', 'valor' => '35.50']);
+        $this->assertDatabaseHas('configuraciones', ['clave' => 'precio_porcentaje_iva', 'valor' => '19.00']);
+
+        $this->put(route('configuracion.precios.actualizar'), $valores)->assertForbidden();
     }
 
     public function test_admin_can_upload_and_delete_custom_logo(): void

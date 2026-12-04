@@ -134,6 +134,23 @@ class ConfiguracionSistema
         return public_path('images/resmap-logo-renovado.png');
     }
 
+    public static function logoDataUri(): ?string
+    {
+        $ruta = self::logoRutaFisica();
+        if ($ruta === null || ! is_file($ruta)) {
+            return null;
+        }
+
+        $contenido = file_get_contents($ruta);
+        if ($contenido === false) {
+            return null;
+        }
+
+        $mime = mime_content_type($ruta) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($contenido);
+    }
+
     public static function tamanoFuente(?object $usuario = null): string
     {
         $valor = $usuario !== null && isset($usuario->tamano_fuente)

@@ -32,6 +32,7 @@ class PosServicioController extends Controller
         $request->merge([
             'rut' => Rut::normalizar((string) $request->input('rut')),
             'nombre_cliente' => TextoPersona::normalizar($request->input('nombre_cliente')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
         ]);
         if (is_string($request->input('telefono_cliente'))) {
@@ -39,6 +40,7 @@ class PosServicioController extends Controller
         }
 
         $conDatosCliente = $request->boolean('con_datos_cliente');
+        $maximoNombre = $request->input('tipo_cliente') === 'Empresa' ? 50 : 25;
         $datos = $request->validate([
             'con_datos_cliente' => ['required', 'boolean'],
             'tipo_servicio' => ['required', 'string', 'in:Mantención,Reparación,Soldadura'],
@@ -50,22 +52,36 @@ class PosServicioController extends Controller
             'repuestos.*.id_producto' => ['required', 'integer', 'distinct', 'exists:productos,id_producto'],
             'repuestos.*.cantidad' => ['required', 'integer', 'min:1', 'max:99999'],
             'tipo_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'in:Persona,Empresa'],
-            'rut' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:20', new RutChileno],
-            'nombre_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:255'],
-            'contacto' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:255'],
-            'cargo' => ['nullable', 'string', 'max:255'],
-            'giro_cliente' => [
+            'rut' => [
                 Rule::requiredIf($conDatosCliente && $request->input('tipo_cliente') === 'Empresa'),
                 'nullable',
                 'string',
-                'max:255',
+                'max:20',
+                new RutChileno,
+            ],
+            'nombre_cliente' => [$conDatosCliente ? 'required' : 'nullable', ...TextoPersona::reglas($maximoNombre)],
+            'apellido' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_cliente') === 'Persona'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'contacto' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
+            'giro_cliente' => [
+                Rule::requiredIf($conDatosCliente && $request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                ...TextoPersona::reglas(100),
             ],
             'correo_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'email', new CorreoConDominio, 'max:255'],
-            'telefono_cliente' => ['nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
+            'telefono_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'regex:/^\+56[2-9][0-9]{8}$/'],
             'direccion_cliente' => ['nullable', 'string', 'max:255'],
-            'region_cliente' => ['nullable', 'string', 'max:100'],
-            'comuna_cliente' => ['nullable', 'string', 'max:100'],
-            'ciudad_cliente' => ['nullable', 'string', 'max:100'],
+            'region_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:100'],
+            'comuna_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:100'],
+            'ciudad_cliente' => [$conDatosCliente ? 'required' : 'nullable', 'string', 'max:100'],
         ]);
 
         $claveIdempotencia = $request->header('Idempotency-Key');
@@ -93,45 +109,28 @@ class PosServicioController extends Controller
                 if ($conDatosCliente) {
                     $datosCliente = [
                         'tipo_cliente' => $datos['tipo_cliente'] ?? 'Persona',
-                        'rut' => $datos['rut'],
+                        'rut' => $datos['tipo_cliente'] === 'Empresa' ? $datos['rut'] : null,
                         'nombre' => $datos['nombre_cliente'],
-                        'razon_social' => $datos['nombre_cliente'],
-                        'contacto' => $datos['contacto'],
-                        'giro' => $datos['giro_cliente'] ?? null,
+                        'apellido' => $datos['tipo_cliente'] === 'Persona' ? $datos['apellido'] : null,
+                        'razon_social' => $datos['tipo_cliente'] === 'Empresa' ? $datos['nombre_cliente'] : null,
+                        'contacto' => $datos['tipo_cliente'] === 'Empresa' ? $datos['contacto'] : null,
+                        'giro' => $datos['tipo_cliente'] === 'Empresa' ? ($datos['giro_cliente'] ?? null) : null,
                         'correo' => $datos['correo_cliente'],
                         'telefono' => $datos['telefono_cliente'] ?? null,
-                        'direccion' => $datos['direccion_cliente'] ?? null,
+                        'direccion' => $datos['tipo_cliente'] === 'Empresa' ? ($datos['direccion_cliente'] ?? null) : null,
                         'region' => $datos['region_cliente'] ?? null,
                         'comuna' => $datos['comuna_cliente'] ?? null,
                         'ciudad' => $datos['ciudad_cliente'] ?? null,
                     ];
-                    $cliente = Cliente::query()->lockForUpdate()->firstOrCreate(
-                        ['rut' => $datos['rut']],
-                        [
-                            'nombre' => $datos['nombre_cliente'],
-                            'contacto' => $datos['contacto'],
-                            'razon_social' => $datos['nombre_cliente'],
-                            'giro' => $datos['giro_cliente'] ?? null,
-                            'correo' => $datos['correo_cliente'],
-                            'telefono' => $datos['telefono_cliente'] ?? null,
-                            'direccion' => $datos['direccion_cliente'] ?? null,
-                            'region' => $datos['region_cliente'] ?? null,
-                            'comuna' => $datos['comuna_cliente'] ?? null,
-                            'ciudad' => $datos['ciudad_cliente'] ?? null,
-                        ]
-                    );
-                    $cliente->update([
-                        'nombre' => $datos['nombre_cliente'],
-                        'contacto' => $datos['contacto'],
-                        'razon_social' => $datos['nombre_cliente'],
-                        'giro' => $datos['giro_cliente'] ?? $cliente->giro,
-                        'correo' => $datos['correo_cliente'],
-                        'telefono' => $datos['telefono_cliente'] ?? $cliente->telefono,
-                        'direccion' => $datos['direccion_cliente'] ?? $cliente->direccion,
-                        'region' => $datos['region_cliente'] ?? $cliente->region,
-                        'comuna' => $datos['comuna_cliente'] ?? $cliente->comuna,
-                        'ciudad' => $datos['ciudad_cliente'] ?? $cliente->ciudad,
-                    ]);
+                    $cliente = $datos['tipo_cliente'] === 'Empresa'
+                        ? Cliente::query()->lockForUpdate()->firstOrCreate(
+                            ['rut' => $datos['rut']],
+                            $datosCliente,
+                        )
+                        : Cliente::create($datosCliente);
+                    if ($datos['tipo_cliente'] === 'Empresa') {
+                        $cliente->fill($datosCliente)->save();
+                    }
                 }
 
                 $repuestos = collect($datos['repuestos'] ?? [])->sortBy('id_producto');
@@ -192,9 +191,9 @@ class PosServicioController extends Controller
                     'stock_descontado_at' => now(),
                     'user_id' => $request->user()->id,
                     'id_cliente' => $cliente?->id_cliente,
-                    'datos_cliente' => $cliente?->snapshotDatos(),
-                    'contacto' => $datos['contacto'] ?? null,
-                    'cargo' => $datos['cargo'] ?? null,
+                    'datos_cliente' => $conDatosCliente ? $datosCliente : null,
+                    'contacto' => $datosCliente['contacto'] ?? null,
+                    'cargo' => $conDatosCliente && $datos['tipo_cliente'] === 'Empresa' ? ($datos['cargo'] ?? null) : null,
                 ]);
 
                 DetalleVenta::create([
@@ -232,14 +231,14 @@ class PosServicioController extends Controller
 
                 SolicitudWeb::create([
                     'fecha' => now(),
-                    'estado' => 'Entregado y completado',
+                    'estado' => 'Finalizado y pagado',
                     'tipo_solicitud' => 'servicio',
                     'tipo_servicio' => $datos['tipo_servicio'],
                     'descripcion_servicio' => $datos['descripcion_servicio'],
                     'id_cliente' => $cliente?->id_cliente,
                     'datos_cliente' => $conDatosCliente ? $datosCliente : [],
-                    'contacto' => $datos['contacto'] ?? null,
-                    'cargo' => $datos['cargo'] ?? null,
+                    'contacto' => $datosCliente['contacto'] ?? null,
+                    'cargo' => $conDatosCliente && $datos['tipo_cliente'] === 'Empresa' ? ($datos['cargo'] ?? null) : null,
                     'venta_id' => $venta->id_venta,
                     'detalles_productos' => [],
                     'observaciones' => $datos['observaciones'] ?? null,

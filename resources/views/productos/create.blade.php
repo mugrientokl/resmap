@@ -14,7 +14,7 @@
         </div>
     @endif
 
-    <form action="{{ route('productos.store', absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-producto-nuevo="true" onsubmit="return validateProductForm(this)">
+    <form action="{{ route('productos.store', absolute: false) }}" method="POST" enctype="multipart/form-data" class="producto-form space-y-4" data-unsaved-changes data-producto-nuevo="true" onsubmit="return validateProductForm(this)">
         @csrf
 
         <div>

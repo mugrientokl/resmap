@@ -9,11 +9,11 @@ use App\Models\Producto;
 use App\Models\ReservaInventario;
 use App\Models\SolicitudWeb;
 use App\Models\Venta;
-use App\Notifications\NuevaCotizacionPendiente;
-use App\Notifications\SolicitudWebRecibida;
+use App\Services\ActualizarDatosCliente;
 use App\Services\ResumenInternoVentaPdf;
 use App\Services\SeguimientoCotizacion;
 use App\Support\ConfiguracionSistema;
+use App\Support\ZonasAtencion;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +73,7 @@ class SolicitudWebController extends Controller
                     'cerrada' => $query->where(function ($query): void {
                         $query->where('tipo_solicitud', '!=', 'servicio')
                             ->where(function ($query): void {
-                                $query->where('estado', 'Entregado y completado')
+                                $query->whereIn('estado', ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado'])
                                     ->orWhereHas('cotizacion', fn ($query) => $query->whereIn('estado', ['rechazada', 'cancelada']));
                             });
                     }),
@@ -116,31 +116,6 @@ class SolicitudWebController extends Controller
             'venta.creditoAutorizadoPor',
         ])->findOrFail($id);
 
-        if ($solicitud->tipo_solicitud !== 'servicio') {
-            $request->user()->unreadNotifications()
-                ->whereNull('deleted_at')
-                ->where(function ($query) use ($solicitud): void {
-                    if ($solicitud->cotizacion) {
-                        $query->where(function ($query) use ($solicitud): void {
-                            $query->where('type', NuevaCotizacionPendiente::class)
-                                ->where('data->cotizacion_id', $solicitud->cotizacion->id_cotizacion);
-                        });
-                    }
-
-                    $query->orWhere(function ($query) use ($solicitud): void {
-                        $query->where('type', SolicitudWebRecibida::class)
-                            ->where(function ($query) use ($solicitud): void {
-                                $query->where('data->solicitud_id', $solicitud->id_solicitud)
-                                    ->orWhere(function ($query) use ($solicitud): void {
-                                        $query->whereNull('data->solicitud_id')
-                                            ->where('data->url', 'like', '%'.route('solicitudes.show', $solicitud->id_solicitud, false));
-                                    });
-                            });
-                    });
-                })
-                ->update(['read_at' => now()]);
-        }
-
         $productos = $this->productosDeSolicitud($solicitud);
         $totales = $this->totalesDeSolicitud($productos);
         $productosDisponibles = Producto::query()->where('activo', true)
@@ -156,8 +131,9 @@ class SolicitudWebController extends Controller
         $cliente = $datosCliente !== []
             ? Cliente::desdeSnapshot($datosCliente)
             : ($solicitud->cliente ?? Cliente::desdeSnapshot([]));
+        $zonasAtencion = ZonasAtencion::disponibles();
 
-        return view('solicitudes.show', compact('solicitud', 'cliente', 'productos', 'totales', 'productosDisponibles'));
+        return view('solicitudes.show', compact('solicitud', 'cliente', 'productos', 'totales', 'productosDisponibles', 'zonasAtencion'));
     }
 
     public function seguimiento($id, SeguimientoCotizacion $seguimiento)
@@ -186,20 +162,14 @@ class SolicitudWebController extends Controller
         $solicitud = SolicitudWeb::with(['cliente', 'venta', 'cotizacion.versiones.venta'])->findOrFail($id);
         $cliente = Cliente::desdeSnapshot($solicitud->snapshotDatosCliente());
 
-        if ($solicitud->tipo_solicitud === 'servicio' && ! $solicitud->venta?->estado_venta) {
-            abort_unless(
-                $solicitud->estado === 'Entregado y completado',
-                403,
-                'El resumen interno estará disponible cuando el servicio esté completado.'
-            );
-
-            $rutaLogo = ConfiguracionSistema::logoRutaFisica();
-            $logo = $rutaLogo === null ? false : file_get_contents($rutaLogo);
+        if ($solicitud->tipo_solicitud === 'servicio' && $solicitud->estado === 'Entregado y completado') {
+            $logoDataUri = ConfiguracionSistema::logoDataUri();
+            abort_if($logoDataUri === null, 500, 'No fue posible leer el logo de RESMAP.');
 
             return Pdf::loadView('solicitudes.factura-pdf', [
                 'solicitud' => $solicitud,
                 'cliente' => $cliente,
-                'logoDataUri' => 'data:image/png;base64,'.base64_encode((string) $logo),
+                'logoDataUri' => $logoDataUri,
             ])->setPaper('a4')->download('resumen-servicio-'.$solicitud->id_solicitud.'.pdf');
         }
 
@@ -211,6 +181,7 @@ class SolicitudWebController extends Controller
             403,
             'El resumen interno estará disponible cuando la venta esté completada.'
         );
+        abort_if($solicitud->tipo_solicitud === 'servicio' && $venta->resumen_interno_pdf === null, 404);
 
         abort_if($venta->cotizacion_version_id !== null, 404);
 
@@ -443,16 +414,11 @@ class SolicitudWebController extends Controller
     public function actualizarEstado(Request $request, $id)
     {
         $request->validate([
-            'estado' => 'required|string|in:Pendiente,En proceso,Pagado - pendiente de entrega,Entregado - pago pendiente,Entregado y completado,Rechazado',
+            'estado' => 'required|string|in:Pendiente,En proceso,Finalizado y pagado,Finalizado pendiente de pago,Rechazado,Pagado - pendiente de entrega,Entregado - pago pendiente,Entregado y completado',
             'observaciones' => 'nullable|string|max:2000',
         ]);
 
         $solicitud = SolicitudWeb::with('cliente')->findOrFail($id);
-        if ($solicitud->tipo_solicitud === 'servicio' && $request->input('estado') === 'Entregado y completado') {
-            throw ValidationException::withMessages([
-                'estado' => 'Registra el servicio con su precio y repuestos para completarlo.',
-            ]);
-        }
         if ($solicitud->tipo_solicitud !== 'servicio' && $solicitud->cotizacion()->exists()) {
             $mensaje = 'Las cotizaciones de repuestos se gestionan desde el flujo comercial de cotizaciones.';
             if ($request->expectsJson()) {
@@ -471,9 +437,11 @@ class SolicitudWebController extends Controller
         if ($solicitud->tipo_solicitud === 'servicio') {
             $transiciones = [
                 'Pendiente' => ['En proceso', 'Rechazado'],
-                'En proceso' => ['Pendiente', 'Rechazado'],
-                'Pagado - pendiente de entrega' => ['En proceso', 'Rechazado'],
-                'Entregado - pago pendiente' => ['En proceso', 'Rechazado'],
+                'En proceso' => ['Finalizado y pagado', 'Finalizado pendiente de pago'],
+                'Pagado - pendiente de entrega' => ['Finalizado y pagado'],
+                'Entregado - pago pendiente' => ['Finalizado pendiente de pago'],
+                'Finalizado y pagado' => [],
+                'Finalizado pendiente de pago' => [],
                 'Entregado y completado' => [],
                 'Rechazado' => [],
             ];
@@ -481,7 +449,7 @@ class SolicitudWebController extends Controller
         $estadoNuevo = $request->string('estado')->toString();
 
         if (! in_array($estadoNuevo, $transiciones[$solicitud->estado] ?? [], true)) {
-            $mensaje = $solicitud->estado === 'Rechazado' || $solicitud->estado === 'Entregado'
+            $mensaje = in_array($solicitud->estado, ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado', 'Rechazado'], true)
                 ? 'La solicitud ya está cerrada y no admite más cambios.'
                 : "No se puede cambiar de {$solicitud->estado} a {$estadoNuevo}.";
 
@@ -496,7 +464,7 @@ class SolicitudWebController extends Controller
             DB::transaction(function () use ($request, $solicitud, $estadoNuevo, $transiciones): void {
                 if ($solicitud->tipo_solicitud === 'servicio') {
                     $solicitud = SolicitudWeb::query()->whereKey($solicitud->id_solicitud)->lockForUpdate()->firstOrFail();
-                    if ($solicitud->venta_id || in_array($solicitud->estado, ['Entregado y completado', 'Rechazado'], true)) {
+                    if ($solicitud->venta_id || in_array($solicitud->estado, ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado', 'Rechazado'], true)) {
                         throw ValidationException::withMessages(['estado' => 'El servicio ya está cerrado.']);
                     }
                     if (! in_array($estadoNuevo, $transiciones[$solicitud->estado] ?? [], true)) {
@@ -506,12 +474,12 @@ class SolicitudWebController extends Controller
                 $solicitud->update([
                     'estado' => $estadoNuevo,
                     'observaciones' => $request->observaciones,
-                    'atendida_at' => in_array($estadoNuevo, ['Entregado - pago pendiente', 'Entregado y completado'], true)
+                    'atendida_at' => in_array($estadoNuevo, ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado - pago pendiente', 'Entregado y completado'], true)
                         ? now()
                         : $solicitud->atendida_at,
                 ]);
 
-                if ($estadoNuevo !== 'Entregado y completado' || $solicitud->venta_id) {
+                if ($solicitud->tipo_solicitud === 'servicio' || $estadoNuevo !== 'Entregado y completado' || $solicitud->venta_id) {
                     return;
                 }
 
@@ -598,23 +566,34 @@ class SolicitudWebController extends Controller
         ]);
     }
 
-    public function registrarServicio(Request $request, int $id): RedirectResponse
+    public function registrarServicio(Request $request, int $id, ActualizarDatosCliente $actualizarCliente): RedirectResponse
     {
         $datos = $request->validate([
             'detalle_servicio' => ['required', 'string', 'max:255'],
             'precio_servicio' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
-            'medio_pago' => ['required', 'in:Efectivo,Transferencia,Tarjeta,Otro'],
+            'medio_pago' => ['nullable', 'in:Efectivo,Transferencia,Tarjeta,Otro'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'repuestos' => ['nullable', 'array', 'max:100'],
             'repuestos.*.id_producto' => ['required', 'integer', 'distinct', 'exists:productos,id_producto'],
             'repuestos.*.cantidad' => ['required', 'integer', 'min:1', 'max:99999'],
         ]);
 
-        DB::transaction(function () use ($request, $id, $datos): void {
+        DB::transaction(function () use ($request, $id, $datos, $actualizarCliente): void {
             $solicitud = SolicitudWeb::query()->whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless($solicitud->tipo_solicitud === 'servicio', 404);
-            if ($solicitud->venta_id || in_array($solicitud->estado, ['Entregado y completado', 'Rechazado'], true)) {
-                throw ValidationException::withMessages(['servicio' => 'El servicio ya está cerrado o registrado.']);
+            if ($solicitud->venta_id) {
+                throw ValidationException::withMessages(['servicio' => 'El servicio ya fue registrado como venta.']);
+            }
+            if (! in_array($solicitud->estado, ['Finalizado y pagado', 'Finalizado pendiente de pago'], true)) {
+                throw ValidationException::withMessages(['servicio' => 'Solo puedes registrar servicios finalizados como venta.']);
+            }
+            $cliente = $solicitud->cliente;
+            if ($cliente === null) {
+                $cliente = $actualizarCliente->actualizarDesdeSolicitud(
+                    $solicitud->snapshotDatosCliente(),
+                    'la primera venta del servicio'
+                );
+                $solicitud->update(['id_cliente' => $cliente->id_cliente]);
             }
 
             $repuestos = collect($datos['repuestos'] ?? [])->sortBy('id_producto');
@@ -660,18 +639,20 @@ class SolicitudWebController extends Controller
                 'neto' => $neto,
                 'iva' => round($total - $neto, 2),
                 'total' => $total,
-                'medio_pago' => $datos['medio_pago'],
+                'medio_pago' => $solicitud->estado === 'Finalizado y pagado'
+                    ? ($datos['medio_pago'] ?? throw ValidationException::withMessages(['medio_pago' => 'Selecciona el medio de pago recibido.']))
+                    : 'Pendiente de pago',
                 'estado_sii' => 'Pendiente',
                 'estado_venta' => 'confirmada',
-                'estado_pago' => 'pagado',
+                'estado_pago' => $solicitud->estado === 'Finalizado y pagado' ? 'pagado' : 'pendiente',
                 'estado_facturacion' => 'pendiente',
                 'estado_entrega' => 'entregada',
-                'monto_pagado' => $total,
+                'monto_pagado' => $solicitud->estado === 'Finalizado y pagado' ? $total : 0,
                 'confirmada_at' => now(),
                 'entregada_at' => now(),
                 'stock_descontado_at' => now(),
                 'user_id' => $request->user()->id,
-                'id_cliente' => $solicitud->id_cliente,
+                'id_cliente' => $cliente->id_cliente,
                 'datos_cliente' => $solicitud->snapshotDatosCliente(),
                 'contacto' => $solicitud->contacto,
                 'cargo' => $solicitud->cargo,
@@ -710,7 +691,6 @@ class SolicitudWebController extends Controller
             }
             $solicitud->update([
                 'venta_id' => $venta->id_venta,
-                'estado' => 'Entregado y completado',
                 'observaciones' => $datos['observaciones'] ?? null,
                 'atendida_at' => now(),
             ]);

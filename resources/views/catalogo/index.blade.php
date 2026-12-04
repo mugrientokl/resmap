@@ -179,7 +179,7 @@
         color: #786a67;
     }
 </style>
-<main class="mx-auto max-w-7xl py-6 pb-32">
+<main class="mx-auto max-w-7xl pb-16 pt-1">
     @if(session('success'))
         <div id="success-toast"
             class="fixed inset-x-4 top-4 z-60 mx-auto flex max-w-2xl items-start gap-4 rounded-2xl border border-green-300 bg-green-50 p-5 text-green-950 shadow-[0_20px_60px_rgba(36,24,23,0.25)] sm:top-8 sm:gap-5 sm:p-7"
@@ -205,7 +205,7 @@
     @endif
 
     <form id="catalogo-filtros" method="GET" action="{{ route('catalogo.index') }}"
-        class="catalogo-filters catalogo-master-shell resmap-glass mt-10">
+        class="catalogo-filters catalogo-master-shell resmap-glass mt-2">
         <div class="catalogo-heading">
             <p class="text-sm font-bold uppercase tracking-[.2em] text-[#8f241d]">
                 Catálogo de repuestos
@@ -367,7 +367,7 @@
         limpiarFiltros.hidden = !hayFiltros;
     }
 
-    async function actualizarResultados(url, guardarHistorial = true) {
+    async function actualizarResultados(url, guardarHistorial = true, enfocarResultados = false) {
         if (solicitud) solicitud.abort();
         solicitud = new AbortController();
         const actual = solicitud;
@@ -385,6 +385,11 @@
             renderCarrito();
             estado.textContent = '';
             if (guardarHistorial) history.pushState(null, '', url);
+            if (enfocarResultados) {
+                requestAnimationFrame(() => {
+                    formulario.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         } catch (error) {
             if (error.name !== 'AbortError') {
                 estado.textContent = 'No se pudieron actualizar los productos. Inténtalo nuevamente.';
@@ -432,10 +437,10 @@
         });
     });
     resultados.addEventListener('click', event => {
-        const enlace = event.target.closest('.catalogo-pagination a');
+        const enlace = event.target.closest('.inventario-pagination a');
         if (!enlace || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        actualizarResultados(enlace.href);
+        actualizarResultados(enlace.href, true, true);
     });
     limpiarFiltros.addEventListener('click', event => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

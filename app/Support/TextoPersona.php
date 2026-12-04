@@ -4,6 +4,18 @@ namespace App\Support;
 
 class TextoPersona
 {
+    public const PATRON = '/^[\p{L} ]+$/u';
+
+    public const PATRON_HTML = '[\p{L} ]+';
+
+    /**
+     * @return list<string>
+     */
+    public static function reglas(int $maximo): array
+    {
+        return ['string', 'max:'.$maximo, 'regex:'.self::PATRON];
+    }
+
     public static function normalizar(?string $texto): ?string
     {
         if ($texto === null) {

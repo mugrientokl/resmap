@@ -100,7 +100,7 @@
             </a>
             <a href="{{ route('configuracion.index', ['seccion' => 'notificaciones']) }}"
                 class="{{ $seccion === 'notificaciones' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'notificaciones' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'notificaciones' ? 'aria-current="page"' : '' }}>
-                Notificaciones
+                Correos internos
             </a>
             <a href="{{ route('configuracion.index', ['seccion' => 'zonas']) }}"
                 class="{{ $seccion === 'zonas' ? 'is-selected ' : '' }}rounded-xl border px-5 py-4 text-center font-bold {{ $seccion === 'zonas' ? 'border-[#b52f25] text-white' : 'border-[#ead8d5] text-gray-700 hover:bg-white/40' }}" {{ $seccion === 'zonas' ? 'aria-current="page"' : '' }}>
@@ -126,7 +126,7 @@
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Estilo del sistema</h2>
             <p class="mt-1 text-sm text-gray-600">Elige el estilo visual y los fondos que estarán disponibles.</p>
-            <form method="POST" action="{{ route('configuracion.estilo.actualizar') }}" class="mt-5">
+            <form method="POST" action="{{ route('configuracion.estilo.actualizar') }}" class="mt-5" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -156,7 +156,7 @@
         @if ($estiloActivo === 'moderno')
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Fondo del sistema</h2>
-            <form method="POST" action="{{ route('configuracion.fondo.actualizar') }}" class="mt-5">
+            <form method="POST" action="{{ route('configuracion.fondo.actualizar') }}" class="mt-5" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -187,7 +187,7 @@
                 </div>
                 <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar fondo</button>
             </form>
-            <form id="subir-fondo-form" method="POST" action="{{ route('configuracion.fondos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
+            <form id="subir-fondo-form" method="POST" action="{{ route('configuracion.fondos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5" data-unsaved-changes>
                 @csrf
                 <label for="fondo" class="block text-sm font-bold text-gray-800">Agregar fondo personalizado</label>
                 <input id="fondo" name="fondo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full rounded-lg border border-[#d9aaa3] bg-white p-3 text-sm">
@@ -200,7 +200,7 @@
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Logo del sistema</h2>
             <p class="mt-1 text-sm text-gray-600">El logo seleccionado se usa en el panel, la navegación, correos y documentos.</p>
-            <form method="POST" action="{{ route('configuracion.logo.actualizar') }}" class="mt-5">
+            <form method="POST" action="{{ route('configuracion.logo.actualizar') }}" class="mt-5" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -231,7 +231,7 @@
                 </div>
                 <button type="submit" class="resmap-button resmap-button--primary mt-5 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Aplicar logo</button>
             </form>
-            <form id="subir-logo-form" method="POST" action="{{ route('configuracion.logos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5">
+            <form id="subir-logo-form" method="POST" action="{{ route('configuracion.logos.subir') }}" enctype="multipart/form-data" class="mt-6 border-t border-[#ead8d5] pt-5" data-unsaved-changes>
                 @csrf
                 <label for="logo" class="block text-sm font-bold text-gray-800">Agregar logo personalizado</label>
                 <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full rounded-lg border border-[#d9aaa3] bg-white p-3 text-sm">
@@ -242,7 +242,7 @@
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Tamaño de fuente</h2>
             <p class="mt-1 text-sm text-gray-600">Esta preferencia solo afecta tu vista dentro del acceso interno. Los visitantes externos mantienen el tamaño normal.</p>
-            <form method="POST" action="{{ route('configuracion.fuente.actualizar') }}" class="mt-4">
+            <form method="POST" action="{{ route('configuracion.fuente.actualizar') }}" class="mt-4" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 <div class="grid gap-3 sm:grid-cols-3">
@@ -260,7 +260,7 @@
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
             <h2 class="text-xl font-black text-gray-900">Ganancia e IVA</h2>
             <p class="mt-1 text-sm text-gray-600">Estos porcentajes se usan para recomendar el precio unitario final en productos nuevos y adquisiciones.</p>
-            <form method="POST" action="{{ route('configuracion.precios.actualizar') }}" class="mt-5 grid gap-4 sm:grid-cols-2">
+            <form id="form-configuracion-precios" method="POST" action="{{ route('configuracion.precios.actualizar') }}" class="mt-5 grid gap-4 sm:grid-cols-2" data-unsaved-changes data-autorizar-url="{{ route('configuracion.precios.autorizar') }}">
                 @csrf
                 @method('PUT')
                 <label class="font-bold text-gray-800">Porcentaje de ganancia sobre costo (%)
@@ -270,15 +270,15 @@
                     <input type="number" name="porcentaje_iva" value="{{ old('porcentaje_iva', number_format($porcentajeIva, 2, '.', '')) }}" min="0" max="100" step="0.01" required class="mt-1 w-full rounded-md border border-[#d9aaa3] p-3">
                 </label>
                 <div class="sm:col-span-2">
-                    <button type="submit" class="resmap-button resmap-button--primary rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar configuración</button>
+                    <button id="guardar-configuracion-precios" type="submit" class="resmap-button resmap-button--primary rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar configuración</button>
                 </div>
             </form>
         </section>
     @elseif ($seccion === 'notificaciones')
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg backdrop-blur-md">
-            <h2 class="text-xl font-black text-gray-900">Tipos de notificación</h2>
-            <p class="mt-1 text-sm text-gray-600">Activa o desactiva los avisos operativos del sistema.</p>
-            <form method="POST" action="{{ route('configuracion.notificaciones.actualizar') }}" class="mt-5 space-y-3">
+            <h2 class="text-xl font-black text-gray-900">Correos operativos internos</h2>
+            <p class="mt-1 text-sm text-gray-600">Activa o desactiva los correos operativos del sistema.</p>
+            <form method="POST" action="{{ route('configuracion.notificaciones.actualizar') }}" class="mt-5 space-y-3" data-unsaved-changes>
                 @csrf
                 @method('PUT')
                 @foreach ($notificaciones as $tipo => $configuracion)
@@ -287,14 +287,14 @@
                         <input type="checkbox" name="notificaciones[]" value="{{ $tipo }}" @checked($configuracion['activo']) class="h-5 w-10 accent-[#b52f25]">
                     </label>
                 @endforeach
-                <button type="submit" class="resmap-button resmap-button--primary mt-3 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar notificaciones</button>
+                <button type="submit" class="resmap-button resmap-button--primary mt-3 rounded-lg bg-[#b52f25] px-5 py-3 font-bold text-white hover:bg-[#8f241d]">Guardar correos</button>
             </form>
         </section>
     @else
         <section class="resmap-theme-surface rounded-2xl border border-[#e1c3bd] bg-white/80 p-5 shadow-lg">
             <h2 class="text-xl font-black text-gray-900">Zonas de atención</h2>
             <p class="mt-1 text-sm text-gray-600">Solo se aceptarán las ciudades habilitadas para su región y comuna.</p>
-            <form method="POST" action="{{ route('configuracion.zonas.agregar') }}" class="mt-5 grid gap-4 sm:grid-cols-3">
+            <form method="POST" action="{{ route('configuracion.zonas.agregar') }}" class="mt-5 grid gap-4 sm:grid-cols-3" data-unsaved-changes>
                 @csrf
                 <label class="font-bold">Región
                     <select id="zona-region" name="region" required class="mt-1 w-full rounded-md border p-2"><option value="">Selecciona una región</option></select>
@@ -372,6 +372,79 @@
         checkbox.addEventListener('change', actualizar);
         actualizar();
     });
+
+    const formPrecios = document.getElementById('form-configuracion-precios');
+    const botonPrecios = document.getElementById('guardar-configuracion-precios');
+    if (formPrecios && botonPrecios) {
+        let claveConfirmada = '';
+        formPrecios.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', () => {
+                claveConfirmada = '';
+                botonPrecios.textContent = 'Guardar configuración';
+            });
+        });
+        formPrecios.addEventListener('submit', async event => {
+            event.preventDefault();
+            const valores = new FormData(formPrecios);
+            const firma = `${valores.get('porcentaje_ganancia')}|${valores.get('porcentaje_iva')}`;
+
+            if (claveConfirmada !== firma) {
+                const password = await window.resmapPrompt(
+                    'Para cambiar el margen de ganancia o el IVA, confirma tu clave de administrador.',
+                    {
+                        title: 'Confirmar clave',
+                        confirmText: 'Confirmar clave',
+                        label: 'Clave actual',
+                        inputType: 'password',
+                        inputMode: 'text',
+                    }
+                );
+                if (!password) return;
+
+                botonPrecios.disabled = true;
+                try {
+                    const respuesta = await fetch(formPrecios.dataset.autorizarUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': formPrecios.querySelector('input[name="_token"]').value,
+                        },
+                        body: JSON.stringify({
+                            password,
+                            porcentaje_ganancia: valores.get('porcentaje_ganancia'),
+                            porcentaje_iva: valores.get('porcentaje_iva'),
+                        }),
+                    });
+                    const resultado = await respuesta.json();
+                    if (!respuesta.ok) {
+                        const mensaje = Object.values(resultado.errors || {}).flat().join(' ') || resultado.message;
+                        window.resmapAlert(mensaje || 'No se pudo confirmar la clave.', 'error');
+                        return;
+                    }
+
+                    claveConfirmada = firma;
+                    botonPrecios.textContent = 'Confirmar cambio';
+                    window.resmapAlert('Clave confirmada. Pulsa nuevamente el botón para confirmar el cambio.', 'success');
+                } catch {
+                    window.resmapAlert('No se pudo confirmar la clave. Inténtalo nuevamente.', 'error');
+                } finally {
+                    botonPrecios.disabled = false;
+                }
+                return;
+            }
+
+            if (!await window.resmapConfirm(
+                '¿Estás seguro de cambiar el margen de ganancia y/o el IVA? Esta configuración afecta nuevas recomendaciones de precio.',
+                {
+                    title: 'Confirmar cambio de configuración',
+                    confirmText: 'Sí, estoy seguro',
+                }
+            )) return;
+
+            formPrecios.submit();
+        });
+    }
 
     const confirmarEliminacion = async (mensaje) => {
         if (!window.resmapConfirm) return window.confirm(mensaje);

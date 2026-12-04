@@ -18,6 +18,10 @@
         background: #b52f25;
     }
 
+    body.estilo-clasico .login-heading::after {
+        display: none;
+    }
+
     .login-field {
         appearance: none;
         -webkit-appearance: none;

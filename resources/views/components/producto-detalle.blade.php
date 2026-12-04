@@ -27,6 +27,8 @@
         </div>
         @if($inventario)
             <div class="mt-4 space-y-1 text-sm">
+                <p>Precio de venta unitario (IVA incluido): <strong id="producto-detalle-precio-venta"></strong></p>
+                <p>Neto unitario (sin IVA): <strong id="producto-detalle-precio-neto"></strong></p>
                 <p>Stock disponible: <strong id="producto-detalle-stock"></strong></p>
                 <p>Stock crítico: <strong id="producto-detalle-stock-critico"></strong></p>
             </div>
@@ -67,6 +69,8 @@
                 agregar.disabled = Number(producto.dataset.productoStock) <= 0;
                 agregar.textContent = agregar.disabled ? 'Sin stock' : 'Agregar a la cotización';
             } else {
+                document.getElementById('producto-detalle-precio-venta').textContent = `$ ${producto.dataset.productoPrecioVenta}`;
+                document.getElementById('producto-detalle-precio-neto').textContent = `$ ${producto.dataset.productoPrecioNeto}`;
                 document.getElementById('producto-detalle-stock').textContent = producto.dataset.productoStock;
                 document.getElementById('producto-detalle-stock-critico').textContent = producto.dataset.productoStockCritico;
             }

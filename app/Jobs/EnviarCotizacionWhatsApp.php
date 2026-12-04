@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Cliente;
 use App\Models\CotizacionVersion;
 use App\Services\WhatsAppCloudApi;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -57,10 +58,11 @@ class EnviarCotizacionWhatsApp implements ShouldBeUnique, ShouldQueue
         }
 
         $cliente = $version->snapshotDatosCliente();
+        $clienteModel = Cliente::desdeSnapshot($cliente);
         $cotizacion = $version->cotizacion;
         $usarBotonUrl = (bool) config('services.whatsapp.quote_url_button');
         $parametros = [
-            (string) ($cliente['nombre'] ?? 'Cliente'),
+            $clienteModel->nombreCompleto() ?: 'Cliente',
             (string) $cotizacion->solicitud_id,
             (string) $version->numero_version,
         ];

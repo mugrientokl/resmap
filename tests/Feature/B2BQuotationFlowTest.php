@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\EnviarCotizacionEmail;
 use App\Jobs\EnviarCotizacionWhatsApp;
 use App\Mail\CotizacionCliente;
 use App\Models\Cliente;
@@ -10,7 +11,6 @@ use App\Models\OrdenCompra;
 use App\Models\SolicitudWeb;
 use App\Models\User;
 use App\Models\Venta;
-use App\Notifications\NuevaCotizacionPendiente;
 use App\Notifications\SolicitudWebRecibida;
 use App\Services\WhatsAppCloudApi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Mockery;
 use Tests\TestCase;
@@ -37,6 +37,7 @@ class B2BQuotationFlowTest extends TestCase
         $this->actingAs($admin)->post(route('solicitudes.cotizacion.crear', $solicitudId))
             ->assertSessionHasNoErrors();
         $version = CotizacionVersion::firstOrFail();
+        $this->assertSame('por_coordinar', $version->metodo_entrega);
         $seller = User::factory()->create(['rol' => 'Vendedor']);
         $seller->forceFill(['permisos' => ['cotizaciones.ver']])->save();
 
@@ -69,97 +70,6 @@ class B2BQuotationFlowTest extends TestCase
         Notification::assertNotSentTo($denied, SolicitudWebRecibida::class);
     }
 
-    public function test_opening_a_quote_marks_only_its_pending_notification_as_read(): void
-    {
-        Notification::fake();
-        $this->createProductRequest($this->createProductWithStock(5), 1);
-        $solicitudId = (int) DB::table('solicitud_webs')->value('id_solicitud');
-        $cotizacionId = (int) DB::table('cotizaciones')->where('solicitud_id', $solicitudId)->value('id_cotizacion');
-        $seller = User::factory()->create(['rol' => 'Vendedor']);
-        $notificationIds = [(string) Str::uuid(), (string) Str::uuid()];
-
-        foreach ([$cotizacionId, $cotizacionId + 1] as $index => $idCotizacion) {
-            DB::table('notifications')->insert([
-                'id' => $notificationIds[$index],
-                'type' => NuevaCotizacionPendiente::class,
-                'notifiable_type' => User::class,
-                'notifiable_id' => $seller->id,
-                'data' => json_encode([
-                    'tipo' => 'cotizacion_pendiente',
-                    'cotizacion_id' => $idCotizacion,
-                    'titulo' => 'Nueva cotización B2B',
-                    'mensaje' => 'Cotización pendiente de revisión.',
-                    'url' => route('solicitudes.show', $solicitudId),
-                ]),
-                'read_at' => null,
-                'deleted_at' => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        $this->actingAs($seller)
-            ->get(route('notificaciones.index'))
-            ->assertOk();
-        $this->assertDatabaseHas('notifications', ['id' => $notificationIds[0], 'read_at' => null]);
-
-        $this->get(route('solicitudes.show', $solicitudId))->assertOk();
-
-        $this->assertDatabaseMissing('notifications', ['id' => $notificationIds[0], 'read_at' => null]);
-        $this->assertDatabaseHas('notifications', ['id' => $notificationIds[1], 'read_at' => null]);
-    }
-
-    public function test_opening_a_quote_reads_its_own_new_and_legacy_request_alerts_only(): void
-    {
-        Notification::fake();
-        $productId = $this->createProductWithStock(5);
-        $this->createProductRequest($productId, 2);
-        $firstId = (int) DB::table('solicitud_webs')->max('id_solicitud');
-        $this->createProductRequest($productId, 1);
-        $secondId = (int) DB::table('solicitud_webs')->max('id_solicitud');
-        $seller = User::factory()->create(['rol' => 'Vendedor']);
-        $otherSeller = User::factory()->create(['rol' => 'Vendedor']);
-        $alertData = (new SolicitudWebRecibida(SolicitudWeb::findOrFail($firstId)))->toArray($seller);
-        $this->assertSame($firstId, $alertData['solicitud_id']);
-        $legacyData = $alertData;
-        unset($legacyData['solicitud_id']);
-        $legacyData['url'] = 'https://antiguo.example'.route('solicitudes.show', $firstId, false);
-        $otherData = (new SolicitudWebRecibida(SolicitudWeb::findOrFail($secondId)))->toArray($seller);
-        $inconsistentData = $alertData;
-        $inconsistentData['solicitud_id'] = $secondId;
-        $ids = [];
-
-        foreach ([[$seller, $alertData, false], [$seller, $legacyData, false], [$seller, $otherData, false], [$otherSeller, $alertData, false], [$seller, $alertData, true], [$seller, $inconsistentData, false]] as [$owner, $data, $trashed]) {
-            $id = (string) Str::uuid();
-            $ids[] = $id;
-            DB::table('notifications')->insert([
-                'id' => $id,
-                'type' => SolicitudWebRecibida::class,
-                'notifiable_type' => User::class,
-                'notifiable_id' => $owner->id,
-                'data' => json_encode($data, JSON_THROW_ON_ERROR),
-                'read_at' => null,
-                'deleted_at' => $trashed ? now() : null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        $this->get(route('solicitudes.show', $firstId))->assertRedirect(route('login'));
-        $this->actingAs($seller)->get(route('solicitudes.index'))->assertOk();
-        $this->assertSame(4, $seller->unreadNotifications()->whereNull('deleted_at')->count());
-        $this->get(route('solicitudes.show', $firstId))->assertOk()
-            ->assertSee('>2</span>', false);
-
-        $this->assertDatabaseMissing('notifications', ['id' => $ids[0], 'read_at' => null]);
-        $this->assertDatabaseMissing('notifications', ['id' => $ids[1], 'read_at' => null]);
-        foreach (array_slice($ids, 2) as $id) {
-            $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
-        }
-        $this->assertSame(2, $seller->unreadNotifications()->whereNull('deleted_at')->count());
-        $this->assertSame(5, $seller->notifications()->count());
-    }
-
     public function test_quote_pdf_shows_the_request_contact_and_optional_cargo_with_historical_customer_data(): void
     {
         Notification::fake();
@@ -184,11 +94,11 @@ class B2BQuotationFlowTest extends TestCase
             ->assertSee('Razón social:')
             ->assertSee('Cliente De Prueba')
             ->assertSee('Atención / contacto:')
-            ->assertSee('Contacto B2B')
+            ->assertSee('Contacto Comercial')
             ->assertSee('Giro:')
             ->assertSee('Comercio automotriz')
             ->assertSee('Cargo / área:')
-            ->assertSee('OT-123')
+            ->assertSee('Operaciones')
             ->assertSee('Teléfono:')
             ->assertSee('+56912345678')
             ->assertSee('Región:')
@@ -282,6 +192,30 @@ class B2BQuotationFlowTest extends TestCase
         ])->assertSee('#'.$solicitudId.' · Versión '.$version->numero_version);
     }
 
+    public function test_quote_public_url_is_signed_with_its_public_origin(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['app.url' => 'https://obsolete.example.test']);
+        $this->createProductRequest($this->createProductWithStock(5), 1);
+        $solicitud = SolicitudWeb::query()->firstOrFail();
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $this->actingAs($admin)
+            ->post(route('solicitudes.cotizacion.crear', $solicitud))
+            ->assertSessionHasNoErrors();
+        $version = CotizacionVersion::query()->firstOrFail();
+        $this->app['url']->forceRootUrl('https://resmap.example.test');
+        $this->app['url']->forceScheme('https');
+
+        $this->post(route('cotizaciones.enviar', $version))
+            ->assertRedirect(route('solicitudes.show', $version->cotizacion->solicitud_id));
+
+        $job = Queue::pushed(EnviarCotizacionEmail::class)->first();
+        $this->assertNotNull($job);
+        $this->assertStringStartsWith('https://resmap.example.test/', $job->urlPdf);
+        $this->assertStringNotContainsString('obsolete.example.test', $job->urlPdf);
+    }
+
     public function test_team_records_acceptance_and_converts_quote_to_sale_once(): void
     {
         Mail::fake();
@@ -293,9 +227,11 @@ class B2BQuotationFlowTest extends TestCase
         $this->actingAs($seller)->post(route('solicitudes.cotizacion.crear', $solicitudId))->assertSessionHasNoErrors();
         $versionId = (int) DB::table('cotizacion_versiones')->value('id_version');
         $this->post(route('catalogo.solicitudes.store'), [
+            'tipo_cliente' => 'Empresa',
             'rut' => '12345678-5',
             'nombre' => 'Cliente actualizado',
             'contacto' => 'Contacto nuevo',
+            'giro' => 'Comercio automotriz',
             'correo' => 'nuevo@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '87654321',
@@ -304,12 +240,12 @@ class B2BQuotationFlowTest extends TestCase
             'ciudad' => 'Los Ángeles',
             'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
         ])->assertRedirect(route('catalogo.index'))->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('clientes', ['rut' => '12345678-5', 'nombre' => 'Cliente de prueba']);
+        $this->assertDatabaseMissing('clientes', ['rut' => '12345678-5']);
         $this->assertDatabaseMissing('clientes', ['rut' => '12345678-5', 'nombre' => 'Cliente actualizado']);
         $this->assertDatabaseHas('cotizacion_versiones', [
             'id_version' => $versionId,
-            'datos_cliente->nombre' => 'Cliente de prueba',
-            'datos_cliente->contacto' => 'Contacto B2B',
+            'datos_cliente->nombre' => 'Cliente De Prueba',
+            'datos_cliente->contacto' => 'Contacto Comercial',
         ]);
 
         $this->post(route('cotizaciones.enviar', $versionId))->assertRedirect();
@@ -327,13 +263,14 @@ class B2BQuotationFlowTest extends TestCase
         $this->post(route('cotizaciones.convertir-venta', $versionId), ['estado_pago' => 'pendiente'])->assertSessionHasNoErrors();
         $this->post(route('cotizaciones.convertir-venta', $versionId), ['estado_pago' => 'pendiente'])->assertSessionHasNoErrors();
 
+        $this->assertDatabaseHas('clientes', ['rut' => '12345678-5', 'nombre' => 'Cliente De Prueba']);
         $this->assertDatabaseHas('productos', ['id_producto' => $productId, 'stock' => 3]);
         $this->assertDatabaseCount('ventas', 1);
-        $this->assertDatabaseHas('ventas', ['contacto' => 'Contacto B2B', 'cargo' => 'OT-123']);
+        $this->assertDatabaseHas('ventas', ['contacto' => 'Contacto Comercial', 'cargo' => 'Operaciones']);
         $this->assertDatabaseHas('ventas', [
             'id_cliente' => DB::table('clientes')->value('id_cliente'),
             'datos_cliente->nombre' => 'Cliente de prueba',
-            'datos_cliente->contacto' => 'Contacto B2B',
+            'datos_cliente->contacto' => 'Contacto Comercial',
         ]);
         $this->assertDatabaseCount('inventario_movimientos', 1);
         $this->assertDatabaseHas('cotizacion_versiones', ['id_version' => $versionId, 'respuesta_registrada_por' => $seller->id]);
@@ -740,7 +677,7 @@ class B2BQuotationFlowTest extends TestCase
             'contacto' => 'Responsable receptor',
             'tipo_compra' => 'del_giro',
             'correo' => 'cliente@example.test',
-            'numero_oc' => 'OC-123',
+            'numero_oc' => 'OC123',
         ];
         $this->post(route('ventas.generar-resumen', $ventaId), [
             ...$datos,
@@ -755,7 +692,7 @@ class B2BQuotationFlowTest extends TestCase
         $response = $this->post(route('ventas.generar-resumen', $ventaId), $datos);
         $response->assertRedirect()->assertSessionHasNoErrors();
         $guardados = json_decode(DB::table('ventas')->value('datos_resumen'), true);
-        $this->assertSame('OC-123', $guardados['numero_oc']);
+        $this->assertSame('OC123', $guardados['numero_oc']);
         $this->assertSame('Responsable receptor', $guardados['contacto']);
         $this->assertSame('453000', $guardados['acteco_emisor']);
         $this->assertSame('Venta de partes, piezas y accesorios para vehículos automotores', $guardados['giro_emisor']);
@@ -774,7 +711,7 @@ class B2BQuotationFlowTest extends TestCase
             ->assertSeeText('Ciudad: Santiago')
             ->assertSee('Tipo de venta: Del giro')
             ->assertSeeText('Tipo de compra: Del giro')
-            ->assertDontSee('OT-123');
+            ->assertDontSee('Operaciones');
         $this->get(route('solicitudes.show', $solicitudId))
             ->assertOk()
             ->assertSee('El resumen interno ya fue generado')
@@ -783,7 +720,7 @@ class B2BQuotationFlowTest extends TestCase
             ->assertSessionHasErrors('resumen');
         $this->assertSame('Empresa de prueba', Venta::findOrFail($ventaId)->datos_resumen['nombre']);
         $this->getJson(route('pos.cliente.rut', ['rut' => '12.345.678-5']))
-            ->assertOk()->assertJsonPath('cliente.contacto', 'Contacto B2B')
+            ->assertOk()->assertJsonPath('cliente.contacto', 'Contacto Comercial')
             ->assertJsonStructure(['cliente' => ['razon_social', 'ciudad']]);
         $this->assertDatabaseCount('eventos_facturacion', 0);
         $original = base64_decode(Venta::findOrFail($ventaId)->resumen_interno_pdf, true);
@@ -837,6 +774,75 @@ class B2BQuotationFlowTest extends TestCase
             'cantidad' => 3,
             'estado' => 'activa',
         ]);
+    }
+
+    public function test_person_quote_data_reaches_the_sale_but_is_not_printed_on_a_boleta(): void
+    {
+        $productId = $this->createProductWithStock(2);
+        $this->post(route('catalogo.solicitudes.store'), [
+            'tipo_cliente' => 'Persona',
+            'nombre' => 'María',
+            'apellido' => 'Soto Pérez',
+            'correo' => 'maria@example.test',
+            'prefijo_telefono' => '+569',
+            'telefono' => '87654321',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+            'detalles_productos' => [['id_producto' => $productId, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $solicitud = SolicitudWeb::query()->firstOrFail();
+        $admin = User::factory()->create(['rol' => 'Administrador']);
+        $this->actingAs($admin)
+            ->post(route('solicitudes.cotizacion.crear', $solicitud))
+            ->assertSessionHasNoErrors();
+        $version = CotizacionVersion::query()->firstOrFail();
+        $version->update(['estado' => 'enviada', 'enviada_at' => now()]);
+        $version->cotizacion->update(['estado' => 'enviada']);
+        $this->post(route('cotizaciones.respuesta-interna', $version), ['decision' => 'aceptada'])
+            ->assertSessionHasNoErrors();
+        $this->post(route('cotizaciones.convertir-venta', $version), ['estado_pago' => 'pendiente'])
+            ->assertSessionHasNoErrors();
+
+        $venta = Venta::query()->firstOrFail();
+        $this->assertSame('María', $venta->snapshotDatosCliente()['nombre']);
+        $this->assertSame('Soto Pérez', $venta->snapshotDatosCliente()['apellido']);
+        $this->assertSame('maria@example.test', $venta->snapshotDatosCliente()['correo']);
+        $this->assertNull($venta->snapshotDatosCliente()['rut']);
+        $this->get(route('solicitudes.show', $solicitud))
+            ->assertSee('María')
+            ->assertSee('Soto Pérez')
+            ->assertSee('maria@example.test');
+
+        $venta->update([
+            'estado_venta' => 'confirmada',
+            'stock_descontado_at' => now(),
+        ]);
+        $this->post(route('ventas.generar-resumen', $venta), [
+            'tipo_documento' => 'Boleta Electrónica',
+            'medio_pago' => 'Transferencia',
+            'forma_pago' => 'Contado',
+            'nombre' => 'María',
+            'apellido' => 'Soto Pérez',
+            'region' => 'Biobío',
+            'comuna' => 'Los Ángeles',
+            'ciudad' => 'Los Ángeles',
+            'correo' => 'maria@example.test',
+            'telefono' => '+56987654321',
+            'numero_oc' => 'OCPERSONA',
+        ])->assertSessionHasNoErrors();
+
+        $venta->refresh();
+        $this->assertSame('Boleta Electrónica', $venta->tipo_documento);
+        $this->view('reportes.venta-pdf', [
+            'venta' => $venta->load(['user', 'detalles.producto']),
+            'cliente' => Cliente::desdeSnapshot($venta->snapshotDatosCliente()),
+            'despacho' => 0,
+            'logoDataUri' => '',
+        ])->assertDontSeeText('CLIENTE / RECEPTOR')
+            ->assertDontSeeText('maria@example.test')
+            ->assertSeeText('Boleta Electrónica');
     }
 
     public function test_quote_editor_availability_excludes_other_reservations_but_includes_its_own(): void
@@ -971,18 +977,13 @@ class B2BQuotationFlowTest extends TestCase
             'services.whatsapp.phone_number_id' => 'test-phone-number-id',
             'services.whatsapp.access_token' => 'test-access-token',
             'services.whatsapp.test_mode' => true,
-            'services.whatsapp.test_recipients' => ['+56987654321'],
+            'services.whatsapp.test_recipients' => ['+56912345678'],
             'services.whatsapp.quote_template' => 'resmap_quote_es_cl',
             'services.whatsapp.quote_url_button' => true,
             'services.whatsapp.quote_url_button_index' => 0,
         ]);
         $productId = $this->createProductWithStock(5);
         $this->createProductRequest($productId, 1);
-        DB::table('clientes')->update([
-            'consentimiento_whatsapp_at' => now(),
-            'consentimiento_whatsapp_origen' => 'prueba',
-            'telefono_whatsapp' => '+56987654321',
-        ]);
         $solicitudId = (int) DB::table('solicitud_webs')->value('id_solicitud');
         $admin = User::factory()->create(['rol' => 'Administrador']);
 
@@ -996,7 +997,7 @@ class B2BQuotationFlowTest extends TestCase
 
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/test-phone-number-id/messages')
             && $request->data()['type'] === 'template'
-            && $request->data()['to'] === '56987654321'
+            && $request->data()['to'] === '56912345678'
             && $request->data()['template']['name'] === 'resmap_quote_es_cl');
         $this->assertDatabaseHas('mensajes_whatsapp', [
             'version_id' => $versionId,
@@ -1083,11 +1084,15 @@ class B2BQuotationFlowTest extends TestCase
         $mensaje = Mail::sent(CotizacionCliente::class)->first();
         $this->assertNotNull($mensaje);
         $rutaPdf = (string) parse_url($mensaje->urlPdf, PHP_URL_PATH).'?'.(string) parse_url($mensaje->urlPdf, PHP_URL_QUERY);
-        $this->get($rutaPdf)->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get($rutaPdf)->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition', 'attachment; filename="cotizacion-'.$solicitudId.'-v1.pdf"');
         $this->get(str_replace('signature=', 'signature=incorrecta', $rutaPdf))->assertForbidden();
-        Http::assertSent(function ($request) use ($rutaPdf): bool {
+        $sufijoWhatsapp = null;
+        Http::assertSent(function ($request) use ($versionId, &$sufijoWhatsapp): bool {
             $plantilla = $request->data()['template'];
             $componentes = $plantilla['components'];
+            $sufijoWhatsapp = $componentes[1]['parameters'][0]['text'] ?? null;
 
             return $plantilla['name'] === 'resmap_cotizacion_v3'
                 && count($componentes) === 2
@@ -1095,8 +1100,14 @@ class B2BQuotationFlowTest extends TestCase
                 && count($componentes[0]['parameters']) === 3
                 && $componentes[1]['sub_type'] === 'url'
                 && $componentes[1]['index'] === '0'
-                && $componentes[1]['parameters'][0]['text'] === substr($rutaPdf, strlen('/cotizaciones/'));
+                && is_string($sufijoWhatsapp)
+                && str_starts_with($sufijoWhatsapp, $versionId.'/documento-externo?');
         });
+        $this->assertNotNull($sufijoWhatsapp);
+        $this->get('/cotizaciones/'.$sufijoWhatsapp)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition', 'attachment; filename="cotizacion-'.$solicitudId.'-v1.pdf"');
         $this->assertDatabaseHas('mensajes_whatsapp', [
             'version_id' => $versionId,
             'estado' => 'aceptado_por_meta',
@@ -1216,11 +1227,12 @@ class B2BQuotationFlowTest extends TestCase
     private function createProductRequest(int $productId, int $cantidad, ?string $correo = null): void
     {
         $datos = [
+            'tipo_cliente' => 'Empresa',
             'rut' => '12345678-5',
             'nombre' => 'Cliente de prueba',
-            'contacto' => 'Contacto B2B',
+            'contacto' => 'Contacto Comercial',
             'giro' => 'Comercio automotriz',
-            'cargo' => 'OT-123',
+            'cargo' => 'Operaciones',
             'correo' => $correo ?? 'cliente@example.test',
             'prefijo_telefono' => '+569',
             'telefono' => '12345678',

@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Responder cotización #{{ $version->cotizacion->solicitud_id }} · RESMAP</title>
     @vite('resources/css/app.css')
+    <script src="{{ asset('js/form-controls.js') }}" defer></script>
     <script defer src="{{ asset('js/submission-loading.js') }}"></script>
+    <script>window.resmapFormSaveSucceeded = @json(session()->has('success') || session()->has('status') || session()->has('warning') || session()->has('rejected'));</script>
+    <script defer src="{{ asset('js/unsaved-changes.js') }}"></script>
 </head>
 <body class="resmap-background estilo-{{ $resmapEstilo }} min-h-screen bg-[#f7f3f0] font-sans text-[#241817]" style="--resmap-background-url: url('{{ $resmapBackgroundUrl }}')">
     <header class="resmap-public-header shadow-lg">
@@ -51,55 +54,18 @@
                 <div class="ml-auto mt-6 max-w-sm space-y-3 border-t border-[#ead8d5] pt-5 text-sm">
                     <div class="flex justify-between"><span class="text-gray-500">Neto</span><strong>$ {{ number_format($version->neto, 0, ',', '.') }}</strong></div>
                     <div class="flex justify-between"><span class="text-gray-500">IVA</span><strong>$ {{ number_format($version->iva, 0, ',', '.') }}</strong></div>
-                    <div class="flex justify-between"><span class="text-gray-500">Despacho</span><strong id="valor-despacho"
-                        data-retiro="0"
-                        data-despacho="{{ (float) config('services.cotizaciones.costo_despacho', 0) }}"
-                        data-productos="{{ (float) $version->neto + (float) $version->iva }}"
-                        data-metodo-inicial="{{ $version->metodo_entrega }}"
-                        data-costo-inicial="{{ (float) $version->costo_despacho }}">$ {{ number_format($version->costo_despacho, 0, ',', '.') }}</strong></div>
                     <div class="flex justify-between border-t-2 border-[#241817] pt-3 text-lg"><span class="font-black">Total</span><strong id="total-cotizacion" class="text-[#b52f25]">$ {{ number_format($version->total, 0, ',', '.') }}</strong></div>
                 </div>
             </section>
             <aside class="space-y-6">
-                <form id="quote-response-form" method="POST" enctype="multipart/form-data" action="{{ route('cotizaciones.responder', [$version->id_version, $token]) }}" class="space-y-6" data-confirm-message="Confirma enviar tu respuesta a RESMAP." data-confirm-title="Confirmar respuesta" data-confirm-text="Enviar respuesta">
+                <form id="quote-response-form" method="POST" enctype="multipart/form-data" action="{{ route('cotizaciones.responder', [$version->id_version, $token]) }}" class="space-y-6" data-unsaved-changes data-confirm-message="Confirma enviar tu respuesta a RESMAP." data-confirm-title="Confirmar respuesta" data-confirm-text="Enviar respuesta">
                     @csrf
                 <section class="rounded-xl bg-white p-6 shadow-sm">
                     <h2 class="font-black">Datos del cliente</h2>
                     <dl class="mt-4 space-y-3 text-sm">
-                        <div><dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Razón social / nombre</dt><dd class="mt-1 font-semibold">{{ $cliente->nombre }}</dd></div>
+                        <div><dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Razón social / nombre</dt><dd class="mt-1 font-semibold">{{ $cliente->nombreCompleto() }}</dd></div>
                         <div><dt class="text-xs font-bold uppercase tracking-wide text-gray-500">RUT</dt><dd class="mt-1">{{ $cliente->rut_formateado }}</dd></div>
-                        <div>
-                            <dt class="text-xs font-bold uppercase tracking-wide text-gray-500">Entrega</dt>
-                            <dd class="mt-1">
-                                <label class="sr-only" for="metodo_entrega">Modalidad de entrega</label>
-                                <select id="metodo_entrega" name="metodo_entrega" required class="mt-1 w-full rounded-md border border-[#d9aaa3] bg-white p-3 focus:border-[#b52f25] focus:outline-none">
-                                    <option value="retiro" @selected(old('metodo_entrega', $version->metodo_entrega) === 'retiro')>Retiro en tienda</option>
-                                    <option value="despacho" @selected(old('metodo_entrega', $version->metodo_entrega) === 'despacho')>Delivery a domicilio</option>
-                                </select>
-                            </dd>
-                        </div>
                     </dl>
-                    <div id="datos-despacho" class="mt-4 hidden space-y-3 border-t border-[#ead8d5] pt-4">
-                        <p class="text-xs leading-5 text-gray-600">Ingresa dónde debemos entregar el pedido.</p>
-                        <label class="block text-sm font-bold" for="calle">Calle
-                            <input id="calle" name="calle" maxlength="255" value="{{ old('calle', $version->calle) }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
-                        </label>
-                        <label class="block text-sm font-bold" for="numero">Número
-                            <input id="numero" name="numero" maxlength="50" value="{{ old('numero', $version->numero) }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
-                        </label>
-                        <label class="block text-sm font-bold" for="comuna">Comuna
-                            <input id="comuna" name="comuna" maxlength="100" value="{{ old('comuna', $version->comuna) }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
-                        </label>
-                        <label class="block text-sm font-bold" for="ciudad">Ciudad
-                            <input id="ciudad" name="ciudad" maxlength="100" value="{{ old('ciudad', $version->ciudad) }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
-                        </label>
-                        <label class="block text-sm font-bold" for="region">Región
-                            <input id="region" name="region" maxlength="100" value="{{ old('region', $version->region) }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
-                        </label>
-                        <label class="block text-sm font-bold" for="referencias">Referencias <span class="font-normal text-gray-500">(opcional)</span>
-                            <textarea id="referencias" name="referencias" maxlength="1000" rows="2" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">{{ old('referencias', $version->referencias) }}</textarea>
-                        </label>
-                    </div>
                 </section>
                 <section class="rounded-xl bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-black">Tu respuesta</h2>
@@ -132,7 +98,7 @@
                         </label>
                         <div id="campos-oc-propia" class="mt-3 hidden space-y-3 border-t border-[#ead8d5] pt-3">
                             <label class="block text-sm font-bold" for="numero_oc">Número de OC
-                                <input id="numero_oc" name="numero_oc" maxlength="100" value="{{ old('numero_oc') }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
+                                <input id="numero_oc" name="numero_oc" maxlength="20" pattern="[A-Za-z0-9]{1,20}" inputmode="text" value="{{ old('numero_oc') }}" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2">
                             </label>
                             <label class="block text-sm font-bold" for="archivo_oc">Archivo de OC
                                 <input id="archivo_oc" name="archivo_oc" type="file" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 block w-full rounded-md border border-[#d9aaa3] p-2 text-sm">
@@ -157,36 +123,12 @@
             event.formData.set('telefono', phoneSelect.value + phoneLocal.value);
         });
     </script>
-    <script> = document.getElementById('decision');
-        const deliveryField = document.getElementById('metodo_entrega');
-        const deliveryDetails = document.getElementById('datos-despacho');
-        const deliveryCharge = document.getElementById('valor-despacho');
+    <script>
+        const decisionField = document.getElementById('decision');
         const quoteTotal = document.getElementById('total-cotizacion');
         const orderFieldset = document.getElementById('orden-compra-opciones');
         const ownOrderFields = document.getElementById('campos-oc-propia');
         const orderModeFields = [...document.querySelectorAll('input[name="modalidad_oc"]')];
-        const deliveryAddressFields = ['calle', 'numero', 'comuna', 'ciudad', 'region']
-            .map(fieldId => document.getElementById(fieldId));
-
-        function updateDeliveryFields() {
-            const deliverySelected = deliveryField.value === 'despacho';
-            const shippingCost = deliveryField.value === deliveryCharge.dataset.metodoInicial
-                ? Number(deliveryCharge.dataset.costoInicial)
-                : Number(deliverySelected ? deliveryCharge.dataset.despacho : deliveryCharge.dataset.retiro);
-            const productTotal = Number(deliveryCharge.dataset.productos);
-            const formatCurrency = amount => new Intl.NumberFormat('es-CL', {
-                maximumFractionDigits: 0,
-            }).format(amount);
-
-            deliveryDetails.classList.toggle('hidden', !deliverySelected);
-            deliveryAddressFields.forEach(field => {
-                field.disabled = !deliverySelected;
-                field.required = deliverySelected && decisionField.value === 'aceptar';
-            });
-            deliveryCharge.textContent = `$ ${formatCurrency(shippingCost)}`;
-            quoteTotal.textContent = `$ ${formatCurrency(productTotal + shippingCost)}`;
-        }
-
         function updateOrderFields() {
             const accepting = decisionField.value === 'aceptar';
             orderFieldset.classList.toggle('opacity-50', !accepting);
@@ -197,22 +139,10 @@
         }
 
         decisionField.addEventListener('change', updateOrderFields);
-        decisionField.addEventListener('change', updateDeliveryFields);
-        deliveryField.addEventListener('change', updateDeliveryFields);
         orderModeFields.forEach(field => field.addEventListener('change', updateOrderFields));
         updateOrderFields();
-        updateDeliveryFields();
 
         const quoteResponseForm = document.getElementById('quote-response-form');
-        let responseFormDirty = false;
-        let responseFormSubmitted = false;
-
-        quoteResponseForm.addEventListener('input', () => {
-            responseFormDirty = true;
-        });
-        quoteResponseForm.addEventListener('change', () => {
-            responseFormDirty = true;
-        });
         quoteResponseForm.addEventListener('submit', () => {
             const decisionLabels = {
                 aceptar: 'aceptar la cotización',
@@ -221,7 +151,6 @@
             };
             const decision = decisionField.value;
             const total = quoteTotal.textContent.trim();
-            const delivery = deliveryField.selectedOptions[0].textContent.trim();
             const orderMode = document.querySelector('input[name="modalidad_oc"]:checked');
             const orderModeLabel = orderMode?.value === 'automatica'
                 ? 'Autorizar la orden de compra generada por RESMAP'
@@ -230,18 +159,8 @@
                     : 'Sin modalidad de orden de compra seleccionada';
 
             quoteResponseForm.dataset.confirmMessage = decision === 'aceptar'
-                ? `Vas a aceptar la cotización por ${total}, con modalidad ${delivery}. ${orderModeLabel}. Esta respuesta es comercial y no genera una factura. ¿Deseas continuar?`
+                ? `Vas a aceptar la cotización por ${total}. ${orderModeLabel}. Esta respuesta es comercial y no genera una factura. ¿Deseas continuar?`
                 : `Vas a ${decisionLabels[decision]} para esta cotización. ¿Deseas continuar?`;
-        });
-        quoteResponseForm.addEventListener('resmap:confirmed', () => {
-            responseFormSubmitted = true;
-        });
-
-        window.addEventListener('beforeunload', event => {
-            if (responseFormDirty && !responseFormSubmitted) {
-                event.preventDefault();
-                event.returnValue = '';
-            }
         });
     </script>
     @include('components.resmap-dialog')

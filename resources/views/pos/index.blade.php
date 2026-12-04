@@ -664,7 +664,7 @@
                     <p class="mt-1 text-xs text-gray-500">Primero selecciona el documento; luego completa los datos que corresponden.</p>
                 </div>
 
-                <fieldset class="pos-field-wide rounded-lg border border-[#ead8d5] p-4">
+                <fieldset class="dato-emisor-documento pos-field-wide rounded-lg border border-[#ead8d5] p-4">
                     <legend class="px-2 text-sm font-black text-[#721d18]">Datos del emisor</legend>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <p class="text-sm leading-6 text-gray-700">
@@ -702,9 +702,17 @@
                     <p class="text-sm font-black text-[#721d18]">Datos del cliente o receptor</p>
                 </div>
 
-                <div>
+                <fieldset class="pos-field-wide">
+                    <legend class="block text-xs font-medium text-gray-700">Tipo de cliente *</legend>
+                    <div class="mt-2 flex flex-wrap gap-4">
+                        <label class="flex items-center gap-2 text-sm font-semibold"><input id="tipo-cliente-venta-persona" type="radio" name="tipo_cliente_venta" value="Persona" checked> Persona</label>
+                        <label class="flex items-center gap-2 text-sm font-semibold"><input id="tipo-cliente-venta-empresa" type="radio" name="tipo_cliente_venta" value="Empresa"> Empresa</label>
+                    </div>
+                </fieldset>
+
+                <div class="dato-empresa-venta">
                     <label for="rut" class="block text-xs font-medium text-gray-700">
-                        <span id="tipo-identificacion-pos">RUN (persona / boleta)</span>
+                        RUT *
                     </label>
                     <input type="text" id="rut" placeholder="12.345.678-9" data-rut maxlength="12"
                         autocomplete="off"
@@ -715,30 +723,38 @@
                 </div>
 
                 <div>
-                    <label for="nombre_cliente" class="block text-xs font-medium text-gray-700">
-                        Razón Social / Nombre
+                    <label id="nombre-cliente-venta-label" for="nombre_cliente" class="block text-xs font-medium text-gray-700">
+                        Nombre *
                     </label>
-                    <input type="text" id="nombre_cliente" required placeholder="Constructora SpA"
+                    <input type="text" id="nombre_cliente" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa placeholder="Constructora SpA"
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                 </div>
 
-                <div class="pos-field-wide dato-factura-cliente">
+                <div class="dato-persona-venta">
+                    <label for="apellido_cliente" class="block text-xs font-medium text-gray-700">
+                        Apellido(s) *
+                    </label>
+                    <input type="text" id="apellido_cliente" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Uno o más apellidos"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
+                </div>
+
+                <div class="pos-field-wide dato-empresa-venta">
                     <label for="giro_cliente" class="block text-xs font-medium text-gray-700">
                         <span id="etiqueta-giro-cliente">Giro del cliente (opcional para boleta)</span>
                     </label>
-                    <input type="text" id="giro_cliente" maxlength="255" placeholder="Comercio de repuestos"
+                    <input type="text" id="giro_cliente" maxlength="100" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Comercio de repuestos"
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                 </div>
 
-                <div class="pos-input-row pos-field-wide">
+                <div class="pos-input-row pos-field-wide dato-empresa-venta">
                     <div>
                         <label for="contacto_cliente" class="block text-xs font-medium text-gray-700">Contacto *</label>
-                        <input type="text" id="contacto_cliente" maxlength="255" required placeholder="Persona o responsable"
+                        <input type="text" id="contacto_cliente" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Persona o responsable"
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                     </div>
                     <div>
                         <label for="cargo" class="block text-xs font-medium text-gray-700">Cargo (opcional)</label>
-                        <input type="text" id="cargo" maxlength="255" placeholder="OT, equipo o patente"
+                        <input type="text" id="cargo" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="OT, equipo o patente"
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                     </div>
                 </div>
@@ -748,13 +764,13 @@
                         <label for="correo_cliente" class="block text-xs font-medium text-gray-700">
                             Correo *
                         </label>
-                        <input type="email" id="correo_cliente" required maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" placeholder="contacto@empresa.cl"
+                        <input type="email" id="correo_cliente" maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" placeholder="contacto@empresa.cl"
                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                     </div>
 
                     <div>
                         <label for="telefono_cliente" class="block text-xs font-medium text-gray-700">
-                            Teléfono
+                            Teléfono para WhatsApp *
                         </label>
                         <div class="mt-1 flex">
                             <select id="prefijo_telefono_cliente" aria-label="Código de país"
@@ -767,7 +783,7 @@
                     </div>
                 </div>
 
-                <div class="pos-field-wide dato-factura-cliente">
+                <div class="pos-field-wide dato-empresa-venta">
                     <label for="direccion_cliente" class="block text-xs font-medium text-gray-700">
                         Dirección *
                     </label>
@@ -775,7 +791,7 @@
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                 </div>
 
-                <div class="pos-input-row pos-field-wide dato-factura-cliente">
+                <div class="pos-input-row pos-field-wide">
                     <div>
                         <label for="region_cliente" class="block text-xs font-medium text-gray-700">
                             Región *
@@ -797,7 +813,7 @@
                     </div>
                 </div>
 
-                <div class="pos-field-wide dato-factura-cliente">
+                <div class="pos-field-wide">
                     <label for="ciudad_cliente" class="block text-xs font-medium text-gray-700">
                         Ciudad *
                     </label>
@@ -807,7 +823,7 @@
                     <label for="numero_oc" class="block text-xs font-medium text-gray-700">
                         Número de orden de compra (opcional)
                     </label>
-                    <input type="text" id="numero_oc" maxlength="100"
+                    <input type="text" id="numero_oc" maxlength="20" pattern="[A-Za-z0-9]{1,20}" inputmode="text"
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 text-sm">
                 </div>
                 <div class="pos-input-row pos-field-wide">
@@ -870,21 +886,25 @@
                     </div>
                 </fieldset>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label id="rut-cliente-servicio-label" for="rut_cliente_servicio" class="block text-xs font-bold text-gray-700">RUN *</label>
-                        <input id="rut_cliente_servicio" data-rut maxlength="12" required placeholder="12.345.678-9" autocomplete="off" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    <div id="rut-cliente-servicio-wrapper" class="hidden">
+                        <label for="rut_cliente_servicio" class="block text-xs font-bold text-gray-700">RUT *</label>
+                        <input id="rut_cliente_servicio" data-rut maxlength="12" placeholder="12.345.678-5" autocomplete="off" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
                     <div>
                         <label id="nombre-cliente-servicio-label" for="nombre_cliente_servicio" class="block text-xs font-bold text-gray-700">Nombre *</label>
-                        <input id="nombre_cliente_servicio" required maxlength="255" placeholder="Nombre completo" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="nombre_cliente_servicio" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa placeholder="Nombre" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                    </div>
+                    <div id="apellido-cliente-servicio-wrapper">
+                        <label for="apellido_cliente_servicio" class="block text-xs font-bold text-gray-700">Apellido(s) *</label>
+                        <input id="apellido_cliente_servicio" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
                     <div id="giro-cliente-servicio-wrapper" class="hidden sm:col-span-2">
                         <label for="giro_cliente_servicio" class="block text-xs font-bold text-gray-700">Giro *</label>
-                        <input id="giro_cliente_servicio" maxlength="255" placeholder="Ej.: comercio de repuestos" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="giro_cliente_servicio" maxlength="100" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Ej.: comercio de repuestos" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
-                    <div>
+                    <div class="dato-empresa-servicio-interno">
                         <label for="contacto_cliente_servicio" class="block text-xs font-bold text-gray-700">Atención / contacto *</label>
-                        <input id="contacto_cliente_servicio" required maxlength="255" placeholder="Persona responsable" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="contacto_cliente_servicio" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Persona responsable" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
                     <div>
                         <label for="correo_cliente_servicio" class="block text-xs font-bold text-gray-700">Correo *</label>
@@ -897,25 +917,25 @@
                             <input id="telefono_cliente_servicio" required pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" placeholder="912345678" class="min-w-0 flex-1 rounded-r-md border border-l-0 border-[#d9aaa3] p-2.5">
                         </div>
                     </div>
-                    <div>
+                    <div class="dato-empresa-servicio-interno sm:col-span-2">
                         <label for="direccion_cliente_servicio" class="block text-xs font-bold text-gray-700">Dirección</label>
-                        <input id="direccion_cliente_servicio" maxlength="255" placeholder="Dirección" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="direccion_cliente_servicio" maxlength="255" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
                     <div>
-                        <label for="region_cliente_servicio" class="block text-xs font-bold text-gray-700">Región</label>
-                        <select id="region_cliente_servicio" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una región</option></select>
+                        <label for="region_cliente_servicio" class="block text-xs font-bold text-gray-700">Región *</label>
+                        <select id="region_cliente_servicio" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5" required><option value="">Selecciona una región</option></select>
                     </div>
                     <div>
-                        <label for="comuna_cliente_servicio" class="block text-xs font-bold text-gray-700">Comuna</label>
-                        <select id="comuna_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una comuna</option></select>
+                        <label for="comuna_cliente_servicio" class="block text-xs font-bold text-gray-700">Comuna *</label>
+                        <select id="comuna_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5" required><option value="">Selecciona una comuna</option></select>
                     </div>
                     <div>
-                        <label for="ciudad_cliente_servicio" class="block text-xs font-bold text-gray-700">Ciudad</label>
-                        <select id="ciudad_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5"><option value="">Selecciona una ciudad</option></select>
+                        <label for="ciudad_cliente_servicio" class="block text-xs font-bold text-gray-700">Ciudad *</label>
+                        <select id="ciudad_cliente_servicio" disabled class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5" required><option value="">Selecciona una ciudad</option></select>
                     </div>
-                    <div>
+                    <div class="dato-empresa-servicio-interno">
                         <label for="cargo_cliente_servicio" class="block text-xs font-bold text-gray-700">Cargo (opcional)</label>
-                        <input id="cargo_cliente_servicio" maxlength="255" placeholder="Cargo o área" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
+                        <input id="cargo_cliente_servicio" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Cargo o área" class="mt-1 w-full rounded-md border border-[#d9aaa3] p-2.5">
                     </div>
                 </div>
             </div>
@@ -938,7 +958,7 @@
                     aria-label="Cerrar registro de servicio">&times;</button>
             </div>
 
-            <form id="form-registro-servicio" class="grid gap-4 p-6 sm:grid-cols-2" onsubmit="return procesarServicio(event)">
+            <form id="form-registro-servicio" class="grid gap-4 p-6 sm:grid-cols-2" data-unsaved-changes onsubmit="return procesarServicio(event)">
                 <label class="block text-sm font-bold">Tipo de servicio *
                     <select id="tipo_servicio_pos" required class="mt-1 block w-full rounded-md border p-2">
                         <option value="">Selecciona un tipo</option>
@@ -1101,6 +1121,8 @@ const inicializarSelectPos = select => {
     actualizar();
 };
 
+window.inicializarSelectPos = inicializarSelectPos;
+
 modalesSelectPos.forEach(modal => {
     modal.querySelectorAll('select:not([id^="prefijo_telefono_"])').forEach(inicializarSelectPos);
     new MutationObserver(mutations => {
@@ -1113,26 +1135,29 @@ modalesSelectPos.forEach(modal => {
     }).observe(modal, { childList: true, subtree: true });
 });
 
-document.querySelectorAll('label[for]').forEach(label => {
-    const select = document.getElementById(label.htmlFor);
-    if (!select || !modalesSelectPos.some(modal => modal.contains(select))) return;
-    label.addEventListener('click', event => {
-        event.preventDefault();
-        select.closest('.pos-custom-select')?.querySelector('.pos-select-trigger')?.click();
-    });
-});
-
 document.addEventListener('click', event => {
     if (!event.target.closest('.pos-custom-select')) cerrarMenusSelectPos();
 });
 
 const actualizarTipoClienteServicio = () => {
     const esEmpresa = document.querySelector('input[name="tipo_cliente_servicio"]:checked')?.value === 'Empresa';
-    document.getElementById('rut-cliente-servicio-label').textContent = esEmpresa ? 'RUT *' : 'RUN *';
+    document.getElementById('rut-cliente-servicio-wrapper').classList.toggle('hidden', !esEmpresa);
+    document.getElementById('apellido-cliente-servicio-wrapper').classList.toggle('hidden', esEmpresa);
     document.getElementById('nombre-cliente-servicio-label').textContent = esEmpresa ? 'Razón social *' : 'Nombre *';
-    document.getElementById('nombre_cliente_servicio').placeholder = esEmpresa ? 'Razón social' : 'Nombre completo';
+    document.getElementById('nombre_cliente_servicio').placeholder = esEmpresa ? 'Razón social' : 'Nombre';
+    document.getElementById('nombre_cliente_servicio').maxLength = esEmpresa ? 50 : 25;
     document.getElementById('giro-cliente-servicio-wrapper').classList.toggle('hidden', !esEmpresa);
     document.getElementById('giro_cliente_servicio').required = esEmpresa;
+    document.getElementById('giro_cliente_servicio').disabled = !esEmpresa;
+    document.getElementById('rut_cliente_servicio').required = esEmpresa;
+    document.getElementById('rut_cliente_servicio').disabled = !esEmpresa;
+    document.getElementById('apellido_cliente_servicio').required = !esEmpresa;
+    document.getElementById('apellido_cliente_servicio').disabled = esEmpresa;
+    document.querySelectorAll('.dato-empresa-servicio-interno').forEach(campo => {
+        campo.classList.toggle('hidden', !esEmpresa);
+        campo.querySelectorAll('input, select').forEach(input => input.disabled = !esEmpresa);
+    });
+    document.getElementById('contacto_cliente_servicio').required = esEmpresa;
 };
 document.querySelectorAll('input[name="tipo_cliente_servicio"]').forEach(radio => {
     radio.addEventListener('change', actualizarTipoClienteServicio);
@@ -1180,7 +1205,7 @@ registroDatosClienteServicio.addEventListener('change', () => {
 abrirDatosClienteServicio.addEventListener('click', () => {
     document.getElementById('modal-registro-servicio').classList.add('hidden');
     document.getElementById('modal-datos-cliente-servicio').classList.remove('hidden');
-    document.getElementById('rut_cliente_servicio').focus();
+    document.getElementById('nombre_cliente_servicio').focus();
 });
 
 document.getElementById('cerrar-datos-cliente-servicio').addEventListener('click', () => {
@@ -1192,13 +1217,20 @@ document.getElementById('guardar-datos-cliente-servicio').addEventListener('clic
     const tipoCliente = document.querySelector('input[name="tipo_cliente_servicio"]:checked')?.value || 'Persona';
     const rut = document.getElementById('rut_cliente_servicio').value.trim();
     const nombre = document.getElementById('nombre_cliente_servicio').value.trim();
+    const apellido = document.getElementById('apellido_cliente_servicio').value.trim();
     const giro = document.getElementById('giro_cliente_servicio').value.trim();
     const contacto = document.getElementById('contacto_cliente_servicio').value.trim();
     const correo = document.getElementById('correo_cliente_servicio');
     const telefono = document.getElementById('telefono_cliente_servicio').value.trim();
 
-    if (!rut || !nombre || !contacto || !correo.value.trim() || !telefono) {
-        window.resmapAlert('Completa RUT/RUN, nombre, contacto, correo y teléfono.', 'warning');
+    const region = document.getElementById('region_cliente_servicio').value;
+    const comuna = document.getElementById('comuna_cliente_servicio').value;
+    const ciudad = document.getElementById('ciudad_cliente_servicio').value;
+    if (!nombre || !correo.value.trim() || !telefono || !region || !comuna || !ciudad
+        || (tipoCliente === 'Persona' ? !apellido : !rut || !contacto)) {
+        window.resmapAlert(tipoCliente === 'Persona'
+            ? 'Completa nombre, apellido(s), correo, teléfono y ubicación.'
+            : 'Completa los datos obligatorios de la empresa y su ubicación.', 'warning');
         return;
     }
     if (!correo.checkValidity()) {
@@ -1218,19 +1250,20 @@ document.getElementById('guardar-datos-cliente-servicio').addEventListener('clic
         tipo_cliente: tipoCliente,
         rut,
         nombre_cliente: nombre,
+        apellido,
         contacto,
         cargo: document.getElementById('cargo_cliente_servicio').value.trim(),
         giro_cliente: giro,
         correo_cliente: correo.value.trim(),
         telefono_cliente: document.getElementById('prefijo_telefono_cliente_servicio').value + telefono,
         direccion_cliente: document.getElementById('direccion_cliente_servicio').value.trim(),
-        region_cliente: document.getElementById('region_cliente_servicio').value,
-        comuna_cliente: document.getElementById('comuna_cliente_servicio').value,
-        ciudad_cliente: document.getElementById('ciudad_cliente_servicio').value.trim()
+        region_cliente: region,
+        comuna_cliente: comuna,
+        ciudad_cliente: ciudad
     };
 
     const resumen = document.getElementById('resumen-datos-cliente-servicio');
-    resumen.textContent = `${tipoCliente}: ${nombre}`;
+    resumen.textContent = `${tipoCliente}: ${[nombre, apellido].filter(Boolean).join(' ')}`;
     resumen.classList.remove('hidden');
     document.getElementById('modal-datos-cliente-servicio').classList.add('hidden');
     document.getElementById('modal-registro-servicio').classList.remove('hidden');
@@ -1320,6 +1353,7 @@ function obtenerClaveIdempotencia() {
 const idsCamposCliente = [
     'rut',
     'nombre_cliente',
+    'apellido_cliente',
     'contacto_cliente',
     'cargo',
     'giro_cliente',
@@ -1346,28 +1380,49 @@ const ciudadCliente = document.getElementById('ciudad_cliente');
 const tipoDocumentoSelect = document.getElementById('tipo_documento');
 const giroClienteInput = document.getElementById('giro_cliente');
 const etiquetaGiroCliente = document.getElementById('etiqueta-giro-cliente');
-const camposFacturaCliente = [...document.querySelectorAll('.dato-factura-cliente')];
+const campoEmisorDocumento = document.querySelector('.dato-emisor-documento');
 const direccionClienteInput = document.getElementById('direccion_cliente');
 const regionClienteSelect = document.getElementById('region_cliente');
 const comunaClienteSelect = document.getElementById('comuna_cliente');
 
 function actualizarRequisitoGiro() {
     const requiereGiro = tipoDocumentoSelect.value === 'Factura Electrónica';
-    document.getElementById('tipo-identificacion-pos').textContent = requiereGiro
-        ? 'RUT (empresa / factura)'
-        : 'RUN (persona / boleta)';
+    const persona = !requiereGiro;
+    document.getElementById('tipo-cliente-venta-persona').checked = persona;
+    document.getElementById('tipo-cliente-venta-empresa').checked = requiereGiro;
+    document.querySelectorAll('.dato-persona-venta').forEach(campo => {
+        campo.classList.toggle('hidden', !persona);
+        campo.querySelectorAll('input, select').forEach(input => input.disabled = !persona);
+    });
+    document.querySelectorAll('.dato-empresa-venta').forEach(campo => {
+        campo.classList.toggle('hidden', !requiereGiro);
+        campo.querySelectorAll('input, select').forEach(input => input.disabled = !requiereGiro);
+    });
+    document.getElementById('nombre-cliente-venta-label').textContent = requiereGiro
+        ? 'Razón social *'
+        : 'Nombre *';
+    document.getElementById('nombre_cliente').maxLength = requiereGiro ? 50 : 25;
+    document.getElementById('apellido_cliente').required = persona;
     giroClienteInput.required = requiereGiro;
     etiquetaGiroCliente.textContent = requiereGiro
         ? 'Giro del cliente *'
         : 'Giro del cliente (opcional para boleta)';
-    camposFacturaCliente.forEach(campo => campo.classList.toggle('hidden', !requiereGiro));
     direccionClienteInput.required = requiereGiro;
-    regionClienteSelect.required = requiereGiro;
-    comunaClienteSelect.required = requiereGiro;
-    ciudadCliente.required = requiereGiro;
+    regionClienteSelect.required = true;
+    comunaClienteSelect.required = true;
+    ciudadCliente.required = true;
+    campoEmisorDocumento?.classList.toggle('hidden', !requiereGiro);
+    document.getElementById('acteco_emisor').disabled = !requiereGiro;
+    document.getElementById('tipo_venta').disabled = !requiereGiro;
+    document.getElementById('rut').required = requiereGiro;
+    document.getElementById('nombre_cliente').required = requiereGiro;
+    document.getElementById('contacto_cliente').required = requiereGiro;
+    document.getElementById('correo_cliente').required = true;
+    document.getElementById('telefono_cliente').required = true;
 }
 
 tipoDocumentoSelect.addEventListener('change', actualizarRequisitoGiro);
+actualizarRequisitoGiro();
 
 function guardarBorrador() {
     if (!borradorHabilitado) return;
@@ -1709,9 +1764,9 @@ function renderCarro() {
 
         const quitar = document.createElement('button');
         quitar.type = 'button';
-        quitar.className = 'h-9 w-9 rounded-md text-xl font-bold text-[#a12b24] hover:bg-[#f7e8e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
-        quitar.textContent = '×';
-        quitar.setAttribute('aria-label', `Quitar ${item.nombre} de la venta`);
+        quitar.className = 'inline-flex h-9 w-9 items-center justify-center rounded-md text-[#a12b24] hover:bg-[#f7e8e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f241d]';
+        quitar.innerHTML = '<svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+        quitar.setAttribute('aria-label', `Eliminar ${item.nombre} de la venta`);
         quitar.onclick = () => cambiarCantidad(
             item.id_producto,
             -item.cantidad
@@ -1767,6 +1822,7 @@ async function procesarServicio(event) {
             tipo_cliente: datosClienteServicio.tipo_cliente,
             rut: datosClienteServicio.rut,
             nombre_cliente: datosClienteServicio.nombre_cliente,
+            apellido: datosClienteServicio.apellido,
             contacto: datosClienteServicio.contacto,
             cargo: datosClienteServicio.cargo,
             giro_cliente: datosClienteServicio.giro_cliente,
@@ -1807,6 +1863,8 @@ async function procesarServicio(event) {
             body: JSON.stringify(datos)
         });
         if (respuesta.status === 201) {
+            document.getElementById('form-registro-servicio')
+                .dispatchEvent(new CustomEvent('resmap:form-saved'));
             limpiarBorrador();
             window.location.reload();
             return;
@@ -1850,7 +1908,9 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
                 inputLabel: 'Folio del comprobante *',
                 placeholder: 'Ej. 125438',
                 inputMode: 'numeric',
-                confirmText: 'Aceptar folio',
+                inputMaxLength: 10,
+                numericOnly: true,
+                confirmText: 'Continuar',
                 selectLabel: 'Tipo de pago *',
                 selectOptions: [
                     { value: 'Efectivo', label: 'Efectivo' },
@@ -1858,9 +1918,18 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
                     { value: 'Tarjeta', label: 'Tarjeta' },
                     { value: 'Crédito', label: 'Crédito' },
                 ],
-                validateInput: valor => /^\d{1,9}$/.test(valor)
-                    ? null
-                    : 'Ingresa un número de folio válido de hasta 9 dígitos.',
+                requiredSelectValues: ['Tarjeta'],
+                validateInput: (valor, tipoPago) => {
+                    if (!valor) {
+                        return tipoPago === 'Tarjeta'
+                            ? 'Ingresa el folio obligatorio para pagos con tarjeta.'
+                            : null;
+                    }
+
+                    return /^\d{1,10}$/.test(valor)
+                        ? null
+                        : 'El folio debe contener solo caracteres numéricos, con un límite de 10.';
+                },
             }
         );
 
@@ -1871,7 +1940,7 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
 
         const datosSimple = {
             con_datos_cliente: false,
-            folio_sii: Number(folio),
+            folio_sii: folio ? Number(folio) : null,
             medio_pago: medioPagoSimple,
             detalles: carro.map(item => ({
                 id_producto: item.id_producto,
@@ -1887,12 +1956,17 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
             return;
         }
 
-        return confirmarYEnviarVenta(datosSimple, `Venta simple · Folio ${folio}`, medioPagoSimple);
+        const identificacionVenta = folio
+            ? `Venta simple · Folio ${folio}`
+            : 'Venta simple';
+
+        return confirmarYEnviarVenta(datosSimple, identificacionVenta, medioPagoSimple);
     }
 
     modoDatosCliente = true;
     const rut = document.getElementById('rut').value.trim();
     const nombre = document.getElementById('nombre_cliente').value.trim();
+    const apellido = document.getElementById('apellido_cliente').value.trim();
     const contacto = document.getElementById('contacto_cliente').value.trim();
     const telefono = document.getElementById('telefono_cliente').value;
     const region = document.getElementById('region_cliente').value;
@@ -1901,12 +1975,14 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
     const tipoDocumento = tipoDocumentoSelect.value;
     const requiereGiro = tipoDocumento === 'Factura Electrónica';
 
-    if (!rut || !nombre) {
-        window.resmapAlert('Ingresa el RUT o RUN y el nombre del cliente.', 'warning');
+    if (!nombre || (requiereGiro ? !rut : !apellido)) {
+        window.resmapAlert(requiereGiro
+            ? 'Ingresa el RUT y la razón social de la empresa.'
+            : 'Ingresa el nombre y apellido(s) de la persona.', 'warning');
         return;
     }
 
-    if (!contacto) {
+    if (requiereGiro && !contacto) {
         window.resmapAlert('Ingresa la persona de contacto.', 'warning');
         return;
     }
@@ -1923,7 +1999,7 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
 
     if (!correo.value.trim()) {
         datosFaltantes.push('correo del cliente');
-    } else if (!correo.checkValidity()) {
+    } else if (correo.value.trim() && !correo.checkValidity()) {
         datosFaltantes.push('un correo válido');
     }
 
@@ -1931,7 +2007,7 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
         datosFaltantes.push('dirección del cliente');
     }
 
-    if (!actecoEmisor) {
+    if (requiereGiro && !actecoEmisor) {
         datosFaltantes.push('actividad del emisor');
     }
 
@@ -1948,7 +2024,7 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
         return;
     }
 
-    if (requiereGiro && (!region || !comuna || !ciudad)) {
+    if (!region || !comuna || !ciudad) {
         window.resmapAlert('Completa la región, comuna y ciudad del cliente.', 'warning');
         return;
     }
@@ -1964,24 +2040,27 @@ async function procesarVenta(conDatosCliente = modoDatosCliente) {
     const medioPago = document.getElementById('medio_pago').value;
     const datos = {
         con_datos_cliente: true,
+        tipo_cliente: requiereGiro ? 'Empresa' : 'Persona',
         tipo_documento: tipoDocumento,
         medio_pago: medioPago,
         rut,
         nombre_cliente: nombre,
+        apellido,
         contacto,
         cargo: document.getElementById('cargo').value.trim(),
         razon_social_cliente: nombre,
         giro_cliente: giro,
         correo_cliente: correo.value.trim(),
-        telefono_cliente:
-            document.getElementById('prefijo_telefono_cliente').value + telefono,
+        telefono_cliente: telefono
+            ? document.getElementById('prefijo_telefono_cliente').value + telefono
+            : null,
         direccion_cliente: direccion,
         region_cliente: region,
         comuna_cliente: comuna,
         ciudad_cliente: ciudad,
-        acteco_emisor: document.getElementById('acteco_emisor').value,
-        tipo_venta: 'del_giro',
-        tipo_compra: 'del_giro',
+        acteco_emisor: requiereGiro ? document.getElementById('acteco_emisor').value : null,
+        tipo_venta: requiereGiro ? 'del_giro' : null,
+        tipo_compra: requiereGiro ? 'del_giro' : null,
         numero_oc: document.getElementById('numero_oc').value.trim(),
         forma_pago: document.getElementById('forma_pago').value,
         detalles: carro.map(item => ({
@@ -2137,6 +2216,16 @@ restaurarBorrador();
 actualizarRequisitoGiro();
 document.getElementById('contenedor-medio-pago').classList.add('hidden');
 renderCarro();
+
+window.addEventListener('beforeunload', event => {
+    if (!carro.length) return;
+    event.preventDefault();
+    event.returnValue = '';
+});
+window.addEventListener('pagehide', () => {
+    if (!carro.length) return;
+    limpiarBorrador();
+});
 
 (() => {
     const rut = document.getElementById('rut');

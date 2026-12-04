@@ -1,5 +1,5 @@
-@php($erroresServicio = $errors->any() && (old('_formulario') === 'servicio' || (request()->routeIs('servicios.index') && ! old('_formulario'))))
-@php($abrirServicio = $erroresServicio || old('tipo_servicio') || ($tipoServicioSeleccionado ?? null))
+@php($erroresServicio = $errors->any() && old('_formulario') === 'servicio')
+@php($abrirServicio = $erroresServicio || old('tipo_servicio'))
 <style>
     #servicio-seleccion-modal:not(.hidden) { display: grid; align-items: center; }
     #servicio-seleccion-modal .servicio-seleccion-panel {
@@ -184,13 +184,14 @@
             <button type="button" class="solicitud-close text-2xl" aria-label="Cerrar formulario de servicio">&times;</button>
         </div>
         @if($erroresServicio)<div class="mx-6 mt-5 rounded-lg border-l-4 border-red-700 bg-red-50 p-4 text-red-800" role="alert"><p class="font-black">Revisa los datos ingresados</p><ul class="mt-1 list-disc pl-5 text-sm">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-    <form method="POST" action="{{ route('servicios.store') }}" class="grid gap-5 p-6 sm:grid-cols-2">
+    <form method="POST" action="{{ route('servicios.store') }}" class="grid gap-5 p-6 sm:grid-cols-2" data-unsaved-changes>
         @csrf
         <input type="hidden" name="_formulario" value="servicio">
-        <input id="tipo_servicio_seleccionado" type="hidden" name="tipo_servicio" value="{{ old('tipo_servicio', $tipoServicioSeleccionado ?? '') }}" required>
+        <input type="hidden" name="pagina_origen" value="{{ old('pagina_origen', request()->routeIs('catalogo.index') ? 'catalogo' : 'home') }}">
+        <input id="tipo_servicio_seleccionado" type="hidden" name="tipo_servicio" value="{{ old('tipo_servicio') }}" required>
         <p class="text-sm text-[#65504c] sm:col-span-2">* Campo obligatorio</p>
         <div class="flex items-center justify-between gap-3 rounded-xl border border-[#e8c8c3] bg-transparent px-4 py-3 sm:col-span-2">
-            <div><span class="block text-xs font-bold uppercase tracking-wider text-[#65504c]">Servicio seleccionado</span><strong id="tipo_servicio_titulo" class="mt-1 block text-xl text-[#8f241d]">{{ old('tipo_servicio', $tipoServicioSeleccionado ?? 'Mantención') }}</strong></div>
+            <div><span class="block text-xs font-bold uppercase tracking-wider text-[#65504c]">Servicio seleccionado</span><strong id="tipo_servicio_titulo" class="mt-1 block text-xl text-[#8f241d]">{{ old('tipo_servicio', 'Mantención') }}</strong></div>
             <button type="button" id="cambiar-tipo-servicio" class="rounded-full border border-[#d9aaa3] bg-white/70 px-4 py-2 text-sm font-bold text-[#8f241d] hover:bg-[#f7e8e6]">Cambiar</button>
         </div>
         <label class="block text-sm font-bold sm:col-span-2">Detallanos tu problema y nuestro equipo se pondrá en contacto contigo para coordinar la atención. <span class="text-[#b52f25]" aria-hidden="true">*</span><textarea id="descripcion-servicio" name="descripcion_servicio" required minlength="10" maxlength="3000" rows="4" placeholder="Ej.: mantención de maquinaria, soldadura de joystick..." class="mt-2 w-full border border-[#d9aaa3] p-3">{{ old('descripcion_servicio') }}</textarea><span id="descripcion-servicio-contador" class="mt-1 block text-right text-sm font-normal"></span></label>
@@ -202,14 +203,15 @@
                 <label class="flex items-center gap-2 font-semibold"><input type="radio" name="tipo_cliente" value="Empresa" @checked(old('tipo_cliente', 'Persona') === 'Empresa')> Empresa</label>
             </div>
         </fieldset>
-        <label class="block text-sm font-bold"><span id="tipo-identificacion-servicio">{{ old('tipo_cliente', 'Persona') === 'Empresa' ? 'RUT' : 'RUN' }}</span> <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="rut" value="{{ old('rut') }}" required placeholder="12.345.678-5" data-rut maxlength="12" class="mt-2 w-full border border-[#d9aaa3] p-3"><span class="mt-1 block text-xs font-normal text-gray-500">Puedes escribirlo con o sin puntos y guion.</span></label>
-        <label class="block text-sm font-bold">Nombre o razón social <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="nombre" value="{{ old('nombre') }}" required class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
-        <label id="giro_servicio_wrapper" class="hidden block text-sm font-bold">Giro <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="giro_servicio" name="giro" value="{{ old('giro') }}" maxlength="255" placeholder="Ej.: comercio de repuestos" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
-        <label class="block text-sm font-bold">Contacto <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="contacto" value="{{ old('contacto') }}" required maxlength="255" placeholder="Persona o responsable" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
-        <label class="block text-sm font-bold">Cargo o área <span class="font-normal text-gray-500">(opcional)</span><input name="cargo" value="{{ old('cargo') }}" maxlength="255" placeholder="Ej.: OT, compras o administración" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label id="rut_servicio_wrapper" class="hidden block text-sm font-bold">RUT <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="rut_servicio" name="rut" value="{{ old('rut') }}" placeholder="12.345.678-5" data-rut maxlength="12" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label class="block text-sm font-bold"><span id="nombre-servicio-label">Nombre</span> <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="nombre_servicio" name="nombre" value="{{ old('nombre') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label id="apellido_servicio_wrapper" class="block text-sm font-bold">Apellido(s) <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="apellido_servicio" name="apellido" value="{{ old('apellido') }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label id="giro_servicio_wrapper" class="hidden block text-sm font-bold">Giro <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="giro_servicio" name="giro" value="{{ old('giro') }}" maxlength="100" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Ej.: comercio de repuestos" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label class="dato-empresa-servicio hidden block text-sm font-bold">Contacto <span class="text-[#b52f25]" aria-hidden="true">*</span><input id="contacto_servicio" name="contacto" value="{{ old('contacto') }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras placeholder="Persona responsable" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label class="dato-empresa-servicio hidden block text-sm font-bold">Cargo o área <span class="font-normal text-gray-500">(opcional)</span><input id="cargo_servicio" name="cargo" value="{{ old('cargo') }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
         <label class="block text-sm font-bold">Correo <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="correo" type="email" value="{{ old('correo') }}" required maxlength="255" pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" placeholder="correo@ejemplo.cl" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
         <div class="block text-sm font-bold"><label for="telefono_servicio">Teléfono <span class="text-[#b52f25]" aria-hidden="true">*</span></label><div class="mt-2 flex"><select id="prefijo_telefono_servicio" name="prefijo_telefono" required aria-label="Código de país"></select><input id="telefono_servicio" name="telefono" value="{{ old('telefono') }}" required pattern="[2-9][0-9]{8}" maxlength="9" inputmode="numeric" placeholder="912345678" class="min-w-0 flex-1 border border-[#d9aaa3] p-3"></div></div>
-        <label class="block text-sm font-bold sm:col-span-2">Dirección <span class="text-[#b52f25]" aria-hidden="true">*</span><input name="direccion" value="{{ old('direccion') }}" required maxlength="255" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
+        <label class="dato-empresa-servicio hidden block text-sm font-bold sm:col-span-2">Dirección *<input id="direccion_servicio" name="direccion" value="{{ old('direccion') }}" maxlength="255" class="mt-2 w-full border border-[#d9aaa3] p-3"></label>
         <label class="block text-sm font-bold">Región <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="region_servicio" name="region" required class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una región</option></select></label>
         <label class="block text-sm font-bold">Comuna <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="comuna_servicio" name="comuna" required disabled class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una comuna</option></select></label>
         <label class="block text-sm font-bold">Ciudad <span class="text-[#b52f25]" aria-hidden="true">*</span><select id="ciudad_servicio" name="ciudad" required disabled class="mt-2 w-full border border-[#d9aaa3] bg-white p-3"><option value="">Selecciona una ciudad</option></select></label>
@@ -218,7 +220,7 @@
     </form>
     </div>
 </div>
-@if(request()->routeIs('home', 'catalogo.index', 'servicios.index'))
+@if(request()->routeIs('home', 'catalogo.index'))
 <script src="{{ asset('js/rut.js') }}"></script>
 <script src="{{ asset('js/chile-location.js') }}"></script>
 @endif
@@ -321,12 +323,6 @@
         }
     });
     if (!modal.classList.contains('hidden')) abrirFormulario(null);
-    if (modal.classList.contains('hidden') && seleccionModal.classList.contains('hidden')
-        && @json(request()->routeIs('servicios.index'))
-        && @json(! session()->has('success') && ! session()->has('warning'))) {
-        abrirSeleccion(null);
-    }
-
     inicializarSelectorTelefono('prefijo_telefono_servicio', 'telefono_servicio');
     document.getElementById('telefono_servicio').value = window.telefonoNacionalChile(document.getElementById('telefono_servicio').value);
     inicializarZonaAtencion('region_servicio', 'comuna_servicio', 'ciudad_servicio', { region: @json(old('region')), comuna: @json(old('comuna')), ciudad: @json(old('ciudad')) });
@@ -410,9 +406,30 @@
     const giro = document.getElementById('giro_servicio');
     const actualizarTipoCliente = () => {
         const esEmpresa = modal.querySelector('input[name="tipo_cliente"]:checked')?.value === 'Empresa';
-        document.getElementById('tipo-identificacion-servicio').textContent = esEmpresa ? 'RUT' : 'RUN';
-        giroWrapper?.classList.toggle('hidden', !esEmpresa);
-        if (giro) giro.required = esEmpresa;
+        const rutWrapper = document.getElementById('rut_servicio_wrapper');
+        const rut = document.getElementById('rut_servicio');
+        const apellidoWrapper = document.getElementById('apellido_servicio_wrapper');
+        const apellido = document.getElementById('apellido_servicio');
+        const contacto = document.getElementById('contacto_servicio');
+        const cargo = document.getElementById('cargo_servicio');
+        rutWrapper.classList.toggle('hidden', !esEmpresa);
+        apellidoWrapper.classList.toggle('hidden', esEmpresa);
+        giroWrapper.classList.toggle('hidden', !esEmpresa);
+        modal.querySelectorAll('.dato-empresa-servicio').forEach(campo => campo.classList.toggle('hidden', !esEmpresa));
+        rut.required = esEmpresa;
+        rut.disabled = !esEmpresa;
+        apellido.required = !esEmpresa;
+        apellido.disabled = esEmpresa;
+        contacto.required = esEmpresa;
+        contacto.disabled = !esEmpresa;
+        cargo.disabled = !esEmpresa;
+        const direccion = document.getElementById('direccion_servicio');
+        direccion.disabled = !esEmpresa;
+        direccion.required = esEmpresa;
+        giro.required = esEmpresa;
+        giro.disabled = !esEmpresa;
+        document.getElementById('nombre-servicio-label').textContent = esEmpresa ? 'Razón social' : 'Nombre';
+        document.getElementById('nombre_servicio').maxLength = esEmpresa ? 50 : 25;
     };
     tiposCliente.forEach(input => input.addEventListener('change', actualizarTipoCliente));
     actualizarTipoCliente();

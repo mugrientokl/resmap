@@ -141,7 +141,7 @@
 
 <div id="provider-modal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/60 p-4">
     <div role="dialog" aria-modal="true" aria-labelledby="provider-modal-title" class="provider-modal-panel max-h-full w-full max-w-md overflow-y-auto rounded-lg shadow-lg">
-        <form id="provider-form" method="POST" action="{{ route('proveedores.store') }}" data-store-url="{{ route('proveedores.store') }}" data-update-url="{{ route('proveedores.update', ['proveedor' => '__ID__']) }}">
+        <form id="provider-form" method="POST" action="{{ route('proveedores.store') }}" data-unsaved-changes data-store-url="{{ route('proveedores.store') }}" data-update-url="{{ route('proveedores.update', ['proveedor' => '__ID__']) }}">
             @csrf
             <input id="provider-method" type="hidden" name="_method" value="PUT" disabled>
             <input id="provider-form-type" type="hidden" name="form_type" value="{{ old('form_type', 'create') }}">
@@ -203,9 +203,15 @@
             modal.classList.remove('flex');
             previousFocus?.focus();
         };
-        document.getElementById('create-provider')?.addEventListener('click', () => open('', '', ''));
+        document.getElementById('create-provider')?.addEventListener('click', () => {
+            open('', '', '');
+            window.resmapUnsavedChanges?.reset(form);
+        });
         document.querySelectorAll('[data-edit-provider]').forEach(button => {
-            button.addEventListener('click', () => open(button.dataset.id, button.dataset.nombre, button.dataset.contacto, button.dataset.telefono, button.dataset.correo, button.dataset.paginaWeb));
+            button.addEventListener('click', () => {
+                open(button.dataset.id, button.dataset.nombre, button.dataset.contacto, button.dataset.telefono, button.dataset.correo, button.dataset.paginaWeb);
+                window.resmapUnsavedChanges?.reset(form);
+            });
         });
         modal.querySelectorAll('[data-close-provider]').forEach(button => button.addEventListener('click', close));
         modal.addEventListener('click', event => { if (event.target === modal) close(); });

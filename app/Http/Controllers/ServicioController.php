@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Notifications\SolicitudWebRecibida;
 use App\Rules\CorreoConDominio;
 use App\Rules\RutChileno;
-use App\Services\ActualizarDatosCliente;
 use App\Support\Rut;
 use App\Support\TextoPersona;
 use App\Support\ZonasAtencion;
@@ -18,53 +17,67 @@ use Illuminate\Validation\Rule;
 
 class ServicioController extends Controller
 {
-    public function index(Request $request)
-    {
-        $tiposServicio = ['Mantención', 'Reparación', 'Soldadura'];
-        $tipoServicio = $request->query('tipo_servicio');
-
-        return view('servicios.index', [
-            'tipoServicioSeleccionado' => in_array($tipoServicio, $tiposServicio, true) ? $tipoServicio : null,
-        ]);
-    }
-
-    public function store(Request $request, ActualizarDatosCliente $actualizarCliente)
+    public function store(Request $request)
     {
         $request->merge([
+            'tipo_cliente' => $request->input('tipo_cliente', 'Persona'),
             'rut' => Rut::normalizar((string) $request->input('rut')),
             'nombre' => TextoPersona::normalizar($request->input('nombre')),
+            'apellido' => TextoPersona::normalizar($request->input('apellido')),
             'contacto' => TextoPersona::normalizar($request->input('contacto')),
         ]);
 
+        $maximoNombre = $request->input('tipo_cliente') === 'Empresa' ? 50 : 25;
         $data = $request->validate([
-            'tipo_cliente' => ['nullable', 'in:Persona,Empresa'],
-            'rut' => ['required', 'string', 'max:20', new RutChileno],
-            'nombre' => ['required', 'string', 'max:255'],
+            'tipo_cliente' => ['required', 'in:Persona,Empresa'],
+            'rut' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                'string',
+                'max:20',
+                new RutChileno,
+            ],
+            'nombre' => ['required', ...TextoPersona::reglas($maximoNombre)],
+            'apellido' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Persona'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
             'giro' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                ...TextoPersona::reglas(100),
+            ],
+            'contacto' => [
+                Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
+                'nullable',
+                ...TextoPersona::reglas(25),
+            ],
+            'cargo' => ['nullable', ...TextoPersona::reglas(25)],
+            'correo' => ['required', 'email', new CorreoConDominio, 'max:255'],
+            'prefijo_telefono' => ['required', 'in:+56,+569'],
+            'telefono' => ['required', 'regex:/^[0-9]{8,9}$/'],
+            'direccion' => [
                 Rule::requiredIf($request->input('tipo_cliente') === 'Empresa'),
                 'nullable',
                 'string',
                 'max:255',
             ],
-            'contacto' => ['required', 'string', 'max:255'],
-            'cargo' => ['nullable', 'string', 'max:255'],
-            'correo' => ['required', 'email', new CorreoConDominio, 'max:255'],
-            'prefijo_telefono' => ['required', 'in:+56,+569'],
-            'telefono' => ['required', 'regex:/^[0-9]{8,9}$/'],
-            'direccion' => ['required', 'string', 'max:255'],
             'region' => ['required', 'string', 'max:100'],
             'comuna' => ['required', 'string', 'max:100'],
             'ciudad' => ['required', 'string', 'max:100'],
             'tipo_servicio' => ['required', 'in:Mantención,Reparación,Soldadura'],
             'descripcion_servicio' => ['required', 'string', 'min:10', 'max:3000'],
+            'pagina_origen' => ['nullable', Rule::in(['home', 'catalogo'])],
         ], [
-            'rut.required' => 'Escribe tu RUT o RUN, por ejemplo: 12.345.678-5.',
-            'nombre.required' => 'Escribe tu nombre o razón social.',
+            'rut.required' => 'Escribe el RUT de la empresa.',
+            'nombre.required' => 'Escribe el nombre o la razón social.',
+            'apellido.required' => 'Escribe uno o más apellidos.',
             'correo.required' => 'Escribe tu correo electrónico.',
             'correo.email' => 'Escribe un correo electrónico válido.',
             'telefono.required' => 'Escribe tu teléfono chileno.',
             'telefono.regex' => 'El teléfono debe contener los dígitos nacionales.',
-            'direccion.required' => 'Escribe tu dirección.',
+            'direccion.required' => 'Escribe la dirección de la empresa.',
             'region.required' => 'Selecciona una región de atención.',
             'comuna.required' => 'Selecciona una comuna de atención.',
             'ciudad.required' => 'Selecciona una ciudad de atención.',
@@ -80,24 +93,21 @@ class ServicioController extends Controller
             'telefono' => ['regex:/^\+56[2-9][0-9]{8}$/'],
         ], ['telefono.regex' => 'Ingresa un teléfono chileno válido.'])->validate();
 
-        $solicitud = DB::transaction(function () use ($data, $telefono, $actualizarCliente): SolicitudWeb {
+        $solicitud = DB::transaction(function () use ($data, $telefono): SolicitudWeb {
             $datosCliente = [
                 'tipo_cliente' => $data['tipo_cliente'] ?? 'Persona',
-                'rut' => $data['rut'],
+                'rut' => $data['tipo_cliente'] === 'Empresa' ? $data['rut'] : null,
                 'nombre' => $data['nombre'],
-                'contacto' => $data['contacto'],
-                'giro' => $data['giro'] ?? null,
+                'apellido' => $data['tipo_cliente'] === 'Persona' ? $data['apellido'] : null,
+                'contacto' => $data['tipo_cliente'] === 'Empresa' ? $data['contacto'] : null,
+                'giro' => $data['tipo_cliente'] === 'Empresa' ? ($data['giro'] ?? null) : null,
                 'correo' => $data['correo'],
                 'telefono' => $telefono,
-                'direccion' => $data['direccion'],
+                'direccion' => $data['tipo_cliente'] === 'Empresa' ? $data['direccion'] : null,
                 'region' => $data['region'],
                 'comuna' => $data['comuna'],
                 'ciudad' => $data['ciudad'],
             ];
-            $cliente = $actualizarCliente->actualizarDesdeSolicitud(
-                $datosCliente,
-                'la solicitud de servicio',
-            );
 
             return SolicitudWeb::create([
                 'fecha' => now(),
@@ -105,10 +115,10 @@ class ServicioController extends Controller
                 'tipo_solicitud' => 'servicio',
                 'tipo_servicio' => $data['tipo_servicio'],
                 'descripcion_servicio' => $data['descripcion_servicio'],
-                'id_cliente' => $cliente->id_cliente,
+                'id_cliente' => null,
                 'datos_cliente' => $datosCliente,
-                'contacto' => $data['contacto'],
-                'cargo' => $data['cargo'] ?? null,
+                'contacto' => $datosCliente['contacto'],
+                'cargo' => $data['tipo_cliente'] === 'Empresa' ? ($data['cargo'] ?? null) : null,
                 'detalles_productos' => [],
             ]);
         });
@@ -135,17 +145,21 @@ class ServicioController extends Controller
             }
         }
 
+        $rutaOrigen = ($data['pagina_origen'] ?? 'home') === 'catalogo'
+            ? 'catalogo.index'
+            : 'home';
+
         if ($destinatarios->isEmpty()) {
-            return redirect()->route('servicios.index')->with(
+            return redirect()->route($rutaOrigen)->with(
                 'warning',
                 'Tu solicitud quedó registrada, pero no hay destinatarios disponibles para avisar al equipo. Contacta a RESMAP.'
             );
         }
 
-        return redirect()->route('servicios.index')->with(
+        return redirect()->route($rutaOrigen)->with(
             $fallosNotificacion ? 'warning' : 'success',
             $fallosNotificacion
-                ? 'Tu solicitud quedó registrada y el equipo recibió un aviso en el sistema, pero no se pudo enviar algún correo interno.'
+                ? 'Tu solicitud quedó registrada, pero no se pudo enviar algún correo interno al equipo.'
                 : 'Solicitud de servicio enviada. Te contactaremos pronto.'
         );
     }

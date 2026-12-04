@@ -20,7 +20,9 @@ class Cliente extends Model
     protected $fillable = [
         'rut',
         'nombre',
+        'apellido',
         'contacto',
+        'cargo',
         'razon_social',
         'giro',
         'correo',
@@ -58,12 +60,27 @@ class Cliente extends Model
         return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
     }
 
+    protected function apellido(): Attribute
+    {
+        return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
+    }
+
     protected function contacto(): Attribute
     {
         return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
     }
 
     protected function razonSocial(): Attribute
+    {
+        return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
+    }
+
+    protected function giro(): Attribute
+    {
+        return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
+    }
+
+    protected function cargo(): Attribute
     {
         return Attribute::make(set: fn (?string $valor): ?string => TextoPersona::normalizar($valor));
     }
@@ -76,7 +93,9 @@ class Cliente extends Model
         return [
             'rut' => $this->rut,
             'nombre' => $this->nombre,
+            'apellido' => $this->apellido,
             'contacto' => $this->contacto,
+            'cargo' => $this->cargo,
             'razon_social' => $this->razon_social,
             'giro' => $this->giro,
             'correo' => $this->correo,
@@ -89,12 +108,25 @@ class Cliente extends Model
         ];
     }
 
+    public function nombreCompleto(): string
+    {
+        return trim(implode(' ', array_filter([
+            $this->nombre,
+            $this->apellido,
+        ])));
+    }
+
     /**
      * @param  array<string, mixed>  $datos
      */
     public static function desdeSnapshot(array $datos): self
     {
-        return new self($datos);
+        $cliente = new self($datos);
+        if (array_key_exists('tipo_cliente', $datos)) {
+            $cliente->setAttribute('tipo_cliente', $datos['tipo_cliente']);
+        }
+
+        return $cliente;
     }
 
     public function ventas(): HasMany

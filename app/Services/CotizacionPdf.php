@@ -13,16 +13,22 @@ class CotizacionPdf
     public function generar(CotizacionVersion $version): string
     {
         $version->loadMissing(['cotizacion.solicitud', 'detalles']);
-        $rutaLogo = ConfiguracionSistema::logoRutaFisica();
-        $logo = $rutaLogo === null ? false : file_get_contents($rutaLogo);
-        if ($logo === false) {
+        $logoDataUri = ConfiguracionSistema::logoDataUri();
+        if ($logoDataUri === null) {
             throw new RuntimeException('No fue posible leer el logo de RESMAP para generar la cotización.');
         }
 
         return Pdf::loadView('cotizaciones.pdf', [
             'version' => $version,
             'cliente' => Cliente::desdeSnapshot($version->snapshotDatosCliente()),
-            'logoDataUri' => 'data:image/png;base64,'.base64_encode($logo),
+            'logoDataUri' => $logoDataUri,
         ])->setPaper('a4')->output();
+    }
+
+    public function nombreArchivo(CotizacionVersion $version): string
+    {
+        $version->loadMissing('cotizacion');
+
+        return 'cotizacion-'.$version->cotizacion->solicitud_id.'-v'.$version->numero_version.'.pdf';
     }
 }

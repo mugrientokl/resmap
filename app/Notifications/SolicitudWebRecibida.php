@@ -65,7 +65,7 @@ class SolicitudWebRecibida extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ConfiguracionSistema::notificacionActiva('solicitudes') ? ['database', 'mail'] : [];
+        return ConfiguracionSistema::notificacionActiva('solicitudes') ? ['mail'] : [];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -91,20 +91,5 @@ class SolicitudWebRecibida extends Notification implements ShouldQueue
                     $message->embedFromPath($rutaLogo, 'resmap-logo');
                 }
             });
-    }
-
-    public function toArray(object $notifiable): array
-    {
-        $esServicio = $this->solicitud->tipo_solicitud === 'servicio';
-
-        return [
-            'tipo' => 'solicitud',
-            'tipo_solicitud' => $this->solicitud->tipo_solicitud,
-            'solicitud_id' => $this->solicitud->id_solicitud,
-            'titulo' => $esServicio ? 'Nuevo servicio solicitado' : 'Nueva cotización web',
-            'mensaje' => ($esServicio ? 'Servicio' : 'Cotización').' #'.$this->solicitud->id_solicitud.' de '.Cliente::desdeSnapshot($this->solicitud->snapshotDatosCliente())->nombre.($this->faltantes ? ' requiere revisar disponibilidad de stock.' : ''),
-            'faltantes_stock' => $this->faltantes,
-            'url' => route('solicitudes.show', $this->solicitud->id_solicitud, false),
-        ];
     }
 }

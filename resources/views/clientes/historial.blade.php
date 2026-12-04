@@ -162,7 +162,7 @@
                 </h2>
 
                 <p class="mt-1 text-lg font-semibold text-[#9f2f25]">
-                    {{ $cliente->nombre }}
+                    {{ $cliente->nombreCompleto() }}
                 </p>
 
                 <p class="text-sm text-gray-500">
@@ -325,7 +325,7 @@
             <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <p>
                     <strong>Cliente:</strong>
-                    {{ $cliente->nombre }}
+                    {{ $cliente->nombreCompleto() }}
                 </p>
 
                 <p>
@@ -361,11 +361,6 @@
                 <p>
                     <strong>Estado de pago:</strong>
                     {{ str_replace('_', ' ', $venta->estado_pago ?? 'Sin registro') }}
-                </p>
-
-                <p>
-                    <strong>Facturación:</strong>
-                    {{ str_replace('_', ' ', $venta->estado_facturacion ?? 'Sin registro') }}
                 </p>
 
                 <p>

@@ -39,8 +39,10 @@ class ResumenInternoVentaPdf
             ]);
         }
 
+        $venta->loadMissing('solicitudServicio');
         abort_if(
-            $venta->cotizacion_version_id !== null && empty($venta->datos_resumen),
+            ($venta->cotizacion_version_id !== null || $venta->solicitudServicio !== null)
+                && empty($venta->datos_resumen),
             404,
             'El resumen interno aún no ha sido generado.'
         );
@@ -76,9 +78,8 @@ class ResumenInternoVentaPdf
             'creditoAutorizadoPor',
         ]);
 
-        $rutaLogo = ConfiguracionSistema::logoRutaFisica();
-        $logo = $rutaLogo === null ? false : file_get_contents($rutaLogo);
-        if ($logo === false) {
+        $logoDataUri = ConfiguracionSistema::logoDataUri();
+        if ($logoDataUri === null) {
             throw new RuntimeException('No fue posible leer el logo de RESMAP para generar el resumen interno.');
         }
 
@@ -88,7 +89,7 @@ class ResumenInternoVentaPdf
             'venta' => $venta,
             'cliente' => Cliente::desdeSnapshot($venta->snapshotDatosCliente()),
             'despacho' => $despacho,
-            'logoDataUri' => 'data:image/png;base64,'.base64_encode($logo),
+            'logoDataUri' => $logoDataUri,
         ];
     }
 }

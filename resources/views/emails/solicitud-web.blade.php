@@ -24,7 +24,7 @@
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:26px;border-collapse:collapse;">
                                 <tr>
                                     <td style="width:50%;padding:12px 14px;border:1px solid #e5e7eb;background:#f9fafb;color:#6b7280;font-size:12px;">CLIENTE</td>
-                                    <td style="padding:12px 14px;border:1px solid #e5e7eb;color:#17211f;font-size:14px;font-weight:bold;">{{ $cliente->nombre }}</td>
+                                    <td style="padding:12px 14px;border:1px solid #e5e7eb;color:#17211f;font-size:14px;font-weight:bold;">{{ $cliente->nombreCompleto() }}</td>
                                 </tr>
                                 <tr>
                                     <td style="padding:12px 14px;border:1px solid #e5e7eb;background:#f9fafb;color:#6b7280;font-size:12px;">CORREO</td>

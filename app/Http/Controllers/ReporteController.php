@@ -70,6 +70,7 @@ class ReporteController extends Controller
             'detalles.producto',
             'cotizacionVersion.cotizacion',
             'ordenesCompra',
+            'solicitudServicio',
             'eventosFacturacion.usuario',
         ])->findOrFail($id);
 
@@ -95,8 +96,9 @@ class ReporteController extends Controller
             'cotizacion_id' => $venta->cotizacionVersion?->cotizacion_id,
             'cotizacion_numero' => $venta->cotizacionVersion?->cotizacion?->solicitud_id,
             'cotizacion_version' => $venta->cotizacionVersion?->numero_version,
-            'resumen_disponible' => $venta->cotizacion_version_id === null
-                || ! empty($venta->datos_resumen) || $venta->resumen_interno_pdf !== null,
+            'resumen_disponible' => ($venta->cotizacion_version_id === null && $venta->solicitudServicio === null)
+                || ! empty($venta->datos_resumen)
+                || $venta->resumen_interno_pdf !== null,
             'ordenes_compra' => $venta->ordenesCompra->map(fn (OrdenCompra $orden): array => [
                 'id' => $orden->id_orden_compra,
                 'numero' => $orden->numero,

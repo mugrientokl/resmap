@@ -131,7 +131,7 @@
         class="inline-flex min-h-14 items-center gap-2 border border-[#d56a5d] bg-[#8f241d] px-6 py-4 text-base font-bold text-white shadow-[0_8px_25px_rgba(0,0,0,.4)] transition hover:bg-[#b52f25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l4 4v5M14 3v4h4M6 3v18h7M9 11h5M9 15h3"/><circle cx="18" cy="18" r="4"/><path stroke-linecap="round" d="M18 16v4m-2-2h4"/></svg>
         <span class="carrito-boton-texto">Solicitar cotización</span>
-        <span id="contador-carrito" class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs text-white" aria-live="polite">0</span>
+        <span id="contador-carrito" class="hidden h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs text-white" aria-live="polite"></span>
     </button>
 </div>
 
@@ -217,6 +217,7 @@
         @endif
 
         <form method="POST" action="{{ route('catalogo.solicitudes.store') }}"
+            data-unsaved-changes
             data-region-initial="{{ old('region') }}"
             data-comuna-initial="{{ old('comuna') }}"
             data-ciudad-initial="{{ old('ciudad') }}"
@@ -239,8 +240,9 @@
                 </div>
             </fieldset>
 
-            <div>
-                <input id="rut_solicitud" name="rut" value="{{ old('rut') }}" required
+            <div class="dato-empresa-solicitud">
+                <label for="rut_solicitud" class="mb-1 block text-sm font-bold text-[#241817]">RUT <span class="text-[#b52f25]" aria-hidden="true">*</span></label>
+                <input id="rut_solicitud" name="rut" value="{{ old('rut') }}"
                     placeholder="12.345.678-5" data-rut maxlength="12"
                     autocomplete="off"
                     class="w-full border border-[#d9aaa3] p-3 text-[#241817]">
@@ -248,24 +250,34 @@
                     role="status" aria-live="polite"></p>
             </div>
 
-            <input name="nombre" value="{{ old('nombre') }}" required
-                placeholder="Razón social o nombre"
-                class="w-full border border-[#d9aaa3] p-3 text-[#241817]">
+            <div>
+                <label id="nombre-solicitud-label" for="nombre_solicitud" class="mb-1 block text-sm font-bold text-[#241817]">Nombre <span class="text-[#b52f25]" aria-hidden="true">*</span></label>
+                <input id="nombre_solicitud" name="nombre" value="{{ old('nombre') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras data-nombre-persona-empresa
+                    placeholder="Nombre"
+                    class="w-full border border-[#d9aaa3] p-3 text-[#241817]">
+            </div>
 
-            <div id="giro_solicitud_wrapper" class="hidden">
+            <div class="dato-persona-solicitud">
+                <label for="apellido_solicitud" class="mb-1 block text-sm font-bold text-[#241817]">Apellido(s) <span class="text-[#b52f25]" aria-hidden="true">*</span></label>
+                <input id="apellido_solicitud" name="apellido" value="{{ old('apellido') }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras
+                    placeholder="Uno o más apellidos"
+                    class="w-full border border-[#d9aaa3] p-3 text-[#241817]">
+            </div>
+
+            <div id="giro_solicitud_wrapper" class="dato-empresa-solicitud hidden">
                 <label class="block text-sm font-bold" for="giro_solicitud">Giro <span class="text-[#b52f25]" aria-hidden="true">*</span>
-                    <input id="giro_solicitud" name="giro" value="{{ old('giro') }}" maxlength="255"
+                    <input id="giro_solicitud" name="giro" value="{{ old('giro') }}" maxlength="100" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras
                         placeholder="Ej.: comercio de repuestos"
                         class="mt-1 w-full border border-[#d9aaa3] p-3 font-normal text-[#241817]">
                 </label>
             </div>
 
-            <label class="block text-sm font-bold" for="contacto_solicitud">Atención / contacto <span class="text-[#b52f25]" aria-hidden="true">*</span>
-                <input id="contacto_solicitud" name="contacto" value="{{ old('contacto') }}" required maxlength="255"
+            <label class="dato-empresa-solicitud block text-sm font-bold" for="contacto_solicitud">Atención / contacto <span class="text-[#b52f25]" aria-hidden="true">*</span>
+                <input id="contacto_solicitud" name="contacto" value="{{ old('contacto') }}" required maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras
                     placeholder="Nombre de la persona responsable" class="mt-1 w-full border border-[#d9aaa3] p-3 font-normal text-[#241817]">
             </label>
-            <label class="block text-sm font-bold" for="cargo_solicitud">Cargo o área <span class="font-normal text-gray-500">(opcional)</span>
-                <input id="cargo_solicitud" name="cargo" value="{{ old('cargo') }}" maxlength="255"
+            <label class="dato-empresa-solicitud block text-sm font-bold" for="cargo_solicitud">Cargo o área <span class="font-normal text-gray-500">(opcional)</span>
+                <input id="cargo_solicitud" name="cargo" value="{{ old('cargo') }}" maxlength="25" pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras
                     class="mt-1 w-full border border-[#d9aaa3] p-3 font-normal text-[#241817]">
             </label>
 
@@ -287,9 +299,11 @@
                 </div>
             </div>
 
-            <input name="direccion" value="{{ old('direccion') }}"
-                placeholder="Dirección"
-                class="w-full border border-[#d9aaa3] p-3 text-[#241817] sm:col-span-2">
+            <div class="dato-empresa-solicitud sm:col-span-2">
+                <label for="direccion_solicitud" class="mb-1 block text-sm font-bold">Dirección</label>
+                <input id="direccion_solicitud" name="direccion" value="{{ old('direccion') }}" maxlength="255"
+                    class="w-full border border-[#d9aaa3] p-3 text-[#241817]">
+            </div>
 
             <p id="aviso-whatsapp-solicitud" class="text-sm text-gray-600 sm:col-span-2">Enviaremos la cotización por WhatsApp al número de teléfono indicado.</p>
             <p class="aviso-cobertura-limitada text-sm text-gray-600 sm:col-span-2">Por ahora atendemos en Los Ángeles. En el futuro esperamos abarcar más zonas.</p>
@@ -306,22 +320,9 @@
 
 <script>
 const carritoStorageKey = 'resmap-carrito';
+window.sessionStorage.removeItem(carritoStorageKey);
 
-function leerCarrito() {
-    try {
-        const datos = JSON.parse(
-            window.sessionStorage.getItem(carritoStorageKey) || '{}'
-        );
-
-        return datos && typeof datos === 'object' && !Array.isArray(datos)
-            ? datos
-            : {};
-    } catch {
-        return {};
-    }
-}
-
-const seleccion = leerCarrito();
+const seleccion = {};
 const datosProductos = new Map(
     JSON.parse(document.getElementById('carrito-stock').textContent)
         .map(([id, stock, precio, unidad]) => [String(id), { stock: Number(stock), precio: precio === null ? null : Number(precio), unidad }])
@@ -338,10 +339,7 @@ const formatoPrecio = new Intl.NumberFormat('es-CL', {
 });
 
 function guardarCarrito() {
-    window.sessionStorage.setItem(
-        carritoStorageKey,
-        JSON.stringify(seleccion)
-    );
+    window.sessionStorage.removeItem(carritoStorageKey);
 }
 
 guardarCarrito();
@@ -473,7 +471,10 @@ function renderCarrito() {
     }
 
     const cantidadTotal = items.reduce((total, item) => total + Number(item.cantidad), 0);
-    document.getElementById('contador-carrito').textContent = cantidadTotal;
+    const contadorCarrito = document.getElementById('contador-carrito');
+    contadorCarrito.textContent = cantidadTotal > 0 ? cantidadTotal : '';
+    contadorCarrito.classList.toggle('hidden', cantidadTotal === 0);
+    contadorCarrito.classList.toggle('flex', cantidadTotal > 0);
     document.getElementById('carrito-total-cantidad').textContent =
         `${cantidadTotal} ${cantidadTotal === 1 ? 'seleccionado' : 'seleccionados'}`;
 
@@ -579,9 +580,9 @@ function renderCarrito() {
 
             return `
                 <input type="hidden"
-                    name="detalles_productos[${id}][id_producto]" value="${id}">
+                    name="detalles_productos[${id}][id_producto]" value="${id}" data-unsaved-track>
                 <input type="hidden"
-                    name="detalles_productos[${id}][cantidad]" value="${cantidad}">
+                    name="detalles_productos[${id}][cantidad]" value="${cantidad}" data-unsaved-track>
             `;
         }).join('');
 }
@@ -753,7 +754,11 @@ function inicializarSelectSolicitud(select) {
 }
 
 if (solicitudForm) {
-    ['region_solicitud', 'comuna_solicitud', 'ciudad_solicitud'].forEach(id => {
+    [
+        'region_solicitud',
+        'comuna_solicitud',
+        'ciudad_solicitud',
+    ].forEach(id => {
         inicializarSelectSolicitud(solicitudForm.querySelector(`#${id}`));
     });
 }
@@ -774,29 +779,32 @@ if (solicitudForm) {
         return label;
     };
 
-    const rut = solicitudForm.querySelector('input[name="rut"]');
-    rut.id = 'rut_solicitud';
-    const rutLabel = obligatorioLabel(rut.id, 'RUN');
-    rut.before(rutLabel);
-
-    const nombre = solicitudForm.querySelector('input[name="nombre"]');
-    nombre.id = 'nombre_solicitud';
-
-    const nombreWrapper = document.createElement('div');
-    nombre.before(nombreWrapper);
-    nombreWrapper.append(
-        obligatorioLabel(nombre.id, 'Nombre o razón social'),
-        nombre
-    );
-
     const tiposCliente = solicitudForm.querySelectorAll('input[name="tipo_cliente"]');
-    const giroWrapper = solicitudForm.querySelector('#giro_solicitud_wrapper');
     const giro = solicitudForm.querySelector('#giro_solicitud');
+    const rut = solicitudForm.querySelector('#rut_solicitud');
+    const apellido = solicitudForm.querySelector('#apellido_solicitud');
+    const contacto = solicitudForm.querySelector('#contacto_solicitud');
+    const nombre = solicitudForm.querySelector('#nombre_solicitud');
+    const nombreLabel = solicitudForm.querySelector('#nombre-solicitud-label');
+    const camposPersona = [...solicitudForm.querySelectorAll('.dato-persona-solicitud')];
+    const camposEmpresa = [...solicitudForm.querySelectorAll('.dato-empresa-solicitud')];
     const actualizarTipoCliente = () => {
         const esEmpresa = solicitudForm.querySelector('input[name="tipo_cliente"]:checked')?.value === 'Empresa';
-        rutLabel.firstChild.textContent = esEmpresa ? 'RUT ' : 'RUN ';
-        giroWrapper?.classList.toggle('hidden', !esEmpresa);
-        if (giro) giro.required = esEmpresa;
+        camposPersona.forEach(campo => {
+            campo.classList.toggle('hidden', esEmpresa);
+            campo.querySelectorAll('input, select, textarea').forEach(input => input.disabled = esEmpresa);
+        });
+        camposEmpresa.forEach(campo => {
+            campo.classList.toggle('hidden', !esEmpresa);
+            campo.querySelectorAll('input, select, textarea').forEach(input => input.disabled = !esEmpresa);
+        });
+        rut.required = esEmpresa;
+        giro.required = esEmpresa;
+        contacto.required = esEmpresa;
+        apellido.required = !esEmpresa;
+        nombreLabel.firstChild.textContent = esEmpresa ? 'Razón social ' : 'Nombre ';
+        nombre.placeholder = esEmpresa ? 'Razón social' : 'Nombre';
+        nombre.maxLength = esEmpresa ? 50 : 25;
     };
     tiposCliente.forEach(tipoCliente => tipoCliente.addEventListener('change', actualizarTipoCliente));
     actualizarTipoCliente();
@@ -883,6 +891,18 @@ if (confirmacionEnviada) {
     Object.keys(seleccion).forEach(id => delete seleccion[id]);
     renderCarrito();
 }
+
+window.addEventListener('pagehide', () => {
+    window.sessionStorage.removeItem(carritoStorageKey);
+    Object.keys(seleccion).forEach(id => delete seleccion[id]);
+});
+
+window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    window.sessionStorage.removeItem(carritoStorageKey);
+    Object.keys(seleccion).forEach(id => delete seleccion[id]);
+    renderCarrito();
+});
 
 @if($errors->any() && old('_formulario') !== 'servicio')
     document.getElementById('solicitud-modal').classList.remove('hidden');

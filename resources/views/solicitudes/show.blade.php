@@ -41,17 +41,17 @@
         backdrop-filter: none !important;
         box-shadow: none;
     }
-    #form-resumen .resumen-custom-control {
+    .resumen-custom-control {
         position: relative;
     }
-    #form-resumen .resumen-native-select {
+    .resumen-native-select {
         position: absolute;
         width: 1px;
         height: 1px;
         opacity: 0;
         pointer-events: none;
     }
-    #form-resumen .resumen-select-trigger {
+    .resumen-select-trigger {
         display: flex;
         width: 100%;
         min-height: 42px;
@@ -66,7 +66,7 @@
         color: #241817;
         text-align: left;
     }
-    #form-resumen .resumen-select-trigger svg {
+    .resumen-select-trigger svg {
         width: 16px;
         height: 16px;
         flex: none;
@@ -74,7 +74,7 @@
         stroke: #721d18;
         stroke-width: 2;
     }
-    #form-resumen .resumen-select-menu {
+    .resumen-select-menu {
         position: absolute;
         z-index: 9999;
         top: calc(100% + 6px);
@@ -91,8 +91,15 @@
         -webkit-backdrop-filter: blur(18px) saturate(125%);
         backdrop-filter: blur(18px) saturate(125%);
     }
-    #form-resumen .resumen-select-menu[hidden] { display: none; }
-    #form-resumen .resumen-select-menu button {
+    .resumen-select-menu[hidden] { display: none; }
+    .resumen-zona-bloqueada {
+        cursor: not-allowed;
+        border-color: #d1d5db !important;
+        background: #e5e7eb !important;
+        color: #6b7280 !important;
+        opacity: 1;
+    }
+    .resumen-select-menu button {
         display: block;
         width: 100%;
         padding: 9px 10px;
@@ -101,8 +108,8 @@
         background: transparent;
         text-align: left;
     }
-    #form-resumen .resumen-select-menu button:hover,
-    #form-resumen .resumen-select-menu button[aria-selected="true"] {
+    .resumen-select-menu button:hover,
+    .resumen-select-menu button[aria-selected="true"] {
         background: rgba(181,47,37,.16);
         color: #721d18;
         font-weight: 800;
@@ -126,13 +133,21 @@
         ])->values();
     }
     $datosResumen = $venta?->datos_resumen ?? [];
+    $tipoClienteResumen = $venta?->snapshotDatosCliente()['tipo_cliente']
+        ?? $solicitud->snapshotDatosCliente()['tipo_cliente']
+        ?? null;
+    $zonaResumenUnica = count($zonasAtencion) === 1 ? $zonasAtencion[0] : null;
+    $documentoResumen = old('tipo_documento', $tipoClienteResumen === 'Empresa'
+        ? 'Factura Electrónica'
+        : ($tipoClienteResumen === 'Persona' ? 'Boleta Electrónica' : ($venta?->tipo_documento ?? 'Boleta Electrónica')));
     $datosProductosCotizacion = $productosDisponibles->map(fn ($p) => ['id' => $p->id_producto, 'nombre' => $p->nombre, 'codigo' => $p->codigo_origen ?: $p->codigo_barra, 'stock' => (int) $p->stock, 'disponible' => $p->stock_disponible])->values();
     $otrosErrores = collect($errors->getMessages())->except('detalles_productos')->flatten();
     $estiloEstado = match ($solicitud->estado_comercial['estado']) {
         'completada' => 'border-green-500 bg-green-50 text-green-900',
         'cerrada' => 'border-red-500 bg-red-50 text-red-900',
         'servicio' => match ($solicitud->estado) {
-            'Entregado y completado' => 'border-green-500 bg-green-50 text-green-900',
+            'Finalizado y pagado', 'Entregado y completado' => 'border-green-500 bg-green-50 text-green-900',
+            'Finalizado pendiente de pago' => 'border-amber-500 bg-amber-50 text-amber-900',
             'Rechazado' => 'border-red-500 bg-red-50 text-red-900',
             default => 'border-amber-500 bg-amber-50 text-amber-900',
         },
@@ -171,40 +186,30 @@
                     $datosSolicitud = is_array($solicitud->datos_cliente) ? $solicitud->datos_cliente : [];
                     $tipoCliente = $datosSolicitud['tipo_cliente'] ?? 'No informado';
                     $nombreCliente = $datosSolicitud['nombre'] ?? $cliente->nombre;
+                    $apellidoCliente = $datosSolicitud['apellido'] ?? $cliente->apellido;
                     $direccionCliente = $datosSolicitud['direccion'] ?? $cliente->direccion;
                     $regionCliente = $datosSolicitud['region'] ?? $cliente->region;
                     $comunaCliente = $datosSolicitud['comuna'] ?? $cliente->comuna;
                     $ciudadCliente = $datosSolicitud['ciudad'] ?? $cliente->ciudad;
                     $giroCliente = $datosSolicitud['giro'] ?? $cliente->giro;
-                    $direccionDespacho = collect([
-                        trim(($solicitud->direccion_calle ?? '').' '.($solicitud->direccion_numero ?? '')),
-                        $solicitud->direccion_comuna,
-                        $solicitud->direccion_ciudad,
-                        $solicitud->direccion_region,
-                    ])->filter()->implode(', ');
                 @endphp
                 <div><dt class="font-bold">Tipo de cliente</dt><dd>{{ $tipoCliente }}</dd></div>
-                <div><dt class="font-bold">{{ $tipoCliente === 'Empresa' ? 'Razón social' : 'Cliente' }}</dt><dd>{{ $nombreCliente ?: 'No informado' }}</dd></div>
-                @if($tipoCliente === 'Empresa')
-                    <div><dt class="font-bold">Giro</dt><dd>{{ $giroCliente ?: 'No informado' }}</dd></div>
+                <div><dt class="font-bold">{{ $tipoCliente === 'Empresa' ? 'Razón social' : 'Nombre' }}</dt><dd>{{ $nombreCliente ?: 'No informado' }}</dd></div>
+                @if($tipoCliente === 'Persona')
+                    <div><dt class="font-bold">Apellido(s)</dt><dd>{{ $apellidoCliente ?: 'No informado' }}</dd></div>
                 @endif
-                <div><dt class="font-bold">{{ $tipoCliente === 'Empresa' ? 'RUT' : ($tipoCliente === 'Persona' ? 'RUN' : 'RUT / RUN') }}</dt><dd>{{ $cliente->rut_formateado ?: 'No informado' }}</dd></div>
-                <div><dt class="font-bold">Contacto</dt><dd>{{ $solicitud->contacto ?: ($datosSolicitud['contacto'] ?? ($cliente->contacto ?: 'No informado')) }}</dd></div>
-                <div><dt class="font-bold">Cargo o área</dt><dd>{{ $solicitud->cargo ?: 'No informado' }}</dd></div>
+                @if($tipoCliente !== 'Persona')
+                    <div><dt class="font-bold">Giro</dt><dd>{{ $giroCliente ?: 'No informado' }}</dd></div>
+                    <div><dt class="font-bold">{{ $tipoCliente === 'Empresa' ? 'RUT' : 'RUT / RUN' }}</dt><dd>{{ $cliente->rut_formateado ?: 'No informado' }}</dd></div>
+                    <div><dt class="font-bold">Contacto</dt><dd>{{ $solicitud->contacto ?: ($datosSolicitud['contacto'] ?? ($cliente->contacto ?: 'No informado')) }}</dd></div>
+                    <div><dt class="font-bold">Cargo o área</dt><dd>{{ $solicitud->cargo ?: 'No informado' }}</dd></div>
+                    <div><dt class="font-bold">Dirección</dt><dd>{{ $direccionCliente ?: 'No informada' }}</dd></div>
+                @endif
                 <div><dt class="font-bold">Correo electrónico</dt><dd>{{ $datosSolicitud['correo'] ?? ($cliente->correo ?: 'No informado') }}</dd></div>
                 <div><dt class="font-bold">Teléfono</dt><dd>{{ $datosSolicitud['telefono'] ?? ($cliente->telefono ?: 'No informado') }}</dd></div>
-                <div><dt class="font-bold">Dirección</dt><dd>{{ $direccionCliente ?: 'No informada' }}</dd></div>
                 <div><dt class="font-bold">Comuna</dt><dd>{{ $comunaCliente ?: 'No informada' }}</dd></div>
                 <div><dt class="font-bold">Ciudad</dt><dd>{{ $ciudadCliente ?: 'No informada' }}</dd></div>
                 <div><dt class="font-bold">Región</dt><dd>{{ $regionCliente ?: 'No informada' }}</dd></div>
-                @if(!$esServicio)
-                    @if($direccionDespacho)
-                        <div><dt class="font-bold">Dirección de despacho</dt><dd>{{ $direccionDespacho ?: 'No informada' }}</dd></div>
-                    @endif
-                    @if($solicitud->direccion_referencias)
-                        <div><dt class="font-bold">Referencias de entrega</dt><dd>{{ $solicitud->direccion_referencias }}</dd></div>
-                    @endif
-                @endif
             </dl>
         </section>
         <section class="solicitud-detalle-panel resmap-glass min-w-0 rounded-xl border p-6 shadow-sm">
@@ -214,36 +219,38 @@
                 @php
                     $transicionesPermitidas = [
                         'Pendiente' => ['En proceso', 'Rechazado'],
-                        'En proceso' => ['Pendiente', 'Rechazado'],
-                        'Pagado - pendiente de entrega' => ['En proceso', 'Rechazado'],
-                        'Entregado - pago pendiente' => ['En proceso', 'Rechazado'],
+                        'En proceso' => ['Finalizado y pagado', 'Finalizado pendiente de pago'],
+                        'Pagado - pendiente de entrega' => ['Finalizado y pagado'],
+                        'Entregado - pago pendiente' => ['Finalizado pendiente de pago'],
+                        'Finalizado y pagado' => [],
+                        'Finalizado pendiente de pago' => [],
                         'Entregado y completado' => [],
                         'Rechazado' => [],
                     ][$solicitud->estado] ?? [];
                 @endphp
                 @if($transicionesPermitidas && auth()->user()->tienePermiso('cotizaciones.editar'))
-                    <form method="POST" action="{{ route('solicitudes.estado', $solicitud->id_solicitud) }}" class="mt-6 border-t pt-6" data-confirm-message="¿Confirmas guardar el nuevo estado de este servicio?">
+                    <form method="POST" action="{{ route('solicitudes.estado', $solicitud->id_solicitud) }}" class="mt-6 border-t pt-6" data-unsaved-changes data-confirm-message="¿Confirmas guardar el nuevo estado de este servicio?">
                         @csrf @method('PATCH')
                         <label class="block text-sm font-bold">Siguiente estado
-                            <select name="estado" class="mt-2 w-full border p-3">@foreach($transicionesPermitidas as $estadoPermitido)<option value="{{ $estadoPermitido }}">{{ $estadoPermitido }}</option>@endforeach</select>
+                            <select name="estado" class="mt-2 w-full border p-3" data-estado-servicio>@foreach($transicionesPermitidas as $estadoPermitido)<option value="{{ $estadoPermitido }}">{{ $estadoPermitido === 'En proceso' ? 'Aceptar y comenzar proceso' : $estadoPermitido }}</option>@endforeach</select>
                         </label>
                         <label class="mt-4 block text-sm font-bold">Observaciones<textarea name="observaciones" rows="3" class="mt-2 w-full border p-3">{{ $solicitud->observaciones }}</textarea></label>
                         <button class="mt-4 rounded-md bg-[#b52f25] px-5 py-3 font-bold text-white shadow-sm hover:bg-[#8f241d]">Guardar estado</button>
                     </form>
                 @endif
-                @if(auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear') && ! $solicitud->venta_id && ! in_array($solicitud->estado, ['Entregado y completado', 'Rechazado'], true))
-                    <form method="POST" action="{{ route('solicitudes.registrar-servicio', $solicitud->id_solicitud) }}" class="mt-6 space-y-4 border-t pt-6" data-confirm-message="¿Registrar el servicio como pagado y descontar los repuestos seleccionados?">
+                @if(auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear') && ! $solicitud->venta_id && in_array($solicitud->estado, ['Finalizado y pagado', 'Finalizado pendiente de pago'], true))
+                    <form method="POST" action="{{ route('solicitudes.registrar-servicio', $solicitud->id_solicitud) }}" class="mt-6 space-y-4 border-t pt-6" data-unsaved-changes data-confirm-message="¿Registrar el servicio como venta y descontar los repuestos seleccionados?">
                         @csrf
                         <h3 class="text-lg font-black">Registrar servicio completado</h3>
-                        <p class="text-sm text-gray-600">El total será el precio del servicio más los repuestos a su precio de catálogo. La venta quedará pagada.</p>
+                        <p class="text-sm text-gray-600">El total será el precio del servicio más los repuestos. {{ $solicitud->estado === 'Finalizado y pagado' ? 'La venta quedará pagada.' : 'La venta quedará con pago pendiente.' }}</p>
                         <label class="block text-sm font-bold">Detalle del servicio
                             <input name="detalle_servicio" required maxlength="255" value="{{ old('detalle_servicio', $solicitud->tipo_servicio.' - '.\Illuminate\Support\Str::limit($solicitud->descripcion_servicio, 220)) }}" class="mt-1 block w-full rounded-md border p-2">
                         </label>
                         <label class="block text-sm font-bold">Precio del servicio (IVA incluido)
                             <input name="precio_servicio" type="number" min="0" max="99999999.99" step="0.01" required value="{{ old('precio_servicio') }}" class="mt-1 block w-full rounded-md border p-2">
                         </label>
-                        <label class="block text-sm font-bold">Medio de pago
-                            <select name="medio_pago" required class="mt-1 block w-full rounded-md border p-2">
+                        <label class="{{ $solicitud->estado === 'Finalizado pendiente de pago' ? 'hidden ' : '' }}block text-sm font-bold">Medio de pago
+                            <select name="medio_pago" @if($solicitud->estado === 'Finalizado y pagado') required @else disabled @endif class="mt-1 block w-full rounded-md border p-2">
                                 <option value="">Selecciona un medio de pago</option>
                                 @foreach(['Efectivo', 'Transferencia', 'Tarjeta', 'Otro'] as $medio)
                                     <option value="{{ $medio }}" @selected(old('medio_pago') === $medio)>{{ $medio }}</option>
@@ -256,36 +263,36 @@
                         <h4 class="font-black">Repuestos opcionales</h4>
                         <div id="repuestos-servicio" class="space-y-2">
                             @foreach(old('repuestos', []) as $indice => $repuesto)
-                                <div class="flex flex-wrap gap-2" data-repuesto>
-                                    <select name="repuestos[{{ $indice }}][id_producto]" required class="min-w-40 flex-1 border p-2" aria-label="Repuesto">
-                                        <option value="">Selecciona un repuesto</option>
-                                        @foreach($productosDisponibles as $producto)
-                                            <option value="{{ $producto->id_producto }}" @selected((string) ($repuesto['id_producto'] ?? '') === (string) $producto->id_producto)>{{ $producto->nombre }} · {{ $producto->codigo_origen ?: $producto->codigo_barra }} · ${{ number_format($producto->precioVigente(), 2, ',', '.') }}</option>
-                                        @endforeach
-                                    </select>
+                                @php($repuestoSeleccionado = $productosDisponibles->firstWhere('id_producto', (int) ($repuesto['id_producto'] ?? 0)))
+                                <div class="flex flex-wrap items-start gap-2" data-repuesto data-index="{{ $indice }}">
+                                    <div class="relative min-w-48 flex-1" data-servicio-product-picker>
+                                        <input type="search" value="{{ $repuestoSeleccionado ? $repuestoSeleccionado->nombre.' · '.($repuestoSeleccionado->codigo_origen ?: $repuestoSeleccionado->codigo_barra) : '' }}" placeholder="Buscar nombre o código del repuesto" autocomplete="off" aria-autocomplete="list" aria-expanded="false" class="w-full rounded-md border border-[#d9aaa3] p-2">
+                                        <input type="hidden" name="repuestos[{{ $indice }}][id_producto]" value="{{ $repuesto['id_producto'] ?? '' }}" required>
+                                        <div data-servicio-product-options role="listbox" hidden class="absolute left-0 top-full z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#d9aaa3] bg-[#fffaf8] p-1 shadow-lg"></div>
+                                    </div>
                                     <input type="number" name="repuestos[{{ $indice }}][cantidad]" value="{{ $repuesto['cantidad'] ?? 1 }}" min="1" max="99999" required class="w-24 border p-2" aria-label="Cantidad">
-                                    <button type="button" data-quitar-repuesto class="rounded-md border border-[#d9aaa3] px-3 py-2 text-sm font-bold text-[#9f2f25]">Quitar</button>
+                                    <button type="button" data-quitar-repuesto class="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#9f2f25] hover:bg-[#f7e8e6]" aria-label="Quitar repuesto" title="Quitar repuesto">
+                                        <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                    </button>
                                 </div>
                             @endforeach
                         </div>
                         <template id="nuevo-repuesto-servicio">
-                            <div class="flex flex-wrap gap-2" data-repuesto>
-                                <select name="repuestos[__INDEX__][id_producto]" required class="min-w-40 flex-1 border p-2" aria-label="Repuesto">
-                                    <option value="">Selecciona un repuesto</option>
-                                    @foreach($productosDisponibles as $producto)
-                                        <option value="{{ $producto->id_producto }}">{{ $producto->nombre }} · {{ $producto->codigo_origen ?: $producto->codigo_barra }} · ${{ number_format($producto->precioVigente(), 2, ',', '.') }}</option>
-                                    @endforeach
-                                </select>
+                            <div class="flex flex-wrap items-start gap-2" data-repuesto data-index="__INDEX__">
+                                <div class="relative min-w-48 flex-1" data-servicio-product-picker>
+                                    <input type="search" placeholder="Buscar nombre o código del repuesto" autocomplete="off" aria-autocomplete="list" aria-expanded="false" class="w-full rounded-md border border-[#d9aaa3] p-2">
+                                    <input type="hidden" name="repuestos[__INDEX__][id_producto]" required>
+                                    <div data-servicio-product-options role="listbox" hidden class="absolute left-0 top-full z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#d9aaa3] bg-[#fffaf8] p-1 shadow-lg"></div>
+                                </div>
                                 <input type="number" name="repuestos[__INDEX__][cantidad]" value="1" min="1" max="99999" required class="w-24 border p-2" aria-label="Cantidad">
-                                <button type="button" data-quitar-repuesto class="rounded-md border border-[#d9aaa3] px-3 py-2 text-sm font-bold text-[#9f2f25]">Quitar</button>
+                                <button type="button" data-quitar-repuesto class="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#9f2f25] hover:bg-[#f7e8e6]" aria-label="Quitar repuesto" title="Quitar repuesto">
+                                    <svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                </button>
                             </div>
                         </template>
                         <button type="button" id="agregar-repuesto-servicio" class="block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">+ Agregar repuesto</button>
                         <button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Registrar servicio y venta</button>
                     </form>
-                @endif
-                @if($solicitud->estado === 'Entregado y completado' && ! $ventaCompleta)
-                    <a href="{{ route('solicitudes.pdf', $solicitud->id_solicitud) }}" class="mt-4 inline-block rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Descargar resumen interno</a>
                 @endif
             @else
                 <h2 class="text-xl font-black">Cotización y venta</h2>
@@ -338,7 +345,7 @@
                 @endforeach
 
                 @if(auth()->user()->tienePermiso('cotizaciones.crear') && (! $solicitud->cotizacion || in_array($solicitud->cotizacion->estado, ['pendiente_revision', 'borrador', 'cambios_solicitados', 'vencida'], true) || ($solicitud->cotizacion->estado === 'enviada' && in_array('fallido', [$ultimaVersion?->email_estado, $ultimaVersion?->whatsapp_estado], true))))
-                    <form method="POST" action="{{ route('solicitudes.cotizacion.crear', $solicitud->id_solicitud) }}" class="mt-6 space-y-3 border-t pt-5" data-confirm-message="Se reservarán las unidades de esta versión. ¿Continuar?">
+                    <form method="POST" action="{{ route('solicitudes.cotizacion.crear', $solicitud->id_solicitud) }}" class="mt-6 space-y-3 border-t pt-5" data-unsaved-changes data-confirm-message="Se reservarán las unidades de esta versión. ¿Continuar?">
                         @csrf
                         <input type="hidden" name="items_edicion" value="1">
                         <h3 class="font-black">Preparar cotización</h3>
@@ -374,17 +381,12 @@
                         </template>
                         <script type="application/json" id="productos-cotizacion">@json($datosProductosCotizacion)</script>
                         <button type="button" id="agregar-item" class="block rounded-md border border-[#b52f25] px-4 py-2 font-bold text-[#9f2f25] shadow-sm hover:bg-[#f7e8e6]">+ Agregar repuesto</button>
-                        @if($solicitud->metodo_entrega === 'despacho')
-                            <label class="block text-sm font-bold">Costo despacho
-                                <input type="number" name="costo_despacho" min="0" step="1" value="{{ $ultimaVersion?->costo_despacho ?? config('services.cotizaciones.costo_despacho', 0) }}" class="mt-1 block border p-2">
-                            </label>
-                        @endif
                         <button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">{{ $ultimaVersion ? 'Crear nueva versión' : 'Crear cotización' }}</button>
                     </form>
                 @endif
 
                 @if(auth()->user()->tienePermiso('cotizaciones.editar') && $ultimaVersion?->estado === 'enviada' && $solicitud->cotizacion?->estado === 'enviada')
-                    <form method="POST" action="{{ route('cotizaciones.respuesta-interna', $ultimaVersion->id_version) }}" class="mt-6 space-y-3 border-t pt-5" data-confirm-message="¿Registrar esta respuesta comunicada por el cliente?">
+                    <form method="POST" action="{{ route('cotizaciones.respuesta-interna', $ultimaVersion->id_version) }}" class="mt-6 space-y-3 border-t pt-5" data-unsaved-changes data-confirm-message="¿Registrar esta respuesta comunicada por el cliente?">
                         @csrf
                         <h3 class="font-black">Registrar respuesta del cliente</h3>
                         <label class="block text-sm font-bold">Respuesta
@@ -400,7 +402,7 @@
                     </form>
                 @endif
                 @if(auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear') && $ultimaVersion?->estado === 'aceptada' && ! $ventaCompleta)
-                    <form method="POST" action="{{ route('cotizaciones.convertir-venta', $ultimaVersion->id_version) }}" class="mt-6 border-t pt-5" data-confirm-message="¿Confirmas que se registre la venta y se descuente el stock?">
+                    <form method="POST" action="{{ route('cotizaciones.convertir-venta', $ultimaVersion->id_version) }}" class="mt-6 border-t pt-5" data-unsaved-changes data-confirm-message="¿Confirmas que se registre la venta y se descuente el stock?">
                         @csrf
                         <label class="mb-3 block text-sm font-bold">Estado del pago
                             <select id="estado-pago-venta" name="estado_pago" required @if($errors->getBag('pagoVenta')->has('estado_pago')) aria-invalid="true" aria-describedby="error-estado-pago-venta" @endif class="mt-1 block w-full border p-2">
@@ -425,8 +427,21 @@
                     </form>
                 @endif
 
-                @if(! $esServicio && $ventaCompleta && $venta->estado_pago !== 'pagado' && auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear'))
-                    <form method="POST" action="{{ route('ventas.confirmar-pago', $venta->id_venta) }}" class="mt-6 space-y-3 border-t pt-5" data-confirm-message="¿Confirmas que se recibió todo el saldo pendiente? Esta acción cerrará el pago de la cotización.">
+                @if($ordenesCompra->isNotEmpty())
+                    <div class="mt-6 border-t pt-5">
+                        <h3 class="font-black">Órdenes de compra anteriores</h3>
+                        @foreach($ordenesCompra as $ordenCompra)
+                            <p class="mt-2 text-sm">OC {{ $ordenCompra->numero ?: 'sin número' }}
+                                @if($ordenCompra->archivo_path)
+                                    · <a href="{{ route('cotizaciones.orden-compra.ver', $ordenCompra->id_orden_compra) }}" class="inline-block rounded-md border border-[#d9aaa3] px-3 py-1 font-bold text-[#9f2f25] hover:bg-[#f7e8e6]">Ver</a>
+                                @endif
+                            </p>
+                        @endforeach
+                    </div>
+                @endif
+            @endif
+                @if($ventaCompleta && $venta->estado_pago !== 'pagado' && auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear'))
+                    <form method="POST" action="{{ route('ventas.confirmar-pago', $venta->id_venta) }}" class="mt-6 space-y-3 border-t pt-5" data-unsaved-changes data-confirm-message="¿Confirmas que se recibió todo el saldo pendiente? Esta acción cerrará el pago.">
                         @csrf
                         <h3 class="font-black">Confirmar pago total</h3>
                         <p class="text-sm">Saldo pendiente: $ {{ number_format(max(0, (float) $venta->total - (float) $venta->monto_pagado), 0, ',', '.') }}. No se registran abonos.</p>
@@ -442,22 +457,8 @@
                         <button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Confirmar pago total</button>
                     </form>
                 @endif
-
-                @if($ordenesCompra->isNotEmpty())
-                    <div class="mt-6 border-t pt-5">
-                        <h3 class="font-black">Órdenes de compra anteriores</h3>
-                        @foreach($ordenesCompra as $ordenCompra)
-                            <p class="mt-2 text-sm">OC {{ $ordenCompra->numero ?: 'sin número' }}
-                                @if($ordenCompra->archivo_path)
-                                    · <a href="{{ route('cotizaciones.orden-compra.ver', $ordenCompra->id_orden_compra) }}" class="inline-block rounded-md border border-[#d9aaa3] px-3 py-1 font-bold text-[#9f2f25] hover:bg-[#f7e8e6]">Ver</a>
-                                @endif
-                            </p>
-                        @endforeach
-                    </div>
-                @endif
-            @endif
-                @if(auth()->user()->tienePermiso('cotizaciones.editar') && $ventaCompleta && ($esServicio || (empty($venta->datos_resumen) && $venta->resumen_interno_pdf === null)))
-                    <form id="form-resumen" method="POST" action="{{ route('ventas.generar-resumen', $venta->id_venta) }}" class="mt-6 space-y-4 border-t pt-5" @unless($esServicio) data-confirm-message="El resumen no podrá modificarse ni generarse nuevamente. ¿Confirmas que los datos son correctos?" data-confirm-title="Confirmar resumen interno" data-confirm-text="Generar resumen" @endunless>
+                @if(auth()->user()->tienePermiso('cotizaciones.editar') && $ventaCompleta && empty($venta->datos_resumen) && $venta->resumen_interno_pdf === null && $solicitud->estado !== 'Entregado y completado')
+                    <form id="form-resumen" method="POST" action="{{ route('ventas.generar-resumen', $venta->id_venta) }}" class="mt-6 space-y-4 border-t pt-5" data-unsaved-changes @unless($esServicio) data-confirm-message="El resumen no podrá modificarse ni generarse nuevamente. ¿Confirmas que los datos son correctos?" data-confirm-title="Confirmar resumen interno" data-confirm-text="Generar resumen" @endunless>
                         @csrf
                         <h3 class="text-lg font-black">Generar resumen interno · Venta #{{ $venta->id_venta }}</h3>
                         <p class="text-sm text-amber-800">Este documento no es una factura ni un DTE tributario.</p>
@@ -465,13 +466,13 @@
                             <legend class="px-1 font-black">Tipo de documento</legend>
                             <label class="block text-sm font-bold">Documento *
                                 <select id="tipo_documento_resumen" name="tipo_documento" required class="mt-1 block w-full rounded-md border p-2">
-                                    <option value="Boleta Electrónica" @selected(old('tipo_documento', $venta->tipo_documento) === 'Boleta Electrónica')>Boleta electrónica (39)</option>
-                                    <option value="Factura Electrónica" @selected(old('tipo_documento', $venta->tipo_documento ?? 'Factura Electrónica') === 'Factura Electrónica')>Factura electrónica (33)</option>
+                                    <option value="Boleta Electrónica" @selected($documentoResumen === 'Boleta Electrónica') @disabled($tipoClienteResumen === 'Empresa')>Boleta electrónica (39)</option>
+                                    <option value="Factura Electrónica" @selected($documentoResumen === 'Factura Electrónica') @disabled($tipoClienteResumen === 'Persona')>Factura electrónica (33)</option>
                                 </select>
                             </label>
                             <p class="text-xs leading-5 text-gray-600">Selecciona primero el documento. Los campos del receptor cambiarán según corresponda.</p>
                         </fieldset>
-                        <fieldset class="cotizacion-resumen-panel space-y-3 rounded-md border p-4">
+                        <fieldset class="dato-emisor-resumen cotizacion-resumen-panel space-y-3 rounded-md border p-4">
                             <legend class="px-1 font-black">Datos del emisor</legend>
                             <p class="text-sm leading-6">RESMAP SPA · RUT 76.991.966-K<br>
                                 Giro: venta de repuestos y servicios eléctricos en terreno de maquinaria pesada, ferretería<br>
@@ -497,29 +498,46 @@
                             <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach([
                                     'rut' => ['RUT / RUN', $cliente->rut_formateado, 20],
-                                    'nombre' => ['Razón social', $cliente->razon_social ?: $cliente->nombre, 255],
-                                    'giro' => ['Giro', $cliente->giro, 255],
+                                    'nombre' => [$tipoClienteResumen === 'Empresa' ? 'Razón social' : 'Nombre', $cliente->razon_social ?: $cliente->nombre, 50],
+                                    'apellido' => ['Apellido(s)', $cliente->apellido, 25],
+                                    'giro' => ['Giro', $cliente->giro, 100],
                                     'direccion' => ['Dirección', $cliente->direccion, 255],
                                     'region' => ['Región', $cliente->region, 100],
                                     'comuna' => ['Comuna', $cliente->comuna, 100],
                                     'ciudad' => ['Ciudad', $cliente->ciudad, 100],
-                                    'contacto' => ['Contacto', $solicitud->contacto ?: $cliente->contacto, 255],
+                                    'contacto' => ['Contacto', $solicitud->contacto ?: $cliente->contacto, 25],
+                                    'cargo' => ['Cargo o área', $solicitud->cargo, 25],
                                     'correo' => ['Correo', $cliente->correo, 255],
                                     'telefono' => ['Teléfono', $cliente->telefono, 20],
                                 ] as $campo => [$etiqueta, $valor, $maximo])
-                                    <label class="{{ in_array($campo, ['giro', 'direccion', 'region', 'comuna', 'ciudad'], true) ? 'dato-factura-resumen ' : '' }}text-sm font-bold">@if($campo === 'rut')<span id="tipo-identificacion-resumen">RUT / RUN</span>@else{{ $etiqueta }}@endif
+                                    <label class="dato-receptor-resumen {{ in_array($campo, ['giro', 'direccion', 'region', 'comuna', 'ciudad'], true) ? 'dato-factura-resumen ' : '' }}text-sm font-bold">@if($campo === 'rut')<span id="tipo-identificacion-resumen">RUT / RUN</span>@else{{ $etiqueta }}@endif
                                         @if(in_array($campo, ['region', 'comuna', 'ciudad'], true))
-                                            <select id="resumen-{{ $campo }}" name="{{ $campo }}" data-requerido-factura class="mt-1 block w-full rounded-md border p-2"><option value="">Selecciona {{ $etiqueta }}</option></select>
+                                            @if($zonaResumenUnica)
+                                                <input type="hidden" name="{{ $campo }}" value="{{ $zonaResumenUnica[$campo] }}" data-zona-bloqueada="true">
+                                                <select id="resumen-{{ $campo }}" data-zona-bloqueada="true" disabled aria-readonly="true" class="resumen-zona-bloqueada mt-1 block w-full rounded-md border p-2"><option selected>{{ $zonaResumenUnica[$campo] }}</option></select>
+                                            @else
+                                                <select id="resumen-{{ $campo }}" name="{{ $campo }}" data-requerido-factura class="mt-1 block w-full rounded-md border p-2"><option value="">Selecciona {{ $etiqueta }}</option></select>
+                                            @endif
                                         @else
-                                            <input name="{{ $campo }}" type="{{ $campo === 'correo' ? 'email' : 'text' }}" value="{{ old($campo, $datosResumen[$campo] ?? $valor) }}" @if(in_array($campo, ['rut','nombre','contacto','correo'], true)) required @elseif(in_array($campo, ['giro','direccion'], true)) data-requerido-factura @endif maxlength="{{ $maximo }}" @if($campo === 'rut') data-rut autocomplete="off" @endif @if($campo === 'correo') pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" @endif class="mt-1 block w-full rounded-md border p-2">
+                                            <input name="{{ $campo }}" type="{{ $campo === 'correo' ? 'email' : 'text' }}" value="{{ old($campo, $datosResumen[$campo] ?? $valor) }}" maxlength="{{ $maximo }}" @if($campo === 'rut') data-rut autocomplete="off" @endif @if(in_array($campo, ['nombre', 'apellido', 'giro', 'contacto', 'cargo'], true)) pattern="{{ \App\Support\TextoPersona::PATRON_HTML }}" data-solo-letras @endif @if($campo === 'correo') pattern="{{ \App\Rules\CorreoConDominio::PATRON }}" title="Ingresa un correo con dominio completo, por ejemplo nombre@ejemplo.cl" @endif class="mt-1 block w-full rounded-md border p-2">
                                         @endif
                                     </label>
                                 @endforeach
-                                <label class="text-sm font-bold">Tipo de compra
+                                <label class="dato-emisor-resumen text-sm font-bold">Tipo de compra
                                     <select name="tipo_compra" required class="mt-1 block w-full rounded-md border p-2">
                                         <option value="del_giro" @selected(old('tipo_compra', $datosResumen['tipo_compra'] ?? 'del_giro') === 'del_giro')>Del giro</option>
                                     </select>
                                 </label>
+                                @if($esServicio)
+                                    <label class="text-sm font-bold">Forma de pago
+                                        <input type="hidden" name="forma_pago" value="{{ $venta->estado_pago === 'pagado' ? 'Contado' : 'Crédito' }}">
+                                        <span class="mt-1 block rounded-md border border-[#d9aaa3] bg-[#faf7f6] p-2 font-semibold">{{ $venta->estado_pago === 'pagado' ? 'Contado' : 'Crédito' }}</span>
+                                    </label>
+                                    <label class="text-sm font-bold">Medio de pago
+                                        <input type="hidden" name="medio_pago" value="{{ $venta->medio_pago === 'Pendiente de pago' ? 'Crédito' : $venta->medio_pago }}">
+                                        <span class="mt-1 block rounded-md border border-[#d9aaa3] bg-[#faf7f6] p-2 font-semibold">{{ $venta->medio_pago }}</span>
+                                    </label>
+                                @else
                                 <label class="text-sm font-bold">Forma de pago
                                     <select name="forma_pago" required class="mt-1 block w-full rounded-md border p-2">
                                         <option value="Contado" @selected(old('forma_pago', $datosResumen['forma_pago'] ?? 'Contado') === 'Contado')>Contado</option>
@@ -533,15 +551,22 @@
                                         @endforeach
                                     </select>
                                 </label>
+                                @endif
                             </div>
                         </fieldset>
-                        <label class="block text-sm font-bold">Número de orden de compra
-                            <input name="numero_oc" type="text" value="{{ old('numero_oc', $datosResumen['numero_oc'] ?? '') }}" @unless($esServicio) required @endunless maxlength="100" class="mt-1 block w-full rounded-md border p-2">
+                        <label class="block text-sm font-bold">Número de orden de compra (opcional)
+                            <input name="numero_oc" type="text" value="{{ old('numero_oc', $datosResumen['numero_oc'] ?? '') }}" maxlength="20" pattern="[A-Za-z0-9]{1,20}" inputmode="text" class="mt-1 block w-full rounded-md border p-2">
                         </label>
                         <button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Generar resumen interno</button>
                     </form>
-                @elseif($ventaCompleta && ! empty($venta->datos_resumen))
+                @elseif($ventaCompleta && (! empty($venta->datos_resumen) || $venta->resumen_interno_pdf !== null))
                     <p class="mt-6 border-t pt-5 text-sm">El resumen interno ya fue generado y no puede modificarse. Puedes descargarlo desde el botón debajo del PDF de cotización.</p>
+                    @if($esServicio && $venta->resumen_interno_pdf !== null)
+                        <a href="{{ route('ventas.resumen-interno', $venta->id_venta) }}" class="mt-3 inline-block rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white hover:bg-[#8f241d]">Descargar resumen interno</a>
+                    @endif
+                @endif
+                @if($esServicio && $solicitud->estado === 'Entregado y completado')
+                    <a href="{{ route('solicitudes.pdf', $solicitud->id_solicitud) }}" class="mt-3 inline-block rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white hover:bg-[#8f241d]">Descargar resumen interno histórico</a>
                 @endif
         </section>
     </div>
@@ -550,6 +575,15 @@
 <script src="{{ asset('js/chile-location.js') }}"></script>
 <script src="{{ asset('js/estado-envio-cotizacion.js') }}" defer></script>
 <script>
+    const formEstadoServicio = document.querySelector('form[action="{{ route('solicitudes.estado', $solicitud->id_solicitud) }}"]');
+    const selectorEstadoServicio = formEstadoServicio?.querySelector('[data-estado-servicio]');
+    const actualizarConfirmacionEstadoServicio = () => {
+        if (!formEstadoServicio || !selectorEstadoServicio) return;
+        formEstadoServicio.dataset.confirmMessage = `¿Confirmas cambiar el estado del servicio a “${selectorEstadoServicio.value}”?`;
+    };
+    selectorEstadoServicio?.addEventListener('change', actualizarConfirmacionEstadoServicio);
+    actualizarConfirmacionEstadoServicio();
+
     const estadoPagoVenta = document.getElementById('estado-pago-venta');
     const campoMedioPagoVenta = document.getElementById('campo-medio-pago-venta');
     const medioPagoVenta = document.getElementById('medio-pago-venta');
@@ -564,20 +598,96 @@
         actualizarMedioPago();
     }
 
+    const catalogoRepuestosServicio = {{ Js::from($productosDisponibles->map(fn ($producto) => [
+        'id' => $producto->id_producto,
+        'nombre' => $producto->nombre,
+        'codigo' => $producto->codigo_origen ?: $producto->codigo_barra,
+        'precio' => $producto->precioVigente(),
+    ])->values()) }};
     const repuestosServicio = document.getElementById('repuestos-servicio');
     const botonRepuestoServicio = document.getElementById('agregar-repuesto-servicio');
     if (repuestosServicio && botonRepuestoServicio) {
         let siguienteRepuesto = Math.max(-1, ...Array.from(
-            repuestosServicio.querySelectorAll('select[name]'),
-            select => Number(select.name.match(/\[(\d+)\]/)?.[1] ?? -1)
+            repuestosServicio.querySelectorAll('[data-repuesto]'),
+            linea => Number(linea.dataset.index ?? -1)
         )) + 1;
+        const actualizarBotonRepuesto = () => {
+            const pendiente = Array.from(repuestosServicio.querySelectorAll('[data-repuesto]'))
+                .some(linea => !linea.querySelector('input[type="hidden"][name*="[id_producto]"]')?.value);
+            botonRepuestoServicio.disabled = pendiente;
+            botonRepuestoServicio.classList.toggle('cursor-not-allowed', pendiente);
+            botonRepuestoServicio.classList.toggle('opacity-50', pendiente);
+        };
+        const inicializarPickerRepuesto = linea => {
+            const picker = linea?.querySelector('[data-servicio-product-picker]');
+            const buscador = picker?.querySelector('input[type="search"]');
+            const valor = picker?.querySelector('input[type="hidden"]');
+            const opciones = picker?.querySelector('[data-servicio-product-options]');
+            if (!picker || !buscador || !valor || !opciones) return;
+
+            const render = () => {
+                const termino = buscador.value.trim().toLocaleLowerCase('es');
+                if (!termino) {
+                    opciones.hidden = true;
+                    opciones.replaceChildren();
+                    return;
+                }
+                const coincidencias = catalogoRepuestosServicio.filter(producto =>
+                    `${producto.nombre} ${producto.codigo}`.toLocaleLowerCase('es').includes(termino)
+                ).slice(0, 8);
+                opciones.replaceChildren();
+                for (const producto of coincidencias) {
+                    const opcion = document.createElement('button');
+                    opcion.type = 'button';
+                    opcion.className = 'block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f7e8e6]';
+                    opcion.textContent = `${producto.nombre} · ${producto.codigo} · $${Number(producto.precio).toLocaleString('es-CL')}`;
+                    opcion.addEventListener('click', () => {
+                        buscador.value = `${producto.nombre} · ${producto.codigo}`;
+                        valor.value = producto.id;
+                        buscador.setCustomValidity('');
+                        buscador.dispatchEvent(new Event('change', { bubbles: true }));
+                        valor.dispatchEvent(new Event('change', { bubbles: true }));
+                        actualizarBotonRepuesto();
+                        opciones.hidden = true;
+                    });
+                    opciones.append(opcion);
+                }
+                if (!coincidencias.length) {
+                    const vacio = document.createElement('p');
+                    vacio.className = 'px-3 py-2 text-sm text-gray-500';
+                    vacio.textContent = 'No hay repuestos que coincidan.';
+                    opciones.append(vacio);
+                }
+                opciones.hidden = false;
+                buscador.setAttribute('aria-expanded', 'true');
+            };
+            buscador.addEventListener('input', () => {
+                valor.value = '';
+                buscador.setCustomValidity('Selecciona un repuesto de las coincidencias.');
+                render();
+                actualizarBotonRepuesto();
+            });
+            buscador.addEventListener('focus', render);
+            buscador.addEventListener('blur', () => window.setTimeout(() => {
+                opciones.hidden = true;
+                buscador.setAttribute('aria-expanded', 'false');
+            }, 150));
+        };
+        repuestosServicio.querySelectorAll('[data-repuesto]').forEach(inicializarPickerRepuesto);
         botonRepuestoServicio.addEventListener('click', () => {
+            if (botonRepuestoServicio.disabled) return;
             const plantilla = document.getElementById('nuevo-repuesto-servicio').innerHTML.replaceAll('__INDEX__', siguienteRepuesto++);
             repuestosServicio.insertAdjacentHTML('beforeend', plantilla);
+            inicializarPickerRepuesto(repuestosServicio.lastElementChild);
+            actualizarBotonRepuesto();
         });
         repuestosServicio.addEventListener('click', event => {
-            if (event.target.closest('[data-quitar-repuesto]')) event.target.closest('[data-repuesto]').remove();
+            if (event.target.closest('[data-quitar-repuesto]')) {
+                event.target.closest('[data-repuesto]').remove();
+                actualizarBotonRepuesto();
+            }
         });
+        actualizarBotonRepuesto();
     }
 
     const itemsCotizacion = document.getElementById('items-cotizacion');
@@ -636,9 +746,18 @@
         };
         itemsCotizacion.querySelectorAll('[data-item]').forEach(item => validarItem(item));
         let siguienteItem = itemsCotizacion.querySelectorAll('[data-item]').length;
+        const actualizarBotonAgregar = () => {
+            const pendiente = Array.from(itemsCotizacion.querySelectorAll('[data-item]'))
+                .some(item => !item.querySelector('[data-producto-id]')?.value);
+            botonAgregar.disabled = pendiente;
+            botonAgregar.classList.toggle('cursor-not-allowed', pendiente);
+            botonAgregar.classList.toggle('opacity-50', pendiente);
+        };
         botonAgregar.addEventListener('click', () => {
+            if (botonAgregar.disabled) return;
             const plantilla = document.getElementById('nuevo-item').innerHTML.replaceAll('__INDEX__', siguienteItem++);
             itemsCotizacion.insertAdjacentHTML('beforeend', plantilla);
+            actualizarBotonAgregar();
         });
         itemsCotizacion.closest('form').addEventListener('submit', event => {
             let bloqueado = false;
@@ -659,7 +778,10 @@
             if (bloqueado) event.preventDefault();
         });
         itemsCotizacion.addEventListener('click', event => {
-            if (event.target.closest('[data-quitar]')) event.target.closest('[data-item]').remove();
+            if (event.target.closest('[data-quitar]')) {
+                event.target.closest('[data-item]').remove();
+                actualizarBotonAgregar();
+            }
         });
         itemsCotizacion.addEventListener('input', event => {
             const item = event.target.closest('[data-item]');
@@ -672,6 +794,7 @@
             const buscador = event.target;
             item.querySelector('[data-producto-id]').value = '';
             validarItem(item);
+            actualizarBotonAgregar();
             const opciones = item.querySelector('[data-opciones]');
             opciones.replaceChildren();
             const texto = normalizar(buscador.value.trim());
@@ -707,6 +830,7 @@
                     opciones.classList.add('hidden');
                     buscador.setAttribute('aria-expanded', 'false');
                     validarItem(item);
+                    actualizarBotonAgregar();
                 });
                 opciones.append(opcion);
             });
@@ -714,18 +838,69 @@
             opciones.classList.remove('hidden');
             buscador.setAttribute('aria-expanded', 'true');
         });
+        actualizarBotonAgregar();
     }
+
+    const inicializarSelectServicio = select => {
+        if (!select || select.dataset.resumenCustom === 'true' || select.dataset.zonaBloqueada === 'true') return;
+        select.dataset.resumenCustom = 'true';
+        select.classList.add('resumen-native-select');
+        const control = document.createElement('div');
+        control.className = 'resumen-custom-control';
+        select.before(control);
+        control.appendChild(select);
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'resumen-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.innerHTML = '<span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
+        control.appendChild(trigger);
+        const menu = document.createElement('div');
+        menu.className = 'resumen-select-menu';
+        menu.hidden = true;
+        control.appendChild(menu);
+        const render = () => {
+            trigger.querySelector('span').textContent = select.options[select.selectedIndex]?.textContent.trim() || 'Selecciona una opción';
+            menu.replaceChildren();
+            Array.from(select.options).forEach(option => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', String(option.value === select.value));
+                item.textContent = option.textContent;
+                item.addEventListener('click', () => {
+                    select.value = option.value;
+                    menu.hidden = true;
+                    trigger.setAttribute('aria-expanded', 'false');
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    render();
+                });
+                menu.appendChild(item);
+            });
+        };
+        trigger.addEventListener('click', () => {
+            const abierto = trigger.getAttribute('aria-expanded') === 'true';
+            trigger.setAttribute('aria-expanded', String(!abierto));
+            menu.hidden = abierto;
+            if (!abierto) window.posicionarMenuSelect(trigger, menu);
+        });
+        select.addEventListener('change', render);
+        render();
+    };
+    document.querySelectorAll('.solicitud-detalle-panel form select').forEach(inicializarSelectServicio);
 
     const formResumen = document.getElementById('form-resumen');
     if (formResumen) {
-        inicializarZonaAtencion('resumen-region', 'resumen-comuna', 'resumen-ciudad', {
-            region: @json(old('region', $datosResumen['region'] ?? $cliente?->region)),
-            comuna: @json(old('comuna', $datosResumen['comuna'] ?? $cliente?->comuna)),
-            ciudad: @json(old('ciudad', $datosResumen['ciudad'] ?? $cliente?->ciudad))
-        });
+        @unless($zonaResumenUnica)
+            inicializarZonaAtencion('resumen-region', 'resumen-comuna', 'resumen-ciudad', {
+                region: @json(old('region', $datosResumen['region'] ?? $cliente?->region)),
+                comuna: @json(old('comuna', $datosResumen['comuna'] ?? $cliente?->comuna)),
+                ciudad: @json(old('ciudad', $datosResumen['ciudad'] ?? $cliente?->ciudad))
+            });
+        @endunless
         formResumen.querySelectorAll('select').forEach(select => {
-            if (select.id.startsWith('resumen-')) return;
-            if (select.dataset.resumenCustom === 'true') return;
+            if (select.dataset.resumenCustom === 'true' || select.dataset.zonaBloqueada === 'true') return;
             select.dataset.resumenCustom = 'true';
             select.classList.add('resumen-native-select');
             const control = document.createElement('div');
@@ -796,11 +971,12 @@
         });
         const rutReceptor = formResumen.elements.rut;
         const mensajeReceptor = document.getElementById('receptor-mensaje');
-        const camposReceptor = ['nombre', 'giro', 'direccion', 'region', 'comuna', 'ciudad', 'contacto', 'correo', 'telefono'];
+        const camposReceptor = ['nombre', 'apellido', 'giro', 'direccion', 'region', 'comuna', 'ciudad', 'contacto', 'cargo', 'correo', 'telefono'];
         const tipoDocumentoResumen = document.getElementById('tipo_documento_resumen');
 
         function actualizarCamposDocumento() {
             const requiereFactura = tipoDocumentoResumen.value === 'Factura Electrónica';
+            formResumen.querySelector('[name="nombre"]').maxLength = requiereFactura ? 50 : 25;
             document.getElementById('tipo-identificacion-resumen').textContent = requiereFactura
                 ? 'RUT (empresa / factura)'
                 : 'RUN (persona / boleta)';
@@ -808,6 +984,25 @@
                 campo.classList.toggle('hidden', !requiereFactura);
                 const input = campo.querySelector('[name]');
                 if (input) input.required = requiereFactura;
+            });
+            document.querySelectorAll('.dato-emisor-resumen').forEach(campo => {
+                campo.classList.toggle('hidden', !requiereFactura);
+                campo.querySelectorAll('[name]').forEach(input => input.disabled = !requiereFactura);
+            });
+            document.querySelectorAll('.dato-receptor-resumen').forEach(campo => {
+                const nombre = campo.querySelector('[name]')?.name;
+                const mostrarParaBoleta = ['nombre', 'apellido', 'correo', 'telefono', 'region', 'comuna', 'ciudad'].includes(nombre);
+                const mostrarParaFactura = ['rut', 'nombre', 'giro', 'direccion', 'region', 'comuna', 'ciudad', 'contacto', 'cargo', 'correo', 'telefono'].includes(nombre);
+                const activo = requiereFactura ? mostrarParaFactura : mostrarParaBoleta;
+                campo.classList.toggle('hidden', !activo);
+                campo.querySelectorAll('[name]').forEach(input => {
+                    input.disabled = !activo && input.type !== 'hidden';
+                    input.required = activo && (
+                        ['nombre', 'correo', 'telefono', 'region', 'comuna', 'ciudad'].includes(input.name)
+                        || (!requiereFactura && input.name === 'apellido')
+                        || (requiereFactura && ['rut', 'contacto', 'giro', 'direccion'].includes(input.name))
+                    );
+                });
             });
         }
 
@@ -819,7 +1014,10 @@
         const camposEditados = new Set();
 
         camposReceptor.forEach(campo => {
-            formResumen.elements[campo].addEventListener('input', () => camposEditados.add(campo));
+            const elemento = formResumen.elements[campo];
+            if (!elemento.dataset.zonaBloqueada) {
+                elemento.addEventListener('input', () => camposEditados.add(campo));
+            }
         });
 
         async function buscarReceptor() {
