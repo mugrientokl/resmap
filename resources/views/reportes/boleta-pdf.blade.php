@@ -6,16 +6,16 @@
     <style>
         @page { margin: 16px 18px; }
         * { box-sizing: border-box; }
-        body { color: #332b29; font-family: DejaVu Sans, sans-serif; font-size: 8px; line-height: 1.3; }
+        body { color: #332b29; font-family: DejaVu Sans, sans-serif; font-size: 9px; line-height: 1.3; }
         table { border-collapse: collapse; width: 100%; }
         td { vertical-align: top; }
         .header { table-layout: fixed; margin-bottom: 9px; }
         .brand { width: 68%; padding-right: 10px; }
         .brand-layout { table-layout: fixed; }
-        .brand-logo { width: 74px; padding-right: 9px; }
-        .brand-logo img { display: block; width: 68px; max-height: 45px; object-fit: contain; }
+        .brand-logo { width: 88px; padding-right: 9px; }
+        .brand-logo img { display: block; width: 79px; height: auto; }
         .brand-name { color: #721d18; font-size: 14px; font-weight: bold; }
-        .brand-data { color: #65504c; font-size: 6.5px; line-height: 1.35; }
+        .brand-data { color: #65504c; font-size: 7.5px; line-height: 1.35; }
         .document-box { border: 3px solid #b52f25; color: #9f2f25; padding: 8px 5px; text-align: center; }
         .document-rut { font-size: 7px; font-weight: bold; }
         .document-type { font-size: 10px; font-weight: bold; line-height: 1.15; margin-top: 5px; text-transform: uppercase; }
@@ -27,7 +27,7 @@
         .sale-data { border: 1px solid #e1b7b1; margin-bottom: 9px; table-layout: fixed; }
         .sale-data td { padding: 3px 5px; }
         .sale-data td:nth-child(odd) { color: #721d18; font-weight: bold; width: 16%; }
-        .items th { background: #8f241d; color: #fff; font-size: 6.5px; padding: 5px 4px; text-align: left; }
+        .items th { background: #8f241d; color: #fff; font-size: 7.5px; padding: 5px 4px; text-align: left; }
         .items td { border: 1px solid #ead8d5; padding: 5px 4px; }
         .items .quantity { width: 10%; text-align: center; }
         .items .price, .items .subtotal { width: 20%; text-align: right; }

@@ -10,6 +10,7 @@ use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\CotizacionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DetalleVentaController;
+use App\Http\Controllers\DocumentoInternoController;
 use App\Http\Controllers\InventarioMovimientoController;
 use App\Http\Controllers\PosServicioController;
 use App\Http\Controllers\ProductoController;
@@ -337,9 +338,34 @@ Route::middleware([
         ->middleware(['auth', 'permiso:movimientos.crear'])
         ->name('inventario.movimientos.store');
 
+    Route::post('/inventario/guias', [DocumentoInternoController::class, 'emitirGuia'])
+        ->middleware(['auth', 'permiso:productos.ver', 'permiso:ventas.crear', 'throttle:30,1'])
+        ->name('guias.emitir');
+    Route::get('/inventario/guias/productos', [ProductoController::class, 'buscarParaPos'])
+        ->middleware(['auth', 'permiso:productos.ver', 'permiso:ventas.crear', 'throttle:60,1'])
+        ->name('guias.productos');
+    Route::get('/inventario/guias/cliente', [ClienteController::class, 'buscarPorRut'])
+        ->middleware(['auth', 'permiso:productos.ver', 'permiso:ventas.crear', 'throttle:60,1'])
+        ->name('guias.cliente');
+    Route::get('/inventario/guias/{guia}/pdf', [DocumentoInternoController::class, 'pdfGuia'])
+        ->middleware(['auth', 'permiso:productos.ver,reportes.ver'])
+        ->name('guias.pdf');
+
     Route::get('/reportes', [ReporteController::class, 'index'])
         ->middleware(['auth', 'permiso:reportes.ver'])
         ->name('reportes.index');
+
+    Route::middleware(['auth', 'role:Administrador'])->prefix('reportes')->name('reportes.')->group(function (): void {
+        Route::get('/guias', [DocumentoInternoController::class, 'guias'])->name('guias.index');
+        Route::get('/guias/pendientes', [DocumentoInternoController::class, 'pendientes'])->name('guias.pendientes');
+        Route::post('/guias/facturar', [DocumentoInternoController::class, 'facturarGuias'])
+            ->middleware('throttle:30,1')->name('guias.facturar');
+        Route::get('/notas-credito', [DocumentoInternoController::class, 'notas'])->name('notas.index');
+        Route::get('/notas-credito/buscar-venta', [DocumentoInternoController::class, 'buscarVenta'])->name('notas.buscar');
+        Route::post('/notas-credito', [DocumentoInternoController::class, 'emitirNota'])
+            ->middleware('throttle:30,1')->name('notas.emitir');
+        Route::get('/notas-credito/{nota}/pdf', [DocumentoInternoController::class, 'pdfNota'])->name('notas.pdf');
+    });
 
     Route::get('/reportes/exportar/{formato}', [ReporteController::class, 'exportar'])
         ->middleware(['auth', 'permiso:reportes.ver'])

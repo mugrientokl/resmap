@@ -82,6 +82,8 @@
             <td>Total vendido</td>
             <td>$ {{ number_format((float) $ventas->sum('total'), 0, ',', '.') }}</td>
         </tr>
+        <tr><td>Notas de crédito del período</td><td>$ {{ number_format($totalNotas, 0, ',', '.') }}</td></tr>
+        <tr><td>Total neto del período</td><td>$ {{ number_format((float) $ventas->sum('total') - $totalNotas, 0, ',', '.') }}</td></tr>
     </table>
 
     <h2>Detalle de ventas</h2>
@@ -103,7 +105,7 @@
                     <td>{{ $venta->fecha?->format('d/m/Y H:i') }}</td>
                     <td>{{ $venta->nombreClienteVisual() }}</td>
                     <td>{{ $venta->user?->name ?? 'Sin usuario' }}</td>
-                    <td>{{ $venta->medio_pago }}</td>
+                    <td>{{ $venta->medioPagoVisual() }}</td>
                     <td>$ {{ number_format((float) $venta->total, 0, ',', '.') }}</td>
                     <td>$ {{ number_format((float) $venta->iva, 0, ',', '.') }}</td>
                 </tr>

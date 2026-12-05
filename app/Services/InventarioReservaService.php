@@ -95,7 +95,7 @@ class InventarioReservaService
      */
     private function nuevaExpiracion(): Carbon
     {
-        return now()->addDays((int) config('services.cotizaciones.vigencia_dias', 7));
+        return now()->addDays((int) config('services.cotizaciones.vigencia_dias', 2));
     }
 
     public function disponible(Producto $producto): int

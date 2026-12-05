@@ -131,7 +131,7 @@ class CotizacionController extends Controller
             $neto = round($total / ConfiguracionSistema::factorIva(), 2);
             $iva = round($total - $neto, 2);
             $numeroVersion = (int) $cotizacion->ultima_version + 1;
-            $vigenteHasta = now()->addDays((int) config('services.cotizaciones.vigencia_dias', 7));
+            $vigenteHasta = now()->addDays((int) config('services.cotizaciones.vigencia_dias', 2));
 
             $cotizacion->versiones()
                 ->where('numero_version', '<', $numeroVersion)
@@ -408,6 +408,7 @@ class CotizacionController extends Controller
     ): RedirectResponse|Response {
         abort_unless(($venta->cotizacion_version_id !== null || $venta->solicitudServicio()->exists())
             && $venta->estado_venta === 'confirmada'
+            && $venta->anulada_at === null
             && $venta->stock_descontado_at !== null, 403);
         $actividades = config('services.cotizaciones.actividades_emisor');
         $esServicio = $venta->solicitudServicio()->exists();

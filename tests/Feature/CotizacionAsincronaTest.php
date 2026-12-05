@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\Multipart\MixedPart;
+use Symfony\Component\Mime\Part\Multipart\RelatedPart;
+use Symfony\Component\Mime\Part\TextPart;
 use Tests\TestCase;
 
 class CotizacionAsincronaTest extends TestCase
@@ -228,14 +232,16 @@ class CotizacionAsincronaTest extends TestCase
         $this->assertStringEndsWith('images/resmap sin fondo.png', (string) ConfiguracionSistema::logoRutaFisica());
     }
 
-    public function test_quote_email_composes_transparent_webp_logo_on_the_corporate_background(): void
+    public function test_quote_email_embeds_the_selected_transparent_logo_on_the_corporate_background(): void
     {
         Storage::fake('public');
-        $imagen = imagecreatetruecolor(2, 2);
+        $imagen = imagecreatetruecolor(20, 20);
         imagealphablending($imagen, false);
         imagesavealpha($imagen, true);
         $transparente = imagecolorallocatealpha($imagen, 0, 0, 0, 127);
         imagefill($imagen, 0, 0, $transparente);
+        $blanco = imagecolorallocate($imagen, 255, 255, 255);
+        imagefilledrectangle($imagen, 10, 10, 19, 19, $blanco);
         ob_start();
         imagewebp($imagen);
         $webp = ob_get_clean();
@@ -247,11 +253,25 @@ class CotizacionAsincronaTest extends TestCase
         ]);
 
         $version = $this->createQuote();
-        $mail = new CotizacionCliente($version, 'https://example.test/pdf', '%PDF-1.4');
-        $metodo = new \ReflectionMethod($mail, 'logoCorreoPngSobreRojo');
-        $png = $metodo->invoke($mail);
-
-        $this->assertIsString($png);
+        $mail = (new CotizacionCliente($version, 'https://example.test/pdf', '%PDF-1.4'))
+            ->from('sistema@example.test')
+            ->to('cliente@example.test');
+        $enviado = $mail->send(Mail::mailer('array'));
+        $this->assertNotNull($enviado);
+        $mensaje = $enviado->getSymfonySentMessage()->getOriginalMessage();
+        $this->assertInstanceOf(MixedPart::class, $mensaje->getBody());
+        [$relacionado, $pdf] = $mensaje->getBody()->getParts();
+        $this->assertInstanceOf(RelatedPart::class, $relacionado);
+        $this->assertInstanceOf(DataPart::class, $pdf);
+        $this->assertSame('application/pdf', $pdf->getContentType());
+        [$html, $logo] = $relacionado->getParts();
+        $this->assertInstanceOf(TextPart::class, $html);
+        $this->assertInstanceOf(DataPart::class, $logo);
+        $this->assertSame('image/png', $logo->getContentType());
+        $this->assertStringContainsString('cid:'.$logo->getContentId(), $html->getBody());
+        $this->assertStringContainsString('background:#b52f25', $html->getBody());
+        $this->assertStringContainsString('Content-ID: <'.$logo->getContentId().'>', $mensaje->toString());
+        $png = $logo->getBody();
         $this->assertStringStartsWith("\x89PNG", $png);
         $convertido = imagecreatefromstring($png);
         $this->assertNotFalse($convertido);
@@ -262,6 +282,10 @@ class CotizacionAsincronaTest extends TestCase
             'blue' => 37,
             'alpha' => 0,
         ], $color);
+        $colorLogo = imagecolorsforindex($convertido, imagecolorat($convertido, 15, 15));
+        $this->assertGreaterThan(240, $colorLogo['red']);
+        $this->assertGreaterThan(240, $colorLogo['green']);
+        $this->assertGreaterThan(240, $colorLogo['blue']);
         imagedestroy($convertido);
     }
 

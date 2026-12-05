@@ -19,6 +19,7 @@ class VentaCotizacionService
             $venta->loadMissing('solicitudServicio');
             if (($venta->cotizacion_version_id === null && $venta->solicitudServicio === null)
                 || $venta->estado_venta !== 'confirmada'
+                || $venta->anulada_at !== null
                 || $venta->stock_descontado_at === null) {
                 throw ValidationException::withMessages(['venta' => 'Solo se puede confirmar el pago de una venta de cotización o servicio ya registrada.']);
             }
@@ -26,9 +27,10 @@ class VentaCotizacionService
                 return $venta;
             }
 
+            $totalVigente = max(0, round((float) $venta->total - (float) $venta->notasCredito()->sum('total'), 2));
             $venta->update([
                 'estado_pago' => 'pagado',
-                'monto_pagado' => $venta->total,
+                'monto_pagado' => $totalVigente,
                 'medio_pago' => $medioPago,
                 'pago_confirmado_at' => now(),
             ]);
@@ -52,6 +54,9 @@ class VentaCotizacionService
     {
         return DB::transaction(function () use ($venta, $usuarioId): Venta {
             $venta = Venta::query()->whereKey($venta->id_venta)->lockForUpdate()->firstOrFail();
+            if ($venta->anulada_at !== null) {
+                throw ValidationException::withMessages(['venta' => 'La venta está anulada y no puede volver a registrarse.']);
+            }
             if ($venta->cotizacion_version_id === null) {
                 throw ValidationException::withMessages(['venta' => 'La venta no proviene de una cotización.']);
             }

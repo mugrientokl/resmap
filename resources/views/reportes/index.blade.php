@@ -65,8 +65,7 @@
             </details>
 
         </form>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2"><div class="report-summary-card p-5"><p class="text-sm text-gray-500">Ventas completadas</p><p class="mt-2 text-3xl font-black text-[#9f2f25]">{{ $resumen->cantidad }}</p></div><div class="report-summary-card p-5"><p class="text-sm text-gray-500">Total vendido</p><p class="mt-2 text-3xl font-black text-[#9f2f25]">$ {{ number_format($resumen->total, 0, ',', '.') }}</p></div></div>
-        <section class="report-sales-table-shell overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr><th class="px-5 py-3">Venta</th><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Cliente</th><th class="px-5 py-3">Vendedor</th><th class="px-5 py-3">Pago</th><th class="px-5 py-3">Total</th><th class="px-5 py-3">Acciones</th></tr></thead><tbody class="divide-y">@forelse($ventas as $venta)<tr><td class="px-5 py-3 font-bold">#{{ $venta->id_venta }}</td><td class="whitespace-nowrap px-5 py-3">{{ $venta->fecha->format('d/m/Y H:i') }}</td><td class="px-5 py-3">{{ $venta->nombreClienteVisual() }}</td><td class="px-5 py-3">{{ $venta->user?->name ?? 'Sin usuario' }}</td><td class="px-5 py-3">{{ $venta->medio_pago }}</td><td class="px-5 py-3 font-bold">$ {{ number_format($venta->total, 0, ',', '.') }}</td><td class="px-5 py-3"><button type="button" data-sale-detail="{{ route('reportes.ventas.detalle', $venta->id_venta) }}" data-sale-invoice="{{ route('reportes.ventas.resumen', $venta->id_venta) }}" class="rounded-md bg-[#b52f25] px-3 py-2 text-xs font-bold text-white">Ver resumen</button></td></tr>@empty<tr><td colspan="7" class="px-5 py-8 text-center text-gray-500">No hay ventas para los filtros seleccionados.</td></tr>@endforelse</tbody></table>
+        <section class="report-sales-table-shell overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr><th class="px-5 py-3">Venta</th><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Cliente</th><th class="px-5 py-3">Vendedor</th><th class="px-5 py-3">Pago</th><th class="px-5 py-3">Total</th><th class="px-5 py-3">Acciones</th></tr></thead><tbody class="divide-y">@forelse($ventas as $venta)<tr><td class="px-5 py-3 font-bold">#{{ $venta->id_venta }} @if($venta->anulada_at)<span class="text-red-700">· Anulada</span>@endif</td><td class="whitespace-nowrap px-5 py-3">{{ $venta->fecha->format('d/m/Y H:i') }}</td><td class="px-5 py-3">{{ $venta->nombreClienteVisual() }}</td><td class="px-5 py-3">{{ $venta->user?->name ?? 'Sin usuario' }}</td><td class="px-5 py-3">{{ $venta->medioPagoVisual() }}</td><td class="px-5 py-3 font-bold">$ {{ number_format($venta->total, 0, ',', '.') }}</td><td class="px-5 py-3"><button type="button" data-sale-detail="{{ route('reportes.ventas.detalle', $venta->id_venta) }}" data-sale-invoice="{{ route('reportes.ventas.resumen', $venta->id_venta) }}" class="rounded-md bg-[#b52f25] px-3 py-2 text-xs font-bold text-white">Ver resumen</button></td></tr>@empty<tr><td colspan="7" class="px-5 py-8 text-center text-gray-500">No hay ventas para los filtros seleccionados.</td></tr>@endforelse</tbody></table>
         @if($ventas->total() > 0)
             <div class="report-sales-pagination p-5">
                 <p class="report-sales-resultados" role="status" aria-live="polite">
@@ -105,7 +104,6 @@
         -webkit-backdrop-filter: var(--resmap-glass-backdrop);
         backdrop-filter: var(--resmap-glass-backdrop);
     }
-    .report-summary-card,
     .report-sales-table-shell {
         border: 1px solid rgba(192, 106, 96, .18);
         border-radius: 1rem;
@@ -113,9 +111,6 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82);
         -webkit-backdrop-filter: var(--resmap-glass-backdrop);
         backdrop-filter: var(--resmap-glass-backdrop);
-    }
-    .report-summary-card {
-        box-shadow: 0 10px 28px rgba(100, 40, 35, .08), inset 0 1px 0 rgba(255, 255, 255, .88);
     }
     .report-sales-table-shell thead,
     .report-sales-table-shell thead tr,

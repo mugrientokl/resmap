@@ -11,15 +11,15 @@
         td { vertical-align: top; }
         .issuer-layout { table-layout: fixed; }
         .issuer-layout > tbody > tr > td { padding: 0; }
-        .issuer-identity { padding-right: 24px !important; }
-        .issuer-brand { table-layout: fixed; margin-bottom: 8px; }
-        .issuer-brand .logo-cell { width: 98px; padding-right: 12px; }
-        .issuer-logo { display: block; height: 62px; max-width: 98px; object-fit: contain; }
+        .issuer-identity { padding-right: 20px !important; }
+        .issuer-brand { margin-bottom: 8px; }
+        .issuer-brand .logo-cell { width: 120px; padding-right: 10px; }
+        .issuer-logo { display: block; width: 110px; height: auto; }
         .issuer-name { color: #721d18; font-size: 16px; font-weight: bold; line-height: 1.1; text-transform: uppercase; }
         .issuer-tagline { color: #8f5a55; font-size: 8px; text-transform: uppercase; }
-        .issuer-data { table-layout: fixed; color: #493733; font-size: 8px; }
-        .issuer-data td { padding: 1px 4px 1px 0; }
-        .issuer-data td:first-child { color: #721d18; font-weight: bold; width: 63px; }
+        .issuer-data { color: #493733; font-size: 9px; }
+        .issuer-data td { padding: 1px 3px 1px 0; }
+        .issuer-data td:first-child { color: #721d18; font-weight: bold; width: 78px; }
         .document-box { border: 3px solid #b52f25; color: #9f2f25; padding: 12px 8px 8px; text-align: center; }
         .document-rut { font-size: 10px; font-weight: bold; }
         .document-type { font-size: 14px; font-weight: bold; line-height: 1.2; margin: 8px 0 4px; text-transform: uppercase; }
@@ -182,6 +182,8 @@
             </td>
         </tr>
     </table>
+
+    <p>Vigente hasta: {{ $version->vigente_hasta?->format('d/m/Y H:i') ?? 'No especificada' }}. La emisión de una nueva versión de esta cotización invalida la anterior.</p>
 
     <div class="footer-note">
         Esperando tener una buena acogida por parte de ustedes · John Sanzana Aravena · +56 9 7647 7124

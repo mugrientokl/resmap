@@ -34,7 +34,7 @@ class SeguimientoCotizacion
         }
         $venta = $ventas->last();
         $ordenes = $versiones->flatMap(fn (CotizacionVersion $version) => $version->ordenesCompra)->values();
-        $cerrada = $cotizacion && in_array($cotizacion->estado, ['rechazada', 'cancelada'], true);
+        $cerrada = ($cotizacion && in_array($cotizacion->estado, ['rechazada', 'cancelada'], true)) || $venta?->anulada_at !== null;
 
         $usuarios = User::query()
             ->whereIn('id', $this->idsDeUsuarios($versiones, $ordenes, $ventas, $cotizacion))

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cliente;
+use App\Models\NotaCredito;
 use App\Models\OrdenCompra;
 use App\Models\User;
 use App\Models\Venta;
@@ -30,7 +31,8 @@ class ReporteController extends Controller
     {
         $periodo = PeriodoVentas::resolver($request);
         [$desde, $hasta] = $this->limitesAplicados($request, $periodo);
-        $aniosDisponibles = collect(PeriodoVentas::aniosDisponibles())->push($periodo['anio'])->unique()->sortDesc()->values()->all();
+        $aniosNotas = NotaCredito::selectRaw('DISTINCT SUBSTR(CAST(fecha AS CHAR(32)), 1, 4) as anio')->pluck('anio')->map(fn ($anio): int => (int) $anio);
+        $aniosDisponibles = collect(PeriodoVentas::aniosDisponibles())->merge($aniosNotas)->push($periodo['anio'])->unique()->sortDesc()->values()->all();
 
         $ventasQuery = $this->ventasQuery($request, $desde, $hasta);
 
@@ -42,6 +44,7 @@ class ReporteController extends Controller
         $resumen = (clone $ventasQuery)
             ->selectRaw('COUNT(*) as cantidad, COALESCE(SUM(total), 0) as total, COALESCE(SUM(iva), 0) as iva')
             ->first();
+        $totalNotas = (float) $this->notasQuery($request, $desde, $hasta)->sum('total');
 
         $ventas->getCollection()->each(function (Venta $venta): void {
             $venta->setAttribute('cliente_snapshot', Cliente::desdeSnapshot($venta->snapshotDatosCliente()));
@@ -53,6 +56,7 @@ class ReporteController extends Controller
         return view('reportes.index', compact(
             'ventas',
             'resumen',
+            'totalNotas',
             'usuarios',
             'desde',
             'hasta',
@@ -82,11 +86,11 @@ class ReporteController extends Controller
             'tipo_documento' => $venta->tipo_documento,
             'folio_sii' => $venta->folio_sii,
             'estado_sii' => $venta->estado_sii,
-            'estado_venta' => $venta->estado_venta ?? 'histórica',
+            'estado_venta' => $venta->anulada_at !== null ? 'anulada' : ($venta->estado_venta ?? 'histórica'),
             'estado_pago' => $venta->estado_pago ?? 'histórico',
             'estado_facturacion' => $venta->estado_facturacion ?? 'sin registro histórico',
             'estado_entrega' => $venta->estado_entrega ?? 'sin registro histórico',
-            'medio_pago' => $venta->medio_pago,
+            'medio_pago' => $venta->medioPagoVisual(),
             'cliente' => $venta->nombreClienteVisual(),
             'rut_cliente' => $cliente->rut_formateado,
             'usuario' => $venta->user?->name ?? 'Sin usuario',
@@ -152,6 +156,7 @@ class ReporteController extends Controller
         $ventas = $this->ventasQuery($request, $desde, $hasta)
             ->latest('fecha')
             ->get();
+        $totalNotas = (float) $this->notasQuery($request, $desde, $hasta)->sum('total');
 
         $usuario = $request->filled('usuario')
             ? User::find($request->integer('usuario'))?->name
@@ -180,7 +185,7 @@ class ReporteController extends Controller
         $fechaGeneracion = now();
 
         if (in_array($formato, ['excel', 'xlsx'], true)) {
-            return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion): void {
+            return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion, $totalNotas): void {
                 $spreadsheet = new Spreadsheet;
                 $hoja = $spreadsheet->getActiveSheet();
                 $hoja->setTitle('Ventas');
@@ -231,12 +236,16 @@ class ReporteController extends Controller
                 $hoja->setCellValue('B'.($fila + 1), (float) $ventas->sum('total'));
                 $hoja->setCellValue('A'.($fila + 2), 'IVA total');
                 $hoja->setCellValue('B'.($fila + 2), (float) $ventas->sum('iva'));
-                $hoja->getStyle('A'.$fila.':B'.($fila + 2))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
-                $hoja->getStyle('A'.$fila.':A'.($fila + 2))->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
-                $hoja->getStyle('A'.$fila.':A'.($fila + 2))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
-                $hoja->getStyle('B'.($fila + 1).':B'.($fila + 2))->getNumberFormat()->setFormatCode('$ #,##0');
+                $hoja->setCellValue('A'.($fila + 3), 'Notas de crédito del período');
+                $hoja->setCellValue('B'.($fila + 3), $totalNotas);
+                $hoja->setCellValue('A'.($fila + 4), 'Total neto del período');
+                $hoja->setCellValue('B'.($fila + 4), (float) $ventas->sum('total') - $totalNotas);
+                $hoja->getStyle('A'.$fila.':B'.($fila + 4))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setARGB('FFD9AAA3');
+                $hoja->getStyle('A'.$fila.':A'.($fila + 4))->getFont()->setBold(true)->getColor()->setARGB('FF8F241D');
+                $hoja->getStyle('A'.$fila.':A'.($fila + 4))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFF7E8E6');
+                $hoja->getStyle('B'.($fila + 1).':B'.($fila + 4))->getNumberFormat()->setFormatCode('$ #,##0');
 
-                $filaTituloTabla = $fila + 5;
+                $filaTituloTabla = $fila + 7;
                 $filaEncabezados = $filaTituloTabla + 1;
                 $hoja->mergeCells('A'.$filaTituloTabla.':G'.$filaTituloTabla);
                 $hoja->setCellValue('A'.$filaTituloTabla, 'Detalle de ventas');
@@ -260,7 +269,7 @@ class ReporteController extends Controller
                     $hoja->setCellValue('B'.$filaDatos, $venta->fecha?->format('d/m/Y H:i'));
                     $hoja->setCellValue('C'.$filaDatos, $this->neutralizarFormula($venta->nombreClienteVisual()));
                     $hoja->setCellValue('D'.$filaDatos, $this->neutralizarFormula($venta->user?->name ?? 'Sin usuario'));
-                    $hoja->setCellValue('E'.$filaDatos, $venta->medio_pago);
+                    $hoja->setCellValue('E'.$filaDatos, $venta->medioPagoVisual());
                     $hoja->setCellValue('F'.$filaDatos, (float) $venta->total);
                     $hoja->setCellValue('G'.$filaDatos, (float) $venta->iva);
                     $hoja->getStyle('F'.$filaDatos.':G'.$filaDatos)->getNumberFormat()->setFormatCode('$ #,##0');
@@ -294,7 +303,7 @@ class ReporteController extends Controller
         }
 
         if ($formato === 'csv') {
-            return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion): void {
+            return response()->streamDownload(function () use ($ventas, $filtros, $fechaGeneracion, $totalNotas): void {
                 $handle = fopen('php://output', 'w');
 
                 fwrite($handle, "\xEF\xBB\xBF");
@@ -309,6 +318,8 @@ class ReporteController extends Controller
                 fputcsv($handle, ['Cantidad de ventas', $ventas->count()], ';');
                 fputcsv($handle, ['Total vendido', $ventas->sum('total')], ';');
                 fputcsv($handle, ['IVA total', $ventas->sum('iva')], ';');
+                fputcsv($handle, ['Notas de crédito del período', $totalNotas], ';');
+                fputcsv($handle, ['Total neto del período', (float) $ventas->sum('total') - $totalNotas], ';');
                 fputcsv($handle, [], ';');
 
                 fputcsv($handle, [
@@ -327,7 +338,7 @@ class ReporteController extends Controller
                         $venta->fecha?->format('d/m/Y H:i'),
                         $venta->nombreClienteVisual(),
                         $venta->user?->name ?? 'Sin usuario',
-                        $venta->medio_pago,
+                        $venta->medioPagoVisual(),
                         $venta->total,
                         $venta->iva,
                     ], ';');
@@ -347,7 +358,8 @@ class ReporteController extends Controller
             'hasta',
             'filtros',
             'fechaGeneracion',
-            'logoDataUri'
+            'logoDataUri',
+            'totalNotas'
         ))
             ->setPaper('a4', 'landscape')
             ->download('reporte-ventas-'.$desde->format('Y-m-d').'.pdf');
@@ -386,10 +398,18 @@ class ReporteController extends Controller
         return [$desde->max($periodo['desde']), $hasta->min($periodo['hasta'])];
     }
 
-    private function ventasQuery(Request $request, Carbon $desde, Carbon $hasta): Builder
+    private function notasQuery(Request $request, Carbon $desde, Carbon $hasta): Builder
+    {
+        return NotaCredito::query()
+            ->whereBetween('fecha', [$desde, $hasta])
+            ->whereIn('venta_id', $this->ventasQuery($request, $desde, $hasta, false)->select('id_venta'));
+    }
+
+    /** @return Builder<Venta> */
+    private function ventasQuery(Request $request, Carbon $desde, Carbon $hasta, bool $filtrarFecha = true): Builder
     {
         return $this->ventasCompletadasQuery()->with(['cliente', 'user'])
-            ->whereBetween('fecha', [$desde, $hasta])
+            ->when($filtrarFecha, fn (Builder $query) => $query->whereBetween('fecha', [$desde, $hasta]))
             ->when($request->filled('venta_id'), fn (Builder $query) => $query->where(
                 'id_venta',
                 $request->integer('venta_id')
@@ -424,6 +444,7 @@ class ReporteController extends Controller
             ));
     }
 
+    /** @return Builder<Venta> */
     private function ventasCompletadasQuery(): Builder
     {
         return Venta::completadas();

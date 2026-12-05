@@ -8,7 +8,6 @@ use App\Models\CotizacionVersion;
 use App\Models\ReservaInventario;
 use App\Models\SolicitudWeb;
 use App\Models\User;
-use App\Services\InventarioReservaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -84,20 +83,24 @@ class CotizacionVencimientoTest extends TestCase
             ->assertSee('Crear nueva versión');
     }
 
-    public function test_reservations_last_as_long_as_the_quote_validity(): void
+    public function test_new_quote_and_reservation_expire_after_two_days(): void
     {
-        config(['services.cotizaciones.vigencia_dias' => 7]);
         $this->travelTo(now()->startOfSecond());
 
         $admin = User::factory()->create(['rol' => 'Administrador']);
-        $cotizacion = $this->crearCotizacionBasica($admin);
         $productoId = $this->crearProducto();
+        $cotizacion = $this->crearCotizacionBasica($admin);
+        $solicitud = $cotizacion->solicitud;
+        $solicitud->update([
+            'datos_cliente' => ['nombre' => 'Cliente prueba'],
+            'detalles_productos' => [['id_producto' => $productoId, 'cantidad' => 1]],
+        ]);
 
-        app(InventarioReservaService::class)->reservar($cotizacion, [$productoId => 1]);
+        $this->actingAs($admin)->post(route('solicitudes.cotizacion.crear', $solicitud))
+            ->assertSessionHasNoErrors();
 
-        $this->assertTrue(
-            ReservaInventario::firstOrFail()->expira_at->equalTo(now()->addDays(7))
-        );
+        $this->assertTrue(CotizacionVersion::firstOrFail()->vigente_hasta->equalTo(now()->addDays(2)));
+        $this->assertTrue(ReservaInventario::firstOrFail()->expira_at->equalTo(now()->addDays(2)));
     }
 
     private function crearProducto(): int

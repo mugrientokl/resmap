@@ -36,7 +36,7 @@ class InventarioMovimiento extends Model
         'id_producto', 'user_id', 'tipo', 'cantidad', 'stock_anterior',
         'stock_nuevo', 'motivo', 'fecha_evento', 'id_venta', 'proveedor', 'documento_proveedor',
         'precio_entrada', 'cantidad_adquirida', 'observaciones', 'proveedor_id', 'contacto_proveedor',
-        'costo_unitario_neto', 'costo_total_neto',
+        'costo_unitario_neto', 'costo_total_neto', 'guia_despacho_id',
     ];
 
     protected function casts(): array

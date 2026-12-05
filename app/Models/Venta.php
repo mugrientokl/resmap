@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string $neto
  * @property string $total
  * @property int|null $cotizacion_version_id
+ * @property string|null $medio_pago
+ * @property array<string, mixed>|null $datos_resumen
  * @property Carbon|null $stock_descontado_at
  * @property Carbon|null $pago_confirmado_at
  * @property array<string, mixed>|null $datos_cliente
@@ -61,6 +63,7 @@ class Venta extends Model
         'credito_autorizado_por',
         'credito_autorizado_at',
         'stock_descontado_at',
+        'anulada_at',
         'confirmada_at',
         'entregada_at',
         'datos_resumen',
@@ -74,6 +77,7 @@ class Venta extends Model
             'datos_cliente' => 'array',
             'credito_autorizado_at' => 'datetime',
             'stock_descontado_at' => 'datetime',
+            'anulada_at' => 'datetime',
             'confirmada_at' => 'datetime',
             'pago_confirmado_at' => 'datetime',
             'entregada_at' => 'datetime',
@@ -141,6 +145,11 @@ class Venta extends Model
         return $nombre !== '' ? $nombre : 'Venta simple';
     }
 
+    public function medioPagoVisual(): ?string
+    {
+        return $this->medio_pago ?? (! empty($this->datos_resumen['guias_referencia']) ? 'Crédito' : null);
+    }
+
     public function detalles(): HasMany
     {
         return $this->hasMany(DetalleVenta::class, 'id_venta', 'id_venta');
@@ -160,6 +169,11 @@ class Venta extends Model
     public function eventosFacturacion(): HasMany
     {
         return $this->hasMany(EventoFacturacion::class, 'venta_id', 'id_venta');
+    }
+
+    public function notasCredito(): HasMany
+    {
+        return $this->hasMany(NotaCredito::class, 'venta_id', 'id_venta');
     }
 
     public function ordenesCompra(): HasMany

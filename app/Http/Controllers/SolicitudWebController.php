@@ -29,6 +29,8 @@ class SolicitudWebController extends Controller
             'cliente',
             'cotizacion.versiones.ordenesCompra',
             'cotizacion.versiones.venta.creditoAutorizadoPor',
+            'cotizacion.versiones.venta.notasCredito',
+            'venta.notasCredito',
         ])
             ->when($request->filled('tipo'), function ($query) use ($request): void {
                 match ($request->string('tipo')->toString()) {
@@ -58,23 +60,28 @@ class SolicitudWebController extends Controller
                         ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_venta', 'pendiente_confirmacion')),
                     'pendiente_facturacion' => $query->where('tipo_solicitud', '!=', 'servicio')
                         ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_venta', 'confirmada')
+                            ->whereNull('anulada_at')
                             ->where('estado_facturacion', '!=', 'simulada_exitosa')),
                     'pendiente_entrega' => $query->where('tipo_solicitud', '!=', 'servicio')
                         ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_facturacion', 'simulada_exitosa')
+                            ->whereNull('anulada_at')
                             ->where('estado_entrega', '!=', 'entregada')),
                     'completada' => $query->where('tipo_solicitud', '!=', 'servicio')
                         ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_venta', 'confirmada')
+                            ->whereNull('anulada_at')
                             ->whereNotNull('stock_descontado_at')->where('estado_pago', 'pagado')),
                     'pendiente_pago' => $query->where('tipo_solicitud', '!=', 'servicio')
-                        ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_pago', '!=', 'pagado')),
+                        ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->whereNull('anulada_at')->where('estado_pago', '!=', 'pagado')),
                     'completada_pendiente_pago' => $query->where('tipo_solicitud', '!=', 'servicio')
                         ->whereHas('cotizacion.versiones.venta', fn ($query) => $query->where('estado_venta', 'confirmada')
+                            ->whereNull('anulada_at')
                             ->whereNotNull('stock_descontado_at')->where('estado_pago', '!=', 'pagado')),
                     'cerrada' => $query->where(function ($query): void {
                         $query->where('tipo_solicitud', '!=', 'servicio')
                             ->where(function ($query): void {
                                 $query->whereIn('estado', ['Finalizado y pagado', 'Finalizado pendiente de pago', 'Entregado y completado'])
-                                    ->orWhereHas('cotizacion', fn ($query) => $query->whereIn('estado', ['rechazada', 'cancelada']));
+                                    ->orWhereHas('cotizacion', fn ($query) => $query->whereIn('estado', ['rechazada', 'cancelada']))
+                                    ->orWhereHas('cotizacion.versiones.venta', fn ($query) => $query->whereNotNull('anulada_at'));
                             });
                     }),
                     default => $query->where('estado', $request->string('estado')->toString()),
@@ -112,8 +119,10 @@ class SolicitudWebController extends Controller
             'cotizacion.versiones.detalles',
             'cotizacion.versiones.ordenesCompra',
             'cotizacion.versiones.venta.creditoAutorizadoPor',
+            'cotizacion.versiones.venta.notasCredito',
             'cotizacion.reservas',
             'venta.creditoAutorizadoPor',
+            'venta.notasCredito',
         ])->findOrFail($id);
 
         $productos = $this->productosDeSolicitud($solicitud);
@@ -143,9 +152,11 @@ class SolicitudWebController extends Controller
             'cotizacion.versiones.ordenesCompra',
             'cotizacion.versiones.venta.creditoAutorizadoPor',
             'cotizacion.versiones.venta.eventosFacturacion',
+            'cotizacion.versiones.venta.notasCredito',
             'cotizacion.reservas',
             'venta.creditoAutorizadoPor',
             'venta.eventosFacturacion',
+            'venta.notasCredito',
         ])->findOrFail($id);
         abort_if($solicitud->tipo_solicitud === 'servicio', 404);
 
@@ -232,6 +243,14 @@ class SolicitudWebController extends Controller
     private function estadoComercial(SolicitudWeb $solicitud): array
     {
         if ($solicitud->tipo_solicitud === 'servicio') {
+            if ($solicitud->venta?->anulada_at !== null) {
+                return [
+                    'titulo' => 'Venta anulada',
+                    'detalle' => 'La venta del servicio fue anulada mediante una nota de crédito.',
+                    'estado' => 'cerrada',
+                ];
+            }
+
             return [
                 'titulo' => 'Servicio: '.$solicitud->estado,
                 'detalle' => 'Solicitud de atención técnica; se gestiona desde el equipo de servicio.',
@@ -257,9 +276,17 @@ class SolicitudWebController extends Controller
         $version = $cotizacion->versiones->sortByDesc('numero_version')->first();
         $venta = $version?->venta ?? $solicitud->venta;
 
+        if ($venta?->anulada_at !== null) {
+            return [
+                'titulo' => 'Venta anulada',
+                'detalle' => 'La venta fue anulada mediante una nota de crédito.',
+                'estado' => 'cerrada',
+            ];
+        }
+
         if ($venta?->estado_venta === 'confirmada' && $venta->stock_descontado_at !== null) {
             if ($venta->estado_pago !== 'pagado') {
-                $saldo = number_format(max(0, (float) $venta->total - (float) $venta->monto_pagado), 0, ',', '.');
+                $saldo = number_format(max(0, (float) $venta->total - (float) $venta->notasCredito->sum('total') - (float) $venta->monto_pagado), 0, ',', '.');
 
                 return [
                     'titulo' => 'Venta completada · pago pendiente',

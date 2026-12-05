@@ -440,11 +440,14 @@
                     </div>
                 @endif
             @endif
-                @if($ventaCompleta && $venta->estado_pago !== 'pagado' && auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear'))
+                @if($venta?->anulada_at)
+                    <p class="mt-6 rounded border border-red-300 bg-red-50 p-3 font-bold text-red-800">Venta anulada mediante nota de crédito interna.</p>
+                @endif
+                @if($ventaCompleta && $venta->anulada_at === null && $venta->estado_pago !== 'pagado' && auth()->user()->tienePermiso('cotizaciones.editar') && auth()->user()->tienePermiso('ventas.crear'))
                     <form method="POST" action="{{ route('ventas.confirmar-pago', $venta->id_venta) }}" class="mt-6 space-y-3 border-t pt-5" data-unsaved-changes data-confirm-message="¿Confirmas que se recibió todo el saldo pendiente? Esta acción cerrará el pago.">
                         @csrf
                         <h3 class="font-black">Confirmar pago total</h3>
-                        <p class="text-sm">Saldo pendiente: $ {{ number_format(max(0, (float) $venta->total - (float) $venta->monto_pagado), 0, ',', '.') }}. No se registran abonos.</p>
+                        <p class="text-sm">Saldo pendiente: $ {{ number_format(max(0, (float) $venta->total - (float) $venta->notasCredito->sum('total') - (float) $venta->monto_pagado), 0, ',', '.') }}. No se registran abonos.</p>
                         <label class="block text-sm font-bold">Medio de pago
                             <select name="medio_pago" required @if($errors->getBag('pagoVenta')->has('medio_pago')) aria-invalid="true" aria-describedby="error-confirmar-pago" @endif class="mt-1 block w-full border p-2">
                                 <option value="">Seleccionar</option>
@@ -457,7 +460,7 @@
                         <button class="rounded-md bg-[#b52f25] px-4 py-2 font-bold text-white shadow-sm hover:bg-[#8f241d]">Confirmar pago total</button>
                     </form>
                 @endif
-                @if(auth()->user()->tienePermiso('cotizaciones.editar') && $ventaCompleta && empty($venta->datos_resumen) && $venta->resumen_interno_pdf === null && $solicitud->estado !== 'Entregado y completado')
+                @if(auth()->user()->tienePermiso('cotizaciones.editar') && $ventaCompleta && $venta->anulada_at === null && empty($venta->datos_resumen) && $venta->resumen_interno_pdf === null && $solicitud->estado !== 'Entregado y completado')
                     <form id="form-resumen" method="POST" action="{{ route('ventas.generar-resumen', $venta->id_venta) }}" class="mt-6 space-y-4 border-t pt-5" data-unsaved-changes @unless($esServicio) data-confirm-message="El resumen no podrá modificarse ni generarse nuevamente. ¿Confirmas que los datos son correctos?" data-confirm-title="Confirmar resumen interno" data-confirm-text="Generar resumen" @endunless>
                         @csrf
                         <h3 class="text-lg font-black">Generar resumen interno · Venta #{{ $venta->id_venta }}</h3>

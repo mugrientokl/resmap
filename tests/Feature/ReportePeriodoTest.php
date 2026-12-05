@@ -45,7 +45,8 @@ class ReportePeriodoTest extends TestCase
         $filtros = ['anio' => 2025, 'mes' => 2, 'desde' => '2025-02-10', 'hasta' => '2025-03-10', 'medio_pago' => 'Tarjeta'];
         $this->get(route('reportes.index', $filtros))
             ->assertOk()
-            ->assertSee('10/02/2025 - 28/02/2025')
+            ->assertViewHas('desde', fn ($fecha): bool => $fecha->format('d/m/Y') === '10/02/2025')
+            ->assertViewHas('hasta', fn ($fecha): bool => $fecha->format('d/m/Y') === '28/02/2025')
             ->assertViewHas('resumen', fn ($r): bool => (int) $r->cantidad === 1 && (float) $r->total === 3000.0);
 
         $csv = $this->get(route('reportes.exportar', ['formato' => 'csv', ...$filtros]))
@@ -88,7 +89,6 @@ class ReportePeriodoTest extends TestCase
             ->assertDontSee('El rango de fechas acota el año')
             ->assertDontSee('Refina la búsqueda con uno o más filtros.')
             ->assertSee('Limpiar filtros')
-            ->assertSee('sin coincidencia entre el período y el rango de fechas')
             ->assertSee('No hay ventas para los filtros seleccionados.')
             ->assertDontSee('No se encontraron ventas.');
         $this->get(route('reportes.exportar', ['formato' => 'csv', ...$filtros]))
